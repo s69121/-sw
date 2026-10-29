@@ -13,9 +13,9 @@ public class Recipe
 
 public class Crafting : MonoBehaviour
 {
-    public Slot slot1;
-    public Slot slot2;
-    public Slot slot3;
+    public WorkSlot slot1; // Slot -> WorkSlot으로 변경
+    public WorkSlot slot2; // Slot -> WorkSlot으로 변경
+    public WorkSlot slot3; // Slot -> WorkSlot으로 변경
     public Recipe[] recipes;
     public Transform spawnPoint;
     public Transform[] towerPoint;
