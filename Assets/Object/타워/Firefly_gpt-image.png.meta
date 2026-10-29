@@ -1,0 +1,295 @@
+fileFormatVersion: 2
+guid: 2ecc23297b3be6143a12c267f7149f07
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6877636234804782568
+    second: Firefly_gpt-image_0
+  - first:
+      213: -1346028654307437068
+    second: Firefly_gpt-image_1
+  - first:
+      213: -8406548148824115524
+    second: Firefly_gpt-image_2
+  - first:
+      213: 5649166505619086901
+    second: Firefly_gpt-image_3
+  - first:
+      213: 4189575928397358347
+    second: Firefly_gpt-image_4
+  - first:
+      213: 2784703585891631390
+    second: Firefly_gpt-image_5
+  - first:
+      213: 6496836986242803715
+    second: Firefly_gpt-image_6
+  - first:
+      213: 4806479176686068286
+    second: Firefly_gpt-image_7
+  - first:
+      213: -8367464941315292166
+    second: Firefly_gpt-image_8
+  - first:
+      213: -6521517871304793274
+    second: Firefly_gpt-image_9
+  - first:
+      213: 118701966389671809
+    second: Firefly_gpt-image_10
+  - first:
+      213: -6629701815930966812
+    second: Firefly_gpt-image_11
+  - first:
+      213: -6163484464196857969
+    second: Firefly_gpt-image_12
+  - first:
+      213: 3659254241259727382
+    second: Firefly_gpt-image_13
+  - first:
+      213: -7623815727118813218
+    second: Firefly_gpt-image_14
+  - first:
+      213: -6153772387173896041
+    second: Firefly_gpt-image_15
+  - first:
+      213: 793372962847861494
+    second: Firefly_gpt-image_16
+  - first:
+      213: 4634508320637205774
+    second: Firefly_gpt-image_17
+  - first:
+      213: 4541654618234781989
+    second: Firefly_gpt-image_18
+  - first:
+      213: -3008676606192145303
+    second: Firefly_gpt-image_19
+  - first:
+      213: -7351459109139933205
+    second: Firefly_gpt-image_20
+  - first:
+      213: -1089321706715224865
+    second: Firefly_gpt-image_21
+  - first:
+      213: -9055224670558253010
+    second: Firefly_gpt-image_22
+  - first:
+      213: -1789939399900648302
+    second: Firefly_gpt-image_23
+  - first:
+      213: -1151687465118663798
+    second: Firefly_gpt-image_24
+  - first:
+      213: -4254498160425572728
+    second: Firefly_gpt-image_25
+  - first:
+      213: -98052822298095435
+    second: Firefly_gpt-image_26
+  - first:
+      213: 2769762628192527081
+    second: Firefly_gpt-image_27
+  - first:
+      213: 7626623974671330
+    second: Firefly_gpt-image_28
+  - first:
+      213: -53197176016486379
+    second: Firefly_gpt-image_29
+  - first:
+      213: -7758476207652317276
+    second: Firefly_gpt-image_30
+  - first:
+      213: -623385942390050623
+    second: Firefly_gpt-image_31
+  - first:
+      213: 6734223953922135642
+    second: Firefly_gpt-image_32
+  - first:
+      213: -6312896969576359576
+    second: Firefly_gpt-image_33
+  - first:
+      213: 8815898430118015752
+    second: Firefly_gpt-image_34
+  - first:
+      213: -8794595940015804291
+    second: Firefly_gpt-image_35
+  - first:
+      213: -8530375562370058381
+    second: Firefly_gpt-image_36
+  - first:
+      213: -710955468226596666
+    second: Firefly_gpt-image_37
+  - first:
+      213: 2331340174239147827
+    second: Firefly_gpt-image_38
+  - first:
+      213: 4016417699719195991
+    second: Firefly_gpt-image_39
+  - first:
+      213: -9137733654266856564
+    second: Firefly_gpt-image_40
+  - first:
+      213: 8801073523886856754
+    second: Firefly_gpt-image_41
+  - first:
+      213: -6944535071688976265
+    second: Firefly_gpt-image_42
+  - first:
+      213: 7864685373247516908
+    second: Firefly_gpt-image_43
+  - first:
+      213: -5803753004258792838
+    second: Firefly_gpt-image_44
+  - first:
+      213: -8793292099803883505
+    second: Firefly_gpt-image_45
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Firefly_gpt-image_0
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 785
+        width: 300
+        height: 300
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81a1b12a84abd80a0800000000000000
+      internalID: -6877636234804782568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: f0746a6811f14e1438e0e4fa76800d5e
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":1000.0,"y":1000.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      Firefly_gpt-image_0: -6877636234804782568
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
