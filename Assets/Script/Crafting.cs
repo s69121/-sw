@@ -4,7 +4,7 @@ using UnityEngine;
 [System.Serializable]
 public class Recipe
 {
-    public string part1; // 조합 재료 아이템 이름 (예: "철 주괴")
+    public string part1;
     public string part2;
     public string part3;
     public GameObject resultPrefab;
@@ -13,18 +13,44 @@ public class Recipe
 
 public class Crafting : MonoBehaviour
 {
-    [Header("제작대 슬롯 (Plate 하위 Slot1, 2, 3)")]
-    public Slot slot1;
-    public Slot slot2;
-    public Slot slot3;
+    [Header("제작대 슬롯 (WorkSlot)")]
+    public WorkSlot slot1;
+    public WorkSlot slot2;
+    public WorkSlot slot3;
 
     public Recipe[] recipes;
     public Transform spawnPoint;
     public Transform[] towerPoint;
     public int invenCount = 0;
 
-    // '제작' 버튼을 눌렀을 때 실행되는 조합 함수
-    public void Craft()
+    // ★ 인벤토리 슬롯(Slot)을 클릭했을 때 호출되는 핵심 연결 함수!
+    public void TryPlaceToCraftSlot(Slot clickedSlot)
+    {
+        if (string.IsNullOrEmpty(clickedSlot.itemName)) return;
+
+        WorkSlot targetWorkSlot = null;
+
+        // 비어있는 제작대 슬롯(WorkSlot) 찾기
+        if (slot1 != null && string.IsNullOrEmpty(slot1.itemName)) targetWorkSlot = slot1;
+        else if (slot2 != null && string.IsNullOrEmpty(slot2.itemName)) targetWorkSlot = slot2;
+        else if (slot3 != null && string.IsNullOrEmpty(slot3.itemName)) targetWorkSlot = slot3;
+
+        if (targetWorkSlot != null)
+        {
+            // 1. 제작대 슬롯(WorkSlot)에 아이템 이름과 이미지 전달해서 띄우기
+            targetWorkSlot.AssignItem(clickedSlot.itemName, clickedSlot.itemSprite);
+
+            // 2. 인벤토리 슬롯 개수를 1개 줄이기 (0개가 되면 슬롯이 알아서 비워짐)
+            clickedSlot.UseItem(1);
+        }
+        else
+        {
+            Debug.LogWarning("제작대 슬롯이 가득 찼습니다!");
+        }
+    }
+
+    // 유니티 버튼의 OnClick()에 연결되어 있는 '제작' 실행 함수
+    public void OnCraftButtonClicked()
     {
         List<string> currentIngredients = new List<string>();
         if (slot1 != null && !string.IsNullOrEmpty(slot1.itemName)) currentIngredients.Add(slot1.itemName);
@@ -99,29 +125,5 @@ public class Crafting : MonoBehaviour
             }
         }
         return currentCopy.Count == 0;
-    }
-
-    // 인벤토리 슬롯을 클릭했을 때 제작대 슬롯으로 아이템을 옮겨주는 함수
-    public void TryPlaceToCraftSlot(Slot clickedSlot)
-    {
-        if (slot1 != null && string.IsNullOrEmpty(slot1.itemName))
-        {
-            slot1.SetItem(clickedSlot.itemName, clickedSlot.itemSprite, 1);
-            return;
-        }
-
-        if (slot2 != null && string.IsNullOrEmpty(slot2.itemName))
-        {
-            slot2.SetItem(clickedSlot.itemName, clickedSlot.itemSprite, 1);
-            return;
-        }
-
-        if (slot3 != null && string.IsNullOrEmpty(slot3.itemName))
-        {
-            slot3.SetItem(clickedSlot.itemName, clickedSlot.itemSprite, 1);
-            return;
-        }
-
-        Debug.LogWarning("제작대 슬롯이 가득 찼습니다!");
     }
 }

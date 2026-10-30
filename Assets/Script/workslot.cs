@@ -1,15 +1,27 @@
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.EventSystems; // 1. 이벤트 시스템 추가
 
-public class WorkSlot : MonoBehaviour, IPointerClickHandler // 2. 클릭 인터페이스 상속
+public class WorkSlot : MonoBehaviour
 {
-    public Image iconImage;
+    public Image iconImage; // 아이콘을 띄울 이미지 컴포넌트
 
     [HideInInspector] public string itemName = "";
     [HideInInspector] public Sprite itemSprite;
 
-    void SetItem(string name, Sprite sprite)
+    private void Awake()
+    {
+        // 만약 인스펙터에서 연결을 안 했다면 자기 자신이나 자식에서 Image를 자동으로 찾음
+        if (iconImage == null)
+        {
+            iconImage = GetComponentInChildren<Image>(true);
+        }
+
+        // 시작할 때는 비워두기
+        ClearSlot();
+    }
+
+    // 아이템을 제작대 슬롯에 배치
+    public void AssignItem(string name, Sprite sprite)
     {
         itemName = name;
         itemSprite = sprite;
@@ -17,15 +29,11 @@ public class WorkSlot : MonoBehaviour, IPointerClickHandler // 2. 클릭 인터페이�
         if (iconImage != null)
         {
             iconImage.sprite = itemSprite;
-            iconImage.gameObject.SetActive(true);
+            iconImage.gameObject.SetActive(true); // 이미지 켜기
         }
     }
 
-    public void AssignItem(string name, Sprite sprite)
-    {
-        SetItem(name, sprite);
-    }
-
+    // 슬롯 비우기
     public void ClearSlot()
     {
         itemName = "";
@@ -34,21 +42,7 @@ public class WorkSlot : MonoBehaviour, IPointerClickHandler // 2. 클릭 인터페이�
         if (iconImage != null)
         {
             iconImage.sprite = null;
-            iconImage.gameObject.SetActive(false);
+            iconImage.gameObject.SetActive(false); // 이미지 끄기
         }
-    }
-
-    // ★ 3. 격자모양(제작대 슬롯)을 마우스로 클릭했을 때 실행되는 함수
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        // 이미 빈 칸이면 클릭해도 할 게 없음
-        if (string.IsNullOrEmpty(itemName)) return;
-
-        Debug.Log($"제작대 슬롯에 있던 {itemName} 클릭됨! 슬롯 비우기");
-
-        // 예시: 제작대 칸을 클릭하면 아이템을 다시 쏙 빼서 비워주는 기능
-        ClearSlot();
-
-        // (만약 클릭했을 때 인벤토로 돌려보내거나 다른 처리를 하고 싶다면 여기에 추가할 수 있습니다!)
     }
 }
