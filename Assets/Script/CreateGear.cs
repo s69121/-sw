@@ -4,9 +4,9 @@ using UnityEngine;
 [System.Serializable]
 public class MineItem
 {
-    public string itemName;          // 아이템 이름 (철, 구리, 금 등)
-    public GameObject itemPrefab; // 해당 아이템 프리팹 (스프라이트를 가져오기 위해 사용)
-    public Sprite itemSprite;     // ★ UI 인벤토리에 띄울 광석 스프라이트 이미지
+    public string itemName;         // 아이템 이름 (철 주괴, 구리 주괴 등)
+    public GameObject itemPrefab;   // 해당 아이템 프리팹
+    public Sprite itemSprite;       // UI 인벤토리에 띄울 스프라이트 이미지
     [Range(0, 100)] public float dropRate; // 확률 (가중치)
 }
 
@@ -16,6 +16,22 @@ public class CreateGear : MonoBehaviour
 
     [Header("UI Inventory Connection")]
     public Transform contentTransform; // Scroll View -> Viewport -> Content 오브젝트 연결
+
+    // 게임 시작 시 인벤토리 슬롯들을 깨끗하게 초기화
+    private void Start()
+    {
+        if (contentTransform != null)
+        {
+            foreach (Transform child in contentTransform)
+            {
+                Slot slot = child.GetComponent<Slot>();
+                if (slot != null)
+                {
+                    slot.ClearSlot();
+                }
+            }
+        }
+    }
 
     public void Spawn()
     {
@@ -32,7 +48,7 @@ public class CreateGear : MonoBehaviour
             totalRate += item.dropRate;
         }
 
-        // 2. 0부터 총합 사이의 랜덤한 숫자 뽑기
+        // 2. 랜덤 값 추출
         float randomValue = Random.Range(0f, totalRate);
         float currentSum = 0f;
 
@@ -49,14 +65,13 @@ public class CreateGear : MonoBehaviour
             }
         }
 
-        // 4. 선택된 아이템이 있다면 인벤토리(격자 칸)에 집어넣기
+        // 4. 선택된 아이템을 인벤토리에 추가
         if (selectedItem != null)
         {
             AddInventoryItem(selectedItem.itemName, selectedItem.itemSprite);
         }
     }
 
-    // 인벤토리 슬롯에 아이템을 추가하거나 스택(개수 증가)시키는 함수
     private void AddInventoryItem(string itemName, Sprite itemSprite)
     {
         if (contentTransform == null)
@@ -65,29 +80,25 @@ public class CreateGear : MonoBehaviour
             return;
         }
 
-        // 1단계: 이미 인벤토리에 동일한 아이템이 들어있는 슬롯이 있는지 검사 (스택 기능)
+        // 1단계: 동일한 아이템이 있다면 개수(스택) 증가
         foreach (Transform child in contentTransform)
         {
             Slot slot = child.GetComponent<Slot>();
             if (slot != null && slot.iconImage != null && slot.iconImage.gameObject.activeSelf && slot.itemName == itemName)
             {
-                // 같은 아이템이 있다면 개수만 증가시키고 종료
                 int newCount = slot.itemCount + 1;
                 slot.UpdateSlot(itemName, itemSprite, newCount);
-                Debug.Log($"{itemName} 개수 증가: {newCount}");
                 return;
             }
         }
 
-        // 2단계: 같은 아이템이 없다면 비어있는 첫 번째 슬롯을 찾아 채움
+        // 2단계: 비어있는 첫 번째 슬롯을 찾아 채움
         foreach (Transform child in contentTransform)
         {
             Slot slot = child.GetComponent<Slot>();
             if (slot != null && slot.iconImage != null && !slot.iconImage.gameObject.activeSelf)
             {
-                // 비어있는 슬롯 발견! 아이템 장착 (개수 1개)
                 slot.UpdateSlot(itemName, itemSprite, 1);
-                Debug.Log($"{itemName}을(를) 빈 슬롯에 추가완료!");
                 return;
             }
         }

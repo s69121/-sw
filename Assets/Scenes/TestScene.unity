@@ -1174,6 +1174,7 @@ MonoBehaviour:
   iconImage: {fileID: 1649261394}
   countText: {fileID: 1556098639}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &128114494
 GameObject:
@@ -1416,10 +1417,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 141763594}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9e7f5f35fadb56146b5299a76a47dba2, type: 3}
+  m_Script: {fileID: 11500000, guid: 1235aaaa36c1bdc44a03d5de6197a559, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkSlot
-  currentObject: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::Slot
+  iconImage: {fileID: 0}
+  countText: {fileID: 0}
+  itemName: 
+  itemSprite: {fileID: 0}
+  itemCount: 0
 --- !u!1 &147338508
 GameObject:
   m_ObjectHideFlags: 0
@@ -1817,6 +1822,7 @@ MonoBehaviour:
   iconImage: {fileID: 78554873}
   countText: {fileID: 1505839558}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &199581769
 GameObject:
@@ -2608,6 +2614,7 @@ MonoBehaviour:
   iconImage: {fileID: 1930652663}
   countText: {fileID: 38965474}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &389959566
 GameObject:
@@ -2792,6 +2799,7 @@ MonoBehaviour:
   iconImage: {fileID: 2142589878}
   countText: {fileID: 1777732604}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &396110774
 GameObject:
@@ -2886,6 +2894,7 @@ MonoBehaviour:
   iconImage: {fileID: 2804078}
   countText: {fileID: 1911976057}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &396630611
 GameObject:
@@ -3338,6 +3347,7 @@ MonoBehaviour:
   iconImage: {fileID: 253222105}
   countText: {fileID: 659124734}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!114 &487186984
 MonoBehaviour:
@@ -3562,6 +3572,7 @@ MonoBehaviour:
   iconImage: {fileID: 2038852972}
   countText: {fileID: 4491833}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &555422729
 GameObject:
@@ -4447,10 +4458,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 697310409}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9e7f5f35fadb56146b5299a76a47dba2, type: 3}
+  m_Script: {fileID: 11500000, guid: 1235aaaa36c1bdc44a03d5de6197a559, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkSlot
-  currentObject: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::Slot
+  iconImage: {fileID: 0}
+  countText: {fileID: 0}
+  itemName: 
+  itemSprite: {fileID: 0}
+  itemCount: 0
 --- !u!1 &765812576
 GameObject:
   m_ObjectHideFlags: 0
@@ -5164,6 +5179,7 @@ MonoBehaviour:
   iconImage: {fileID: 202697395}
   countText: {fileID: 19621436}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &907609347
 GameObject:
@@ -5258,6 +5274,7 @@ MonoBehaviour:
   iconImage: {fileID: 314494476}
   countText: {fileID: 921234198}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &921234196
 GameObject:
@@ -5718,6 +5735,7 @@ MonoBehaviour:
   iconImage: {fileID: 1260276647}
   countText: {fileID: 407023106}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &1003743764
 GameObject:
@@ -5979,6 +5997,7 @@ MonoBehaviour:
   iconImage: {fileID: 177003591}
   countText: {fileID: 784199321}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &1088100113
 GameObject:
@@ -6104,6 +6123,7 @@ MonoBehaviour:
   iconImage: {fileID: 279877300}
   countText: {fileID: 1230962106}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &1191600410
 GameObject:
@@ -6416,6 +6436,7 @@ MonoBehaviour:
   iconImage: {fileID: 1677558899}
   countText: {fileID: 960315356}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &1230962104
 GameObject:
@@ -7054,10 +7075,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 1297505823}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9e7f5f35fadb56146b5299a76a47dba2, type: 3}
+  m_Script: {fileID: 11500000, guid: 1235aaaa36c1bdc44a03d5de6197a559, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkSlot
-  currentObject: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::Slot
+  iconImage: {fileID: 0}
+  countText: {fileID: 0}
+  itemName: 
+  itemSprite: {fileID: 0}
+  itemCount: 0
 --- !u!1 &1297756258
 GameObject:
   m_ObjectHideFlags: 0
@@ -7151,6 +7176,7 @@ MonoBehaviour:
   iconImage: {fileID: 567848682}
   countText: {fileID: 1615871269}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &1323189084
 GameObject:
@@ -7313,6 +7339,7 @@ MonoBehaviour:
   iconImage: {fileID: 878410539}
   countText: {fileID: 1426320785}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &1411879955
 GameObject:
@@ -7407,6 +7434,7 @@ MonoBehaviour:
   iconImage: {fileID: 1534483714}
   countText: {fileID: 199581771}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &1426320783
 GameObject:
@@ -9100,6 +9128,7 @@ MonoBehaviour:
   iconImage: {fileID: 22859597}
   countText: {fileID: 555422731}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &1764604874
 GameObject:
@@ -10139,19 +10168,19 @@ MonoBehaviour:
   slot2: {fileID: 0}
   slot3: {fileID: 0}
   recipes:
-  - part1: {fileID: 391394066553160396, guid: 68975f78fac6b154590bf90830b28d73, type: 3}
-    part2: {fileID: 391394066553160396, guid: 68975f78fac6b154590bf90830b28d73, type: 3}
-    part3: {fileID: 391394066553160396, guid: 68975f78fac6b154590bf90830b28d73, type: 3}
+  - part1: 
+    part2: 
+    part3: 
     resultPrefab: {fileID: 5835214310930281677, guid: 71d98d51a8527f34dae7b8e2fc03955f, type: 3}
     isTower: 1
-  - part1: {fileID: 391394066553160396, guid: 68975f78fac6b154590bf90830b28d73, type: 3}
-    part2: {fileID: 391394066553160396, guid: 68975f78fac6b154590bf90830b28d73, type: 3}
-    part3: {fileID: 0}
+  - part1: 
+    part2: 
+    part3: 
     resultPrefab: {fileID: 766151551757850831, guid: 46b392a6453ae064687fb7a5411a7bd0, type: 3}
     isTower: 0
-  - part1: {fileID: 391394066553160396, guid: 68975f78fac6b154590bf90830b28d73, type: 3}
-    part2: {fileID: 0}
-    part3: {fileID: 0}
+  - part1: 
+    part2: 
+    part3: 
     resultPrefab: {fileID: 8479363775334651916, guid: f142c48ee124da94e951a5a8f0945929, type: 3}
     isTower: 0
   spawnPoint: {fileID: 2069314065}
@@ -10288,6 +10317,7 @@ MonoBehaviour:
   iconImage: {fileID: 449521756}
   countText: {fileID: 147338510}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &2014940364
 GameObject:
@@ -10382,6 +10412,7 @@ MonoBehaviour:
   iconImage: {fileID: 1003743766}
   countText: {fileID: 1920651524}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &2038852970
 GameObject:
@@ -10628,21 +10659,21 @@ MonoBehaviour:
   mineItems:
   - itemName: "\uCCA0 \uC8FC\uAD34"
     itemPrefab: {fileID: 391394066553160396, guid: 68975f78fac6b154590bf90830b28d73, type: 3}
-    itemSprite: {fileID: 0}
+    itemSprite: {fileID: 477116283064502938, guid: 1bcd08bec8014b34dbf45c48a221c741, type: 3}
     dropRate: 56.6
   - itemName: "\uAD6C\uB9AC \uC8FC\uAD34"
     itemPrefab: {fileID: 7684010287664720617, guid: 250cd8786c47d99428d1b955d47bcece, type: 3}
-    itemSprite: {fileID: 0}
+    itemSprite: {fileID: 1980876304634520460, guid: 1db8fe5794f02e544973679981e76cfb, type: 3}
     dropRate: 31.3
   - itemName: "\uAE08 \uC8FC\uAD34"
     itemPrefab: {fileID: 5471523399561590120, guid: a60aa00dbf90ce14eb54cad1fd8f5226, type: 3}
-    itemSprite: {fileID: 0}
+    itemSprite: {fileID: 4995662763906851271, guid: 21c8f424dfde7aa428ea6d836cac9f44, type: 3}
     dropRate: 34.2
   - itemName: "\uD2F0\uD0C0\uB284 \uC8FC\uAD34"
     itemPrefab: {fileID: 2135674834184067766, guid: 2a9e5750c445e97478e3160ca20f5b17, type: 3}
-    itemSprite: {fileID: 0}
+    itemSprite: {fileID: 7917932458608075808, guid: b1d7ef39417fd4c4c9ce186fc62abca4, type: 3}
     dropRate: 20.8
-  contentTransform: {fileID: 0}
+  contentTransform: {fileID: 2098187402}
 --- !u!1 &2098187401
 GameObject:
   m_ObjectHideFlags: 0
@@ -10831,6 +10862,7 @@ MonoBehaviour:
   iconImage: {fileID: 684244276}
   countText: {fileID: 1795100116}
   itemName: 
+  itemSprite: {fileID: 0}
   itemCount: 0
 --- !u!1 &2126520636
 GameObject:
