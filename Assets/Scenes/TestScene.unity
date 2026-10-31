@@ -10736,25 +10736,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d86c3549e290ac48889251f682f1044, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Crafting
-  slot1: {fileID: 0}
-  slot2: {fileID: 0}
-  slot3: {fileID: 0}
+  slot1: {fileID: 697310414}
+  slot2: {fileID: 1297505827}
+  slot3: {fileID: 141763599}
   recipes:
-  - part1: 
-    part2: 
-    part3: 
+  - part1: "\uCCA0 \uC8FC\uAD34"
+    part2: "\uCCA0 \uC8FC\uAD34"
+    part3: "\uCCA0 \uC8FC\uAD34"
     resultName: "\uCCA0\uD310"
     resultSprite: {fileID: -1761714479751534639, guid: c7312c1e506efe54ca289adada8dbf3c, type: 3}
-    isTower: 1
+    isTower: 0
     resultPrefab: {fileID: 5835214310930281677, guid: 71d98d51a8527f34dae7b8e2fc03955f, type: 3}
-  - part1: 
-    part2: 
+  - part1: "\uCCA0 \uC8FC\uAD34"
+    part2: "\uCCA0 \uC8FC\uAD34"
     part3: 
     resultName: "\uD1B1\uB2C8"
     resultSprite: {fileID: 3004832176787145329, guid: 5824f704c511dbe40bcf9238db6de4d6, type: 3}
     isTower: 0
     resultPrefab: {fileID: 766151551757850831, guid: 46b392a6453ae064687fb7a5411a7bd0, type: 3}
-  - part1: 
+  - part1: "\uCCA0 \uC8FC"
     part2: 
     part3: 
     resultName: "\uCCA0 \uB098\uC0AC"
@@ -10762,14 +10762,7 @@ MonoBehaviour:
     isTower: 0
     resultPrefab: {fileID: 8479363775334651916, guid: f142c48ee124da94e951a5a8f0945929, type: 3}
   spawnPoint: {fileID: 2069314065}
-  towerPoint:
-  - {fileID: 128114495}
-  - {fileID: 1191600411}
-  - {fileID: 1062511247}
-  - {fileID: 1201106720}
-  - {fileID: 1600773052}
-  - {fileID: 266272385}
-  - {fileID: 9377438}
+  towerPoint: []
   invenCount: 0
 --- !u!1 &1995896661
 GameObject:

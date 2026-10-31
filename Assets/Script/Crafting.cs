@@ -79,20 +79,23 @@ public class Crafting : MonoBehaviour
                 if (slot2 != null) slot2.ClearSlot();
                 if (slot3 != null) slot3.ClearSlot();
 
-                // 2. 결과물을 플레이어 인벤토리에 지급
+                // 2. 결과물을 플레이어 인벤토리에 확실하게 지급
                 bool addedToInventory = false;
                 Slot[] allInventorySlots = Object.FindObjectsByType<Slot>(FindObjectsInactive.Exclude);
 
+                // 먼저 같은 이름의 아이템이 있는지 검사해서 갯수 추가
                 foreach (Slot invSlot in allInventorySlots)
                 {
-                    if (invSlot != null && invSlot.itemName == recipe.resultName)
+                    if (invSlot != null && !string.IsNullOrEmpty(invSlot.itemName) && invSlot.itemName == recipe.resultName)
                     {
                         invSlot.AddCount(1);
                         addedToInventory = true;
+                        Debug.Log($"기존 인벤토리 슬롯에 {recipe.resultName} 갯수 추가 완료");
                         break;
                     }
                 }
 
+                // 없다면 비어 있는 첫 번째 슬롯을 찾아 새로 채우기
                 if (!addedToInventory)
                 {
                     foreach (Slot invSlot in allInventorySlots)
@@ -101,6 +104,7 @@ public class Crafting : MonoBehaviour
                         {
                             invSlot.SetItem(recipe.resultName, recipe.resultSprite, 1);
                             addedToInventory = true;
+                            Debug.Log($"비어있는 인벤토리 슬롯에 {recipe.resultName} 새로 생성 완료");
                             break;
                         }
                     }
@@ -128,7 +132,6 @@ public class Crafting : MonoBehaviour
                     }
                 }
 
-                Debug.Log($"{recipe.resultName} 제작 완료 및 인벤토리 지급!");
                 crafted = true;
                 break;
             }
