@@ -10,6 +10,12 @@ public enum EnemyRole
     FinalBoss
 }
 
+public enum EnemyDamageType
+{
+    Physical,
+    Magical
+}
+
 public enum EnemyTraitType
 {
     None,
@@ -109,8 +115,19 @@ public class Enemy : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
+        TakeDamage(damage, EnemyDamageType.Physical);
+    }
+
+    public void TakeDamage(int damage, EnemyDamageType damageType)
+    {
         if (damage <= 0 || health <= 0)
             return;
+
+        if (damageType == EnemyDamageType.Physical && traitSettings.ignoresPhysicalDamage)
+        {
+            PlayHitFlash();
+            return;
+        }
 
         health = Mathf.Max(0, health - damage);
         RefreshHealthBar();

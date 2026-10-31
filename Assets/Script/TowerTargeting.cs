@@ -6,6 +6,8 @@ public class TowerTargeting : MonoBehaviour
     public LayerMask enemyLayer;
     public float attackSpeed = 2f;
     public int damage = 10;
+    [Tooltip("물리 공격은 적의 물리 면역을 적용하고, 마법 공격은 물리 면역을 무시합니다.")]
+    public EnemyDamageType damageType = EnemyDamageType.Physical;
 
 
     public Sprite[] towerSprites;
@@ -66,7 +68,7 @@ public class TowerTargeting : MonoBehaviour
         }
         if (enemy != null)
         {
-            enemy.TakeDamage(damage);
+            enemy.TakeDamage(damage, damageType);
         }
     }
     void FindTarget()

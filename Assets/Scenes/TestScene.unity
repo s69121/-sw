@@ -2757,6 +2757,9 @@ MonoBehaviour:
     - EnemyCount: 5
       enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
       spawnDelay: 1.5
+    - EnemyCount: 5
+      enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      spawnDelay: 1.5
     waveDelay: 5
   - monster:
     - EnemyCount: 10

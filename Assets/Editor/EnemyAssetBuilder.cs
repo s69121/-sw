@@ -122,13 +122,83 @@ public static class EnemyAssetBuilder
         }
 
         if (goblinAsset != null)
-            AddGoblinToFirstTestWave(goblinAsset);
+            AddEnemyToFirstTestWave(goblinAsset);
 
         AssetDatabase.SaveAssets();
         Debug.Log("Goblin prefab created with right-facing walk and attack animations.");
     }
 
-    private static void AddGoblinToFirstTestWave(GameObject goblinPrefab)
+    [MenuItem("Tools/Enemies/Build Slime")]
+    public static void BuildSlime()
+    {
+        const string root = "Assets/Enemies/Slime";
+        const string prefabPath = "Assets/pref/Slime.prefab";
+        EnsureFolder("Assets/Enemies", "Slime");
+        EnsureFolder(root, "Sprites");
+        EnsureFolder(root + "/Sprites", "Walk");
+        EnsureFolder(root + "/Sprites", "Attack");
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+        for (int frame = 0; frame < 8; frame++)
+        {
+            ConfigureSpriteImporter(root + "/Sprites/Walk/Slime_Walk_R_" + frame.ToString("00") + ".png", 56);
+            ConfigureSpriteImporter(root + "/Sprites/Attack/Slime_Attack_R_" + frame.ToString("00") + ".png", 56);
+        }
+
+        Sprite[] walkFrames = LoadFrames(root + "/Sprites/Walk", "Slime_Walk_R_", 8);
+        Sprite[] attackFrames = LoadFrames(root + "/Sprites/Attack", "Slime_Attack_R_", 8);
+        if (HasMissingFrame(walkFrames) || HasMissingFrame(attackFrames))
+        {
+            Debug.LogError("Slime needs all eight walk and attack PNG frames.");
+            return;
+        }
+
+        bool isNew = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null;
+        GameObject contents = PrefabUtility.LoadPrefabContents(isNew ? "Assets/pref/Goblin.prefab" : prefabPath);
+        GameObject slimeAsset;
+        try
+        {
+            contents.name = "Slime";
+            Enemy enemy = contents.GetComponent<Enemy>();
+            SpriteRenderer body = contents.GetComponent<SpriteRenderer>();
+            body.sprite = walkFrames[0];
+            body.color = Color.white;
+            SerializedObject settings = new SerializedObject(enemy);
+            if (isNew)
+            {
+                settings.FindProperty("displayName").stringValue = "슬라임";
+                settings.FindProperty("waveNumber").intValue = 1;
+                settings.FindProperty("role").enumValueIndex = (int)EnemyRole.Normal;
+                settings.FindProperty("traitType").enumValueIndex = (int)EnemyTraitType.PhysicalImmunity;
+                settings.FindProperty("traitMemo").stringValue = "1웨이브 적. 물리 공격에 면역이며 마법 공격에는 피해를 받습니다.";
+                settings.FindProperty("traitSettings").FindPropertyRelative("ignoresPhysicalDamage").boolValue = true;
+                settings.FindProperty("moveSpeed").floatValue = 0.75f;
+                settings.FindProperty("walkFramesPerSecond").floatValue = 5f;
+                settings.FindProperty("attackFramesPerSecond").floatValue = 5f;
+                settings.FindProperty("attackHitFrame").intValue = 3;
+                BoxCollider2D collider = contents.GetComponent<BoxCollider2D>();
+                collider.offset = new Vector2(0f, 0.45f);
+                collider.size = new Vector2(0.65f, 0.6f);
+                enemy.healthBar.localPosition = new Vector3(0f, 0.03f, 0f);
+            }
+            settings.FindProperty("spriteRenderer").objectReferenceValue = body;
+            SetSpriteArray(settings.FindProperty("walkRightFrames"), walkFrames);
+            SetSpriteArray(settings.FindProperty("attackRightFrames"), attackFrames);
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            slimeAsset = PrefabUtility.SaveAsPrefabAsset(contents, prefabPath);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(contents);
+        }
+
+        if (slimeAsset != null)
+            AddEnemyToFirstTestWave(slimeAsset);
+        AssetDatabase.SaveAssets();
+        Debug.Log("Slime walk/uppercut animations, Inspector traits and first-wave entry are ready.");
+    }
+
+    private static void AddEnemyToFirstTestWave(GameObject enemyPrefab)
     {
         const string scenePath = "Assets/Scenes/TestScene.unity";
         var scene = EditorSceneManager.GetSceneByPath(scenePath);
@@ -146,7 +216,7 @@ public static class EnemyAssetBuilder
 
         if (waveSystem == null)
         {
-            Debug.LogWarning("Goblin prefab is ready, but TestScene has no WaveSystem to update.");
+            Debug.LogWarning("Enemy prefab is ready, but TestScene has no WaveSystem to update.");
             if (openedForSetup)
                 EditorSceneManager.CloseScene(scene, true);
             return;
@@ -156,7 +226,7 @@ public static class EnemyAssetBuilder
         SerializedProperty waves = serializedWaveSystem.FindProperty("waves");
         if (waves == null || waves.arraySize == 0)
         {
-            Debug.LogWarning("Goblin prefab is ready, but TestScene has no first wave to update.");
+            Debug.LogWarning("Enemy prefab is ready, but TestScene has no first wave to update.");
             if (openedForSetup)
                 EditorSceneManager.CloseScene(scene, true);
             return;
@@ -165,7 +235,7 @@ public static class EnemyAssetBuilder
         SerializedProperty monsters = waves.GetArrayElementAtIndex(0).FindPropertyRelative("monster");
         for (int i = 0; i < monsters.arraySize; i++)
         {
-            if (monsters.GetArrayElementAtIndex(i).FindPropertyRelative("enemyPrefab").objectReferenceValue == goblinPrefab)
+            if (monsters.GetArrayElementAtIndex(i).FindPropertyRelative("enemyPrefab").objectReferenceValue == enemyPrefab)
             {
                 if (openedForSetup)
                     EditorSceneManager.CloseScene(scene, true);
@@ -175,10 +245,10 @@ public static class EnemyAssetBuilder
 
         int newIndex = monsters.arraySize;
         monsters.InsertArrayElementAtIndex(newIndex);
-        SerializedProperty goblinWaveEntry = monsters.GetArrayElementAtIndex(newIndex);
-        goblinWaveEntry.FindPropertyRelative("EnemyCount").intValue = 5;
-        goblinWaveEntry.FindPropertyRelative("enemyPrefab").objectReferenceValue = goblinPrefab;
-        goblinWaveEntry.FindPropertyRelative("spawnDelay").floatValue = 1.5f;
+        SerializedProperty waveEntry = monsters.GetArrayElementAtIndex(newIndex);
+        waveEntry.FindPropertyRelative("EnemyCount").intValue = 5;
+        waveEntry.FindPropertyRelative("enemyPrefab").objectReferenceValue = enemyPrefab;
+        waveEntry.FindPropertyRelative("spawnDelay").floatValue = 1.5f;
         serializedWaveSystem.ApplyModifiedPropertiesWithoutUndo();
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
