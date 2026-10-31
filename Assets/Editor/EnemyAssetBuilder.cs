@@ -128,6 +128,7 @@ public static class EnemyAssetBuilder
             serializedEnemy.FindProperty("attackHitFrame").intValue = 3;
             serializedEnemy.ApplyModifiedPropertiesWithoutUndo();
 
+            ConfigurePresentation(prefabContents);
             goblinAsset = PrefabUtility.SaveAsPrefabAsset(prefabContents, prefabPath);
         }
         finally
@@ -199,6 +200,7 @@ public static class EnemyAssetBuilder
             SetSpriteArray(settings.FindProperty("walkRightFrames"), walkFrames);
             SetSpriteArray(settings.FindProperty("attackRightFrames"), attackFrames);
             settings.ApplyModifiedPropertiesWithoutUndo();
+            ConfigurePresentation(contents);
             slimeAsset = PrefabUtility.SaveAsPrefabAsset(contents, prefabPath);
         }
         finally
@@ -275,6 +277,7 @@ public static class EnemyAssetBuilder
             collider.size = new Vector2(0.95f, 0.85f);
             enemy.healthBar.localPosition = new Vector3(0f, 1.05f, 0f);
             enemy.healthBar.localScale = new Vector3(0.6f, 0.1f, 0.4f);
+            ConfigurePresentation(contents);
             giantAsset = PrefabUtility.SaveAsPrefabAsset(contents, prefabPath);
         }
         finally
@@ -430,12 +433,111 @@ public static class EnemyAssetBuilder
                 }
             }
 
+            ConfigurePresentation(prefabContents);
             PrefabUtility.SaveAsPrefabAsset(prefabContents, prefabPath);
         }
         finally
         {
             PrefabUtility.UnloadPrefabContents(prefabContents);
         }
+    }
+
+    [MenuItem("Tools/Enemies/Repair All Enemy Presentation")]
+    public static void RepairAllEnemyPresentation()
+    {
+        string[] names = { "Zombie1", "Zombie2", "Goblin", "Slime", "Giant", "Skeleton", "Centaurus" };
+        foreach (string name in names)
+        {
+            string path = "Assets/pref/" + name + ".prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) continue;
+            GameObject contents = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                ConfigurePresentation(contents);
+                PrefabUtility.SaveAsPrefabAsset(contents, path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(contents); }
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    // Preserve the designer's root scale and combat settings; repair visual references and layout.
+    private static void ConfigurePresentation(GameObject root)
+    {
+        Enemy enemy = root.GetComponent<Enemy>();
+        SpriteRenderer body = root.GetComponent<SpriteRenderer>();
+        if (enemy == null || body == null) return;
+        SerializedObject settings = new SerializedObject(enemy);
+        settings.FindProperty("spriteRenderer").objectReferenceValue = body;
+        Bounds walkBounds = new Bounds();
+        bool hasWalk = false;
+        float top = 0f;
+        foreach (string property in new[] { "walkRightFrames", "attackRightFrames" })
+        {
+            SerializedProperty frames = settings.FindProperty(property);
+            for (int i = 0; i < frames.arraySize; i++)
+            {
+                Sprite sprite = frames.GetArrayElementAtIndex(i).objectReferenceValue as Sprite;
+                if (sprite == null) continue;
+                Bounds bounds = GetVisibleBounds(sprite);
+                top = Mathf.Max(top, bounds.max.y);
+                if (property == "walkRightFrames")
+                {
+                    if (i == 0) body.sprite = sprite;
+                    if (!hasWalk) { walkBounds = bounds; hasWalk = true; }
+                    else walkBounds.Encapsulate(bounds);
+                }
+            }
+        }
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        if (enemy.healthBar != null)
+        {
+            float sx = Mathf.Max(0.01f, Mathf.Abs(root.transform.localScale.x));
+            float sy = Mathf.Max(0.01f, Mathf.Abs(root.transform.localScale.y));
+            bool isBoss = settings.FindProperty("role").enumValueIndex != (int)EnemyRole.Normal;
+            enemy.healthBar.localPosition = new Vector3(0f, top + 0.14f / sy, 0f);
+            enemy.healthBar.localScale = new Vector3((isBoss ? 1.6f : 0.95f) / sx, 0.065f / sy, 1f);
+            SpriteRenderer bar = enemy.healthBar.GetComponent<SpriteRenderer>();
+            if (bar != null)
+            {
+                bar.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SharedFolder + "/HealthBarPixel.png");
+                bar.color = Color.red;
+                bar.sortingLayerID = body.sortingLayerID;
+                bar.sortingOrder = body.sortingOrder + 10;
+            }
+        }
+        BoxCollider2D collider = root.GetComponent<BoxCollider2D>();
+        if (collider != null && hasWalk)
+        {
+            collider.offset = walkBounds.center;
+            collider.size = new Vector2(walkBounds.size.x * 0.8f, walkBounds.size.y * 0.9f);
+        }
+    }
+
+    private static Bounds GetVisibleBounds(Sprite sprite)
+    {
+        string path = AssetDatabase.GetAssetPath(sprite);
+        Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        try
+        {
+            if (!texture.LoadImage(File.ReadAllBytes(path))) return sprite.bounds;
+            Color32[] pixels = texture.GetPixels32();
+            int minX = texture.width, minY = texture.height, maxX = -1, maxY = -1;
+            for (int y = 0; y < texture.height; y++)
+                for (int x = 0; x < texture.width; x++)
+                    if (pixels[y * texture.width + x].a > 0)
+                    {
+                        minX = Mathf.Min(minX, x); minY = Mathf.Min(minY, y);
+                        maxX = Mathf.Max(maxX, x); maxY = Mathf.Max(maxY, y);
+                    }
+            if (maxX < 0) return sprite.bounds;
+            // PNG dimensions can differ from Unity's downscaled import dimensions.
+            float ratio = sprite.texture.width / (float)texture.width;
+            Vector2 min = (new Vector2(minX, minY) * ratio - sprite.pivot) / sprite.pixelsPerUnit;
+            Vector2 max = (new Vector2(maxX + 1, maxY + 1) * ratio - sprite.pivot) / sprite.pixelsPerUnit;
+            return new Bounds((min + max) * 0.5f, max - min);
+        }
+        finally { Object.DestroyImmediate(texture); }
     }
 
     private static Sprite[] LoadFrames(string folder, string prefix, int frameCount)

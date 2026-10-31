@@ -16,10 +16,10 @@ public class WaveStartAnnouncement
     [Tooltip("도트 열 수. 낮을수록 큰 도트로 나타납니다.")]
     [Min(8)] public int pixelColumns = 200;
 
-    public IEnumerator Show()
+    public IEnumerator Show(int waveNumber = 1)
     {
         if (!enabled) yield break;
-        Sprite sprite = artwork != null ? artwork : Resources.Load<Sprite>("UI/Wave1Title");
+        Sprite sprite = artwork != null ? artwork : Resources.Load<Sprite>("UI/Wave" + waveNumber + "Title");
         Shader shader = Resources.Load<Shader>("UI/WavePixelDissolve");
         if (sprite == null || shader == null)
         {
@@ -27,7 +27,7 @@ public class WaveStartAnnouncement
             yield break;
         }
 
-        GameObject overlay = new GameObject("Wave 1 Announcement", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        GameObject overlay = new GameObject("Wave " + waveNumber + " Announcement", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         Canvas canvas = overlay.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 30000;
@@ -36,7 +36,7 @@ public class WaveStartAnnouncement
         scaler.referenceResolution = new Vector2(1280f, 720f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        GameObject title = new GameObject("WAVE 1", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        GameObject title = new GameObject("WAVE " + waveNumber, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         title.transform.SetParent(overlay.transform, false);
         Image image = title.GetComponent<Image>();
         image.sprite = sprite;

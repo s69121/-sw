@@ -41,6 +41,8 @@ public class EnemyTraitSettings
     [Tooltip("원거리 공격의 사거리")]
     [Min(0f)] public float rangedAttackRange;
 
+    [Min(1f)] public float arrowSpeed = 18f;
+
     [Tooltip("고스트 투명화 또는 타워 기절 지속 시간(초)")]
     [Min(0f)] public float effectDuration;
 
@@ -88,9 +90,12 @@ public class Enemy : MonoBehaviour
 
     private List<Vector3> enemyPath;
     private int pathIndex;
+    private int receivedHits;
     private bool hasReachedEnd;
     private Color originalSpriteColor = Color.white;
     private Coroutine hitFlashRoutine;
+    private Vector3 fullHealthBarScale;
+    private Vector3 fullHealthBarPosition;
 
     private void Awake()
     {
@@ -100,6 +105,11 @@ public class Enemy : MonoBehaviour
         if (spriteRenderer != null)
             originalSpriteColor = spriteRenderer.color;
 
+        if (healthBar != null)
+        {
+            fullHealthBarScale = healthBar.localScale;
+            fullHealthBarPosition = healthBar.localPosition;
+        }
         RefreshHealthBar();
     }
 
@@ -129,6 +139,12 @@ public class Enemy : MonoBehaviour
             return;
         }
 
+        if (traitSettings.hitsPerHealthLoss > 0)
+        {
+            receivedHits++;
+            damage = receivedHits / traitSettings.hitsPerHealthLoss;
+            receivedHits %= traitSettings.hitsPerHealthLoss;
+        }
         health = Mathf.Max(0, health - damage);
         RefreshHealthBar();
         PlayHitFlash();
@@ -143,7 +159,11 @@ public class Enemy : MonoBehaviour
             return;
 
         float healthRatio = Mathf.Clamp01(health / maxHealth);
-        healthBar.localScale = new Vector3(healthRatio, 0.1f, 1f);
+        healthBar.localScale = new Vector3(fullHealthBarScale.x * healthRatio,
+            fullHealthBarScale.y, fullHealthBarScale.z);
+        // The shared bar sprite has a centered pivot. Keep its left edge anchored.
+        healthBar.localPosition = fullHealthBarPosition +
+            Vector3.left * fullHealthBarScale.x * (1f - healthRatio) * 0.5f;
     }
 
     private void PlayHitFlash()
@@ -189,7 +209,18 @@ public class Enemy : MonoBehaviour
 
         while (pathIndex < enemyPath.Count)
         {
+            if (traitSettings.rangedAttackRange > 0f && baseHealth != null &&
+                Vector2.Distance(transform.position, enemyPath[enemyPath.Count - 1]) <= traitSettings.rangedAttackRange)
+            {
+                if (spriteRenderer != null)
+                    spriteRenderer.flipX = enemyPath[enemyPath.Count - 1].x < transform.position.x;
+                yield return PlayAttackAndDamageBase();
+                continue;
+            }
             Vector3 target = enemyPath[pathIndex];
+            Vector3 previousPosition = transform.position;
+            if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
+                spriteRenderer.flipX = target.x < transform.position.x;
             transform.position = Vector3.MoveTowards(
                 transform.position,
                 target,
@@ -199,7 +230,7 @@ public class Enemy : MonoBehaviour
             if (Vector3.Distance(transform.position, target) < 0.001f)
                 pathIndex++;
 
-            if (walkRightFrames != null && walkRightFrames.Length > 0 && Time.time >= nextWalkFrameTime)
+            if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0 && Time.time >= nextWalkFrameTime)
             {
                 walkFrameIndex = (walkFrameIndex + 1) % walkRightFrames.Length;
                 SetFrame(walkRightFrames, walkFrameIndex);
@@ -221,9 +252,14 @@ public class Enemy : MonoBehaviour
 
     private IEnumerator PlayAttackAndDamageBase()
     {
+        if (baseHealth == null || baseHealth.currentHealth <= 0f)
+        {
+            yield return new WaitForSeconds(Mathf.Max(0.05f, attackInterval));
+            yield break;
+        }
         if (attackRightFrames == null || attackRightFrames.Length == 0)
         {
-            baseHealth.TakeDamage(attackDamage);
+            ApplyAttack();
             yield return new WaitForSeconds(attackInterval);
             yield break;
         }
@@ -237,7 +273,7 @@ public class Enemy : MonoBehaviour
             SetFrame(attackRightFrames, i);
             if (i == hitFrame)
             {
-                baseHealth.TakeDamage(attackDamage);
+                ApplyAttack();
                 damageApplied = true;
             }
 
@@ -245,12 +281,26 @@ public class Enemy : MonoBehaviour
         }
 
         if (!damageApplied)
-            baseHealth.TakeDamage(attackDamage);
+            ApplyAttack();
 
         float animationDuration = attackRightFrames.Length * frameDelay;
         float remainingInterval = Mathf.Max(0f, attackInterval - animationDuration);
         if (remainingInterval > 0f)
             yield return new WaitForSeconds(remainingInterval);
+    }
+
+    private void ApplyAttack()
+    {
+        if (baseHealth == null || baseHealth.currentHealth <= 0f) return;
+        if (traitSettings.rangedAttackRange <= 0f)
+        {
+            baseHealth.TakeDamage(attackDamage);
+            return;
+        }
+        Vector3 destination = enemyPath[enemyPath.Count - 1] + Vector3.up * 0.35f;
+        Vector3 origin = spriteRenderer != null ? spriteRenderer.bounds.center : transform.position;
+        EnemyArrow.Launch(origin, destination, baseHealth, attackDamage, traitSettings.arrowSpeed,
+            spriteRenderer != null ? spriteRenderer.sortingLayerID : 0);
     }
 
     private void SetFrame(Sprite[] frames, int index)
