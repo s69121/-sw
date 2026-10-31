@@ -962,7 +962,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 877705493}
   m_HandleRect: {fileID: 877705492}
   m_Direction: 2
-  m_Value: 1.0000108
+  m_Value: 0.99999917
   m_Size: 0.89503694
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -3947,7 +3947,6 @@ GameObject:
   - component: {fileID: 576667637}
   - component: {fileID: 576667636}
   - component: {fileID: 576667635}
-  - component: {fileID: 576667638}
   m_Layer: 5
   m_Name: Craft
   m_TagString: Untagged
@@ -4018,7 +4017,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 576667638}
+      - m_Target: {fileID: 1983303008}
         m_TargetAssemblyTypeName: Crafting, Assembly-CSharp
         m_MethodName: OnCraftButtonClicked
         m_Mode: 1
@@ -4068,46 +4067,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 576667633}
   m_CullTransparentMesh: 1
---- !u!114 &576667638
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 576667633}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7d86c3549e290ac48889251f682f1044, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Crafting
-  slot1: {fileID: 697310414}
-  slot2: {fileID: 1297505827}
-  slot3: {fileID: 141763599}
-  recipes:
-  - part1: "\uCCA0 \uC8FC\uAD34"
-    part2: "\uCCA0 \uC8FC\uAD34"
-    part3: "\uCCA0 \uC8FC\uAD34"
-    resultName: "\uCCA0\uD310"
-    resultSprite: {fileID: 0}
-    isTower: 0
-    resultPrefab: {fileID: 5835214310930281677, guid: 71d98d51a8527f34dae7b8e2fc03955f, type: 3}
-  - part1: "\uCCA0 \uC8FC\uAD34"
-    part2: 
-    part3: 
-    resultName: 
-    resultSprite: {fileID: 0}
-    isTower: 0
-    resultPrefab: {fileID: 8479363775334651916, guid: f142c48ee124da94e951a5a8f0945929, type: 3}
-  - part1: "\uCCA0 \uC8FC\uAD34"
-    part2: "\uCCA0 \uC8FC\uAD34"
-    part3: 
-    resultName: 
-    resultSprite: {fileID: 0}
-    isTower: 0
-    resultPrefab: {fileID: 766151551757850831, guid: 46b392a6453ae064687fb7a5411a7bd0, type: 3}
-  spawnPoint: {fileID: 1294280624}
-  towerPoint: []
-  invenCount: 0
 --- !u!1 &659124732
 GameObject:
   m_ObjectHideFlags: 0
@@ -10739,6 +10698,8 @@ MonoBehaviour:
   slot1: {fileID: 697310414}
   slot2: {fileID: 1297505827}
   slot3: {fileID: 141763599}
+  resultRenderer: {fileID: 0}
+  inventoryParent: {fileID: 0}
   recipes:
   - part1: "\uCCA0 \uC8FC\uAD34"
     part2: "\uCCA0 \uC8FC\uAD34"
@@ -10754,7 +10715,7 @@ MonoBehaviour:
     resultSprite: {fileID: 3004832176787145329, guid: 5824f704c511dbe40bcf9238db6de4d6, type: 3}
     isTower: 0
     resultPrefab: {fileID: 766151551757850831, guid: 46b392a6453ae064687fb7a5411a7bd0, type: 3}
-  - part1: "\uCCA0 \uC8FC"
+  - part1: "\uCCA0 \uC8FC\uAD34"
     part2: 
     part3: 
     resultName: "\uCCA0 \uB098\uC0AC"
@@ -11299,7 +11260,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.0006751193, y: -0.00021037244}
+  m_AnchoredPosition: {x: -0.0006751193, y: 0.0000019073486}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &2098187403
