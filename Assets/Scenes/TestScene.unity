@@ -4087,18 +4087,24 @@ MonoBehaviour:
   - part1: "\uCCA0 \uC8FC\uAD34"
     part2: "\uCCA0 \uC8FC\uAD34"
     part3: "\uCCA0 \uC8FC\uAD34"
-    resultPrefab: {fileID: 5835214310930281677, guid: 71d98d51a8527f34dae7b8e2fc03955f, type: 3}
+    resultName: "\uCCA0\uD310"
+    resultSprite: {fileID: 0}
     isTower: 0
+    resultPrefab: {fileID: 5835214310930281677, guid: 71d98d51a8527f34dae7b8e2fc03955f, type: 3}
   - part1: "\uCCA0 \uC8FC\uAD34"
     part2: 
     part3: 
-    resultPrefab: {fileID: 8479363775334651916, guid: f142c48ee124da94e951a5a8f0945929, type: 3}
+    resultName: 
+    resultSprite: {fileID: 0}
     isTower: 0
+    resultPrefab: {fileID: 8479363775334651916, guid: f142c48ee124da94e951a5a8f0945929, type: 3}
   - part1: "\uCCA0 \uC8FC\uAD34"
     part2: "\uCCA0 \uC8FC\uAD34"
     part3: 
-    resultPrefab: {fileID: 766151551757850831, guid: 46b392a6453ae064687fb7a5411a7bd0, type: 3}
+    resultName: 
+    resultSprite: {fileID: 0}
     isTower: 0
+    resultPrefab: {fileID: 766151551757850831, guid: 46b392a6453ae064687fb7a5411a7bd0, type: 3}
   spawnPoint: {fileID: 1294280624}
   towerPoint: []
   invenCount: 0
@@ -10737,18 +10743,24 @@ MonoBehaviour:
   - part1: 
     part2: 
     part3: 
-    resultPrefab: {fileID: 5835214310930281677, guid: 71d98d51a8527f34dae7b8e2fc03955f, type: 3}
+    resultName: "\uCCA0\uD310"
+    resultSprite: {fileID: -1761714479751534639, guid: c7312c1e506efe54ca289adada8dbf3c, type: 3}
     isTower: 1
+    resultPrefab: {fileID: 5835214310930281677, guid: 71d98d51a8527f34dae7b8e2fc03955f, type: 3}
   - part1: 
     part2: 
     part3: 
+    resultName: "\uD1B1\uB2C8"
+    resultSprite: {fileID: 3004832176787145329, guid: 5824f704c511dbe40bcf9238db6de4d6, type: 3}
+    isTower: 0
     resultPrefab: {fileID: 766151551757850831, guid: 46b392a6453ae064687fb7a5411a7bd0, type: 3}
-    isTower: 0
   - part1: 
     part2: 
     part3: 
-    resultPrefab: {fileID: 8479363775334651916, guid: f142c48ee124da94e951a5a8f0945929, type: 3}
+    resultName: "\uCCA0 \uB098\uC0AC"
+    resultSprite: {fileID: -8557639471419650661, guid: feb5b82c70f059443b9fd2d17440e79e, type: 3}
     isTower: 0
+    resultPrefab: {fileID: 8479363775334651916, guid: f142c48ee124da94e951a5a8f0945929, type: 3}
   spawnPoint: {fileID: 2069314065}
   towerPoint:
   - {fileID: 128114495}
