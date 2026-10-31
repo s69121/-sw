@@ -24,6 +24,9 @@ public class WaveSystem : MonoBehaviour
     public Transform[] waypoints;
     public float waveDelay = 5f;
 
+    [Header("Wave 1 start announcement")]
+    public WaveStartAnnouncement firstWaveAnnouncement = new WaveStartAnnouncement();
+
     private int w = 0;
 
     public RandomMapGenerator mapGenerator;
@@ -35,6 +38,10 @@ public class WaveSystem : MonoBehaviour
 
     IEnumerator WaveRoutine()
     {
+        if (waves == null || waves.Length == 0) yield break;
+        while (mapGenerator != null && !mapGenerator.isGenerated)
+            yield return null;
+        yield return firstWaveAnnouncement.Show();
         while (true)
         {
             int enemySpecies = waves[w].monster.Length;
@@ -51,7 +58,7 @@ public class WaveSystem : MonoBehaviour
             }
 
             w++;
-            if (w > waves.Length) break;
+            if (w >= waves.Length) break;
             yield return new WaitForSeconds(waveDelay);
         }
     }

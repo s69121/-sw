@@ -6,6 +6,20 @@ using UnityEngine;
 
 public static class EnemyAssetBuilder
 {
+    [MenuItem("Tools/Enemies/Fix Ground Pivots for All Sprites")]
+    public static void FixAllEnemyGroundPivots()
+    {
+        int changed = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Enemies" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (!path.Contains("/Sprites/") || !path.EndsWith(".png")) continue;
+            ConfigureGroundPivot(path);
+            changed++;
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("Ground-aligned pivots applied to " + changed + " enemy animation frames.");
+    }
     private const string EnemyRoot = "Assets/Enemies/Zombie";
     private const string WalkFolder = EnemyRoot + "/Sprites/Walk";
     private const string AttackFolder = EnemyRoot + "/Sprites/Attack";
@@ -198,6 +212,121 @@ public static class EnemyAssetBuilder
         Debug.Log("Slime walk/uppercut animations, Inspector traits and first-wave entry are ready.");
     }
 
+    [MenuItem("Tools/Enemies/Build Giant Mid-Boss")]
+    public static void BuildGiant()
+    {
+        const string root = "Assets/Enemies/Giant";
+        const string prefabPath = "Assets/pref/Giant.prefab";
+        EnsureFolder("Assets/Enemies", "Giant");
+        EnsureFolder(root, "Sprites");
+        EnsureFolder(root + "/Sprites", "Walk");
+        EnsureFolder(root + "/Sprites", "Attack");
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+        for (int frame = 0; frame < 8; frame++)
+        {
+            ConfigureSpriteImporter(root + "/Sprites/Walk/Giant_Walk_R_" + frame.ToString("00") + ".png", 56);
+            ConfigureGroundPivot(root + "/Sprites/Walk/Giant_Walk_R_" + frame.ToString("00") + ".png");
+        }
+        for (int frame = 0; frame < 6; frame++)
+            ConfigureSpriteImporter(root + "/Sprites/Attack/Giant_Fireball_R_" + frame.ToString("00") + ".png", 56);
+
+        Sprite[] walkFrames = LoadFrames(root + "/Sprites/Walk", "Giant_Walk_R_", 8);
+        Sprite[] attackFrames = LoadFrames(root + "/Sprites/Attack", "Giant_Fireball_R_", 6);
+        if (HasMissingFrame(walkFrames) || HasMissingFrame(attackFrames))
+        {
+            Debug.LogError("Giant needs eight walk and six fireball PNG frames.");
+            return;
+        }
+
+        bool isNew = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null;
+        GameObject contents = PrefabUtility.LoadPrefabContents(isNew ? "Assets/pref/Slime.prefab" : prefabPath);
+        GameObject giantAsset;
+        try
+        {
+            contents.name = "Giant";
+            contents.transform.localScale = Vector3.one * 2.5f;
+            Enemy enemy = contents.GetComponent<Enemy>();
+            SpriteRenderer body = contents.GetComponent<SpriteRenderer>();
+            body.sprite = walkFrames[0];
+            body.color = Color.white;
+            SerializedObject settings = new SerializedObject(enemy);
+            settings.FindProperty("displayName").stringValue = "외눈박이 거인";
+            settings.FindProperty("waveNumber").intValue = 1;
+            settings.FindProperty("role").enumValueIndex = (int)EnemyRole.MidBoss;
+            settings.FindProperty("traitType").enumValueIndex = (int)EnemyTraitType.None;
+            settings.FindProperty("traitSettings").FindPropertyRelative("ignoresPhysicalDamage").boolValue = false;
+            settings.FindProperty("traitMemo").stringValue = "웨이브 1 마지막에 등장하는 중간 보스. 높은 체력과 공격력.";
+            settings.FindProperty("moveSpeed").floatValue = 0.45f;
+            settings.FindProperty("health").intValue = 800;
+            settings.FindProperty("maxHealth").floatValue = 800f;
+            settings.FindProperty("attackDamage").floatValue = 20f;
+            settings.FindProperty("attackInterval").floatValue = 1.2f;
+            settings.FindProperty("walkFramesPerSecond").floatValue = 5f;
+            settings.FindProperty("attackFramesPerSecond").floatValue = 5f;
+            settings.FindProperty("attackHitFrame").intValue = 3;
+            settings.FindProperty("spriteRenderer").objectReferenceValue = body;
+            SetSpriteArray(settings.FindProperty("walkRightFrames"), walkFrames);
+            SetSpriteArray(settings.FindProperty("attackRightFrames"), attackFrames);
+            settings.ApplyModifiedPropertiesWithoutUndo();
+
+            BoxCollider2D collider = contents.GetComponent<BoxCollider2D>();
+            collider.offset = new Vector2(0f, 0.5f);
+            collider.size = new Vector2(0.95f, 0.85f);
+            enemy.healthBar.localPosition = new Vector3(0f, 1.05f, 0f);
+            enemy.healthBar.localScale = new Vector3(0.6f, 0.1f, 0.4f);
+            giantAsset = PrefabUtility.SaveAsPrefabAsset(contents, prefabPath);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(contents);
+        }
+
+        if (giantAsset != null)
+            AddGiantToEndOfFirstWave(giantAsset);
+        AssetDatabase.SaveAssets();
+        Debug.Log("Giant mid-boss prefab and first-wave final spawn are ready.");
+    }
+
+    private static void AddGiantToEndOfFirstWave(GameObject giantPrefab)
+    {
+        const string scenePath = "Assets/Scenes/TestScene.unity";
+        var scene = EditorSceneManager.GetSceneByPath(scenePath);
+        bool openedForSetup = !scene.IsValid() || !scene.isLoaded;
+        if (openedForSetup)
+            scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+        WaveSystem waveSystem = null;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            waveSystem = root.GetComponentInChildren<WaveSystem>(true);
+            if (waveSystem != null) break;
+        }
+        if (waveSystem != null)
+        {
+            SerializedObject so = new SerializedObject(waveSystem);
+            SerializedProperty waves = so.FindProperty("waves");
+            if (waves != null && waves.arraySize > 0)
+            {
+                SerializedProperty monsters = waves.GetArrayElementAtIndex(0).FindPropertyRelative("monster");
+                for (int i = 0; i < monsters.arraySize; i++)
+                    if (monsters.GetArrayElementAtIndex(i).FindPropertyRelative("enemyPrefab").objectReferenceValue == giantPrefab)
+                    {
+                        if (openedForSetup) EditorSceneManager.CloseScene(scene, true);
+                        return;
+                    }
+                int index = monsters.arraySize;
+                monsters.InsertArrayElementAtIndex(index);
+                SerializedProperty entry = monsters.GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative("EnemyCount").intValue = 1;
+                entry.FindPropertyRelative("enemyPrefab").objectReferenceValue = giantPrefab;
+                entry.FindPropertyRelative("spawnDelay").floatValue = 1.5f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+        }
+        if (openedForSetup) EditorSceneManager.CloseScene(scene, true);
+    }
     private static void AddEnemyToFirstTestWave(GameObject enemyPrefab)
     {
         const string scenePath = "Assets/Scenes/TestScene.unity";
@@ -366,10 +495,43 @@ public static class EnemyAssetBuilder
         importer.alphaIsTransparency = true;
         TextureImporterSettings settings = new TextureImporterSettings();
         importer.ReadTextureSettings(settings);
-        settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
-        settings.spritePivot = new Vector2(0.5f, 0f);
+        settings.spriteAlignment = (int)SpriteAlignment.Custom;
+        settings.spritePivot = GetGroundPivot(assetPath);
         importer.SetTextureSettings(settings);
         importer.SaveAndReimport();
+    }
+
+    private static void ConfigureGroundPivot(string assetPath)
+    {
+        TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+        if (importer == null) return;
+        TextureImporterSettings settings = new TextureImporterSettings();
+        importer.ReadTextureSettings(settings);
+        settings.spriteAlignment = (int)SpriteAlignment.Custom;
+        settings.spritePivot = GetGroundPivot(assetPath);
+        importer.SetTextureSettings(settings);
+        importer.SaveAndReimport();
+    }
+
+    // Anchor the lowest visible row to the path, even when canvas sizes or poses differ.
+    private static Vector2 GetGroundPivot(string assetPath)
+    {
+        Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        try
+        {
+            if (!texture.LoadImage(File.ReadAllBytes(assetPath)))
+                return new Vector2(0.5f, 0f);
+            Color32[] pixels = texture.GetPixels32();
+            for (int y = 0; y < texture.height; y++)
+                for (int x = 0; x < texture.width; x++)
+                    if (pixels[y * texture.width + x].a > 0)
+                        return new Vector2(0.5f, y / (float)texture.height);
+            return new Vector2(0.5f, 0f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(texture);
+        }
     }
 
     private static Color32[] CreateHealthBarPixel()
