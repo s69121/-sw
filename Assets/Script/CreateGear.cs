@@ -78,7 +78,31 @@ public class CreateGear : MonoBehaviour
         }
 
         SetupButtons();
+        WarnIfChanceUpgradeHasNoEffect();
         RefreshUI();
+    }
+
+    // 인스펙터에서 플레이 중 레벨/확률 값을 바꿔도 UI·툴팁이 즉시 갱신되도록
+    private void OnValidate()
+    {
+        if (Application.isPlaying && isActiveAndEnabled) RefreshUI();
+    }
+
+    // 확률(%)은 전체 가중치 대비 비율이므로, 희귀 재료가 하나도 없거나 전부 희귀면
+    // 업그레이드해도 모든 가중치가 같은 비율로 변해 확률이 그대로 유지됨
+    private void WarnIfChanceUpgradeHasNoEffect()
+    {
+        if (mineItems == null || mineItems.Length == 0 || chanceMaxLevel <= 0) return;
+        int rare = 0, normal = 0;
+        foreach (var item in mineItems)
+        {
+            if (item.dropRate <= 0f) continue;
+            if (item.isRare) rare++; else normal++;
+        }
+        if (rare == 0 || normal == 0)
+            Debug.LogWarning($"[{mineDisplayName}] 확률 업그레이드가 표시 확률을 바꾸지 못합니다: " +
+                             (rare == 0 ? "isRare 재료가 없습니다." : "모든 재료가 isRare입니다.") +
+                             " 일부 재료만 isRare로 체크하세요.", this);
     }
 
     // ===== 채굴 버튼 OnClick =====
@@ -223,12 +247,7 @@ public class CreateGear : MonoBehaviour
         if (mineButton == null) mineButton = FindMyButton();
         if (mineButton == null) return;
 
-        if (autoAddTooltip)
-        {
-            MineTooltip tt = mineButton.GetComponent<MineTooltip>();
-            if (tt == null) tt = mineButton.gameObject.AddComponent<MineTooltip>();
-            tt.mine = this;
-        }
+        if (autoAddTooltip) AttachTooltip(mineButton);
 
         if (autoCreateUpgradeButtons)
         {
@@ -240,7 +259,22 @@ public class CreateGear : MonoBehaviour
 
             quantityButton = CreateUpgradeButton("QuantityUpgrade", mineRt, size, 1, out quantityLabel);
             quantityButton.onClick.AddListener(UpgradeQuantity);
+
+            // 업그레이드 버튼으로 마우스를 옮기면 채굴 버튼의 툴팁이 꺼지므로, 업그레이드 버튼에도 툴팁을 달아
+            // 클릭 직후 OnMineStateChanged로 확률이 바로 갱신되는 것을 볼 수 있게 함
+            if (autoAddTooltip)
+            {
+                AttachTooltip(chanceButton);
+                AttachTooltip(quantityButton);
+            }
         }
+    }
+
+    private void AttachTooltip(Button b)
+    {
+        MineTooltip tt = b.GetComponent<MineTooltip>();
+        if (tt == null) tt = b.gameObject.AddComponent<MineTooltip>();
+        tt.mine = this;
     }
 
     // 광산 버튼 위쪽으로 차례대로 쌓아서 생성
