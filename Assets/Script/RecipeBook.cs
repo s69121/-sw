@@ -30,6 +30,36 @@ public class RecipeBook : MonoBehaviour
     private static readonly Color CanColor = new Color(0.20f, 0.45f, 0.25f, 0.95f);
     private static readonly Color CannotColor = new Color(0.25f, 0.25f, 0.28f, 0.95f);
 
+    // Crafting.Start와 별개로, 씬이 로드되면 RecipeBook이 없을 때 자동 생성 (예비 경로)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void AutoCreateOnLoad()
+    {
+        EnsureExists();
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    {
+        EnsureExists();
+    }
+
+    public static void EnsureExists()
+    {
+        if (Instance != null || FindFirstObjectByType<RecipeBook>() != null) return;
+
+        Crafting c = FindFirstObjectByType<Crafting>();
+        if (c == null)
+        {
+            Debug.Log("[RecipeBook] 씬에 Crafting이 없어 레시피 북을 만들지 않습니다.");
+            return;
+        }
+        if (!c.autoCreateRecipeBook) return;
+
+        GameObject bookObj = new GameObject("RecipeBook");
+        bookObj.AddComponent<RecipeBook>().crafting = c;
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -44,9 +74,18 @@ public class RecipeBook : MonoBehaviour
         {
             font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "AppleGothic", "Arial" }, 32);
         }
+        if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        BuildUI();
-        panel.SetActive(false);
+        try
+        {
+            BuildUI();
+            panel.SetActive(false);
+            Debug.Log($"[RecipeBook] 레시피 북 버튼 생성 완료 (화면 우측 상단). 레시피 수: {(crafting != null && crafting.recipes != null ? crafting.recipes.Length : 0)}");
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("[RecipeBook] UI 생성 중 오류: " + e);
+        }
     }
 
     private void OnDestroy()

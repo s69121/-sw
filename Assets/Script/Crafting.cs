@@ -58,11 +58,7 @@ public class Crafting : MonoBehaviour
 
     private void Start()
     {
-        if (autoCreateRecipeBook && FindFirstObjectByType<RecipeBook>() == null)
-        {
-            GameObject bookObj = new GameObject("RecipeBook");
-            bookObj.AddComponent<RecipeBook>().crafting = this;
-        }
+        RecipeBook.EnsureExists();
     }
 
     // 인벤토리 슬롯을 클릭했을 때 호출되는 함수 (slot1 → slot2 → slot3 순서로 채움)
