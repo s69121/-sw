@@ -12,6 +12,9 @@ public class Slot : MonoBehaviour, IPointerClickHandler
     [HideInInspector] public Sprite itemSprite;
     [HideInInspector] public int itemCount;
 
+    // Fired whenever any inventory slot changes (item, count). RecipeBook listens to refresh instantly.
+    public static event System.Action Changed;
+
     // 슬롯에 아이템 세팅
     public void SetItem(string name, Sprite sprite, int count)
     {
@@ -70,6 +73,8 @@ public class Slot : MonoBehaviour, IPointerClickHandler
     // 아이템이 있으면 개수 표시 (1개여도 표시)
     private void RefreshCount()
     {
+        Changed?.Invoke();
+
         if (countText != null)
         {
             countText.text = itemCount > 0 ? itemCount.ToString() : "";

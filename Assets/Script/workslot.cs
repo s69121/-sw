@@ -9,6 +9,9 @@ public class WorkSlot : MonoBehaviour
     [HideInInspector] public string itemName = "";
     [HideInInspector] public Sprite itemSprite;
 
+    // Fired whenever a workbench slot gets or loses an item. RecipeBook listens to refresh instantly.
+    public static event System.Action Changed;
+
     private Collider2D myCollider;
     private Crafting crafting;
 
@@ -71,6 +74,7 @@ public class WorkSlot : MonoBehaviour
             iconImage.sprite = itemSprite;
             iconImage.gameObject.SetActive(true); // 이미지 켜기
         }
+        Changed?.Invoke();
     }
 
     // 슬롯 비우기
@@ -84,5 +88,6 @@ public class WorkSlot : MonoBehaviour
             iconImage.sprite = null;
             iconImage.gameObject.SetActive(false); // 이미지 끄기
         }
+        Changed?.Invoke();
     }
 }

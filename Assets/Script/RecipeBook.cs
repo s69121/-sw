@@ -27,6 +27,17 @@ public class RecipeBook : MonoBehaviour
     private RectTransform panelRect;
     private RectTransform listContent;
 
+    private class Entry
+    {
+        public Recipe recipe;
+        public Image background;
+        public Text label;
+        public bool canFill;
+    }
+    private readonly List<Entry> entries = new List<Entry>();
+    private Recipe[] builtFrom;
+    private bool dirty;
+
     private static readonly Color CanColor = new Color(0.20f, 0.45f, 0.25f, 0.95f);
     private static readonly Color CannotColor = new Color(0.25f, 0.25f, 0.28f, 0.95f);
 
@@ -88,6 +99,19 @@ public class RecipeBook : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        Slot.Changed += MarkDirty;
+        WorkSlot.Changed += MarkDirty;
+        dirty = true;
+    }
+
+    private void OnDisable()
+    {
+        Slot.Changed -= MarkDirty;
+        WorkSlot.Changed -= MarkDirty;
+    }
+
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
@@ -126,17 +150,73 @@ public class RecipeBook : MonoBehaviour
         return false;
     }
 
-    // ===== 목록 갱신 =====
+    // ===== 실시간 갱신 =====
+    // 인벤토리 슬롯(Slot)이나 제작대 슬롯(WorkSlot)이 바뀌면 표시해 두었다가,
+    // 같은 프레임의 LateUpdate에서 한 번만 갱신 (한 번에 여러 칸이 바뀌어도 1회만 계산)
+    private void MarkDirty()
+    {
+        dirty = true;
+    }
+
+    private void LateUpdate()
+    {
+        if (!dirty) return;
+        if (panel == null || !panel.activeSelf) return; // 닫혀 있으면 열 때 갱신
+        dirty = false;
+
+        if (RecipesChanged()) Refresh();
+        else UpdateEntryStates();
+    }
+
+    // 레시피 목록 자체가 바뀌었는지 (인스펙터에서 추가/삭제 등)
+    private bool RecipesChanged()
+    {
+        Recipe[] recipes = crafting != null ? crafting.recipes : null;
+        if (recipes != builtFrom) return true;
+        int count = 0;
+        if (recipes != null) foreach (Recipe r in recipes) if (r != null) count++;
+        return count != entries.Count;
+    }
+
+    // 항목을 새로 만들지 않고 색상/문구만 바꿈 (클릭 중인 버튼이 파괴되지 않도록)
+    private void UpdateEntryStates()
+    {
+        if (crafting == null) return;
+        foreach (Entry e in entries)
+        {
+            if (e.background == null || e.label == null) continue;
+            bool canFill = crafting.CanFillFromRecipe(e.recipe);
+            if (canFill == e.canFill) continue;
+            e.canFill = canFill;
+            e.background.color = canFill ? CanColor : CannotColor;
+            e.label.text = BuildLabel(e.recipe, Crafting.GetRecipeParts(e.recipe), canFill);
+        }
+    }
+
+    private static string BuildLabel(Recipe recipe, List<string> parts, bool canFill)
+    {
+        string resultName = string.IsNullOrEmpty(recipe.resultName) ? "(이름 없음)" : recipe.resultName;
+        if (recipe.isTower) resultName += " (타워)";
+        string partsText = parts.Count > 0 ? string.Join(" + ", parts) : "(재료 없음)";
+        string status = canFill ? "" : "  <color=#ff9a9a>재료 부족</color>";
+        return $"<b>{resultName}</b>{status}\n<size=24>{partsText}</size>";
+    }
+
+    // ===== 목록 전체 다시 만들기 (열 때 / 레시피 목록이 바뀌었을 때) =====
     public void Refresh()
     {
         if (listContent == null) return;
+        dirty = false;
 
         for (int i = listContent.childCount - 1; i >= 0; i--)
         {
-            Destroy(listContent.GetChild(i).gameObject);
+            GameObject child = listContent.GetChild(i).gameObject;
+            child.SetActive(false); // 파괴는 프레임 끝이라 레이아웃에 남지 않게 바로 숨김
+            Destroy(child);
         }
-
+        entries.Clear();
         if (crafting == null) crafting = FindFirstObjectByType<Crafting>();
+        builtFrom = crafting != null ? crafting.recipes : null;
         if (crafting == null || crafting.recipes == null || crafting.recipes.Length == 0)
         {
             Text empty = CreateText(listContent, "등록된 레시피가 없습니다.", 30, TextAnchor.MiddleCenter);
@@ -155,7 +235,7 @@ public class RecipeBook : MonoBehaviour
     {
         if (crafting == null) return;
         crafting.TryFillFromRecipe(recipe);
-        Refresh(); // 인벤토리 개수가 바뀌었으니 색상 다시 표시
+        // 갱신은 Slot/WorkSlot 변경 이벤트로 자동 처리됨
     }
 
     // ===== UI 생성 =====
@@ -293,6 +373,11 @@ public class RecipeBook : MonoBehaviour
         bg.color = canFill ? CanColor : CannotColor;
         Button button = entry.GetComponent<Button>();
         button.targetGraphic = bg;
+        // 클릭 후 '선택됨' 상태로 색이 남지 않도록
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        ColorBlock colors = button.colors;
+        colors.selectedColor = colors.normalColor;
+        button.colors = colors;
         Recipe captured = recipe;
         button.onClick.AddListener(() => OnEntryClicked(captured));
 
@@ -310,12 +395,8 @@ public class RecipeBook : MonoBehaviour
         icon.enabled = recipe.resultSprite != null;
 
         // 이름 + 재료
-        string resultName = string.IsNullOrEmpty(recipe.resultName) ? "(이름 없음)" : recipe.resultName;
-        if (recipe.isTower) resultName += " (타워)";
-        string partsText = parts.Count > 0 ? string.Join(" + ", parts) : "(재료 없음)";
-        string status = canFill ? "" : "  <color=#ff9a9a>재료 부족</color>";
-
-        Text label = CreateText(entry.transform, $"<b>{resultName}</b>{status}\n<size=24>{partsText}</size>", 30, TextAnchor.MiddleLeft);
+        Text label = CreateText(entry.transform, BuildLabel(recipe, parts, canFill), 30, TextAnchor.MiddleLeft);
+        entries.Add(new Entry { recipe = recipe, background = bg, label = label, canFill = canFill });
         RectTransform labelRect = label.rectTransform;
         labelRect.anchorMin = new Vector2(0f, 0f);
         labelRect.anchorMax = new Vector2(1f, 1f);
