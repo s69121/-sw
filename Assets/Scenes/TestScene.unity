@@ -668,6 +668,7 @@ RectTransform:
   m_Children:
   - {fileID: 389959567}
   - {fileID: 77280424}
+  - {fileID: 576667634}
   m_Father: {fileID: 664494842}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -3966,16 +3967,16 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 576667633}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.1246874, y: 1.1246874, z: 1.1246874}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 664494842}
+  m_Father: {fileID: 31419754}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -125, y: 250}
+  m_AnchoredPosition: {x: -126.255974, y: 180.45978}
   m_SizeDelta: {x: 72, y: 36}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &576667635
@@ -4305,7 +4306,6 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 31419754}
-  - {fileID: 576667634}
   - {fileID: 1555813188}
   - {fileID: 1702440457}
   - {fileID: 838438332}
@@ -8728,12 +8728,12 @@ MonoBehaviour:
     itemPrefab: {fileID: 2135674834184067766, guid: 2a9e5750c445e97478e3160ca20f5b17, type: 3}
     itemSprite: {fileID: 7917932458608075808, guid: b1d7ef39417fd4c4c9ce186fc62abca4, type: 3}
     dropRate: 47.7
-    isRare: 1
+    isRare: 0
   - itemName: "\uAE08 \uC8FC\uAD34"
     itemPrefab: {fileID: 5471523399561590120, guid: a60aa00dbf90ce14eb54cad1fd8f5226, type: 3}
     itemSprite: {fileID: 4995662763906851271, guid: 21c8f424dfde7aa428ea6d836cac9f44, type: 3}
     dropRate: 32.4
-    isRare: 1
+    isRare: 0
   contentTransform: {fileID: 2098187402}
   requiresUnlock: 0
   unlockCost: 100
@@ -10880,8 +10880,8 @@ MonoBehaviour:
   slot1: {fileID: 697310414}
   slot2: {fileID: 1297505827}
   slot3: {fileID: 141763599}
-  resultRenderer: {fileID: 0}
-  inventoryParent: {fileID: 0}
+  resultRenderer: {fileID: 1294280623}
+  inventoryParent: {fileID: 2098187402}
   recipes:
   - part1: "\uCCA0 \uC8FC\uAD34"
     part2: "\uCCA0 \uC8FC\uAD34"
@@ -10918,7 +10918,21 @@ MonoBehaviour:
     resultSprite: {fileID: -6822361418205527519, guid: 8c55235397cf45e4385be9a72f3664d3, type: 3}
     isTower: 0
     resultPrefab: {fileID: 3271941128801744202, guid: 89224885cae0d0740baf311898d78ae8, type: 3}
-  spawnPoint: {fileID: 2069314065}
+  - part1: "\uCCA0\uD310"
+    part2: "\uCCA0\uD310"
+    part3: "\uD654\uC5FC\uAD11\uC11D"
+    resultName: "\uD654\uC5FC\uC8FC\uAD34"
+    resultSprite: {fileID: -5929195746617798692, guid: 70e219b22ce128040afb1ab3a3a5c638, type: 3}
+    isTower: 0
+    resultPrefab: {fileID: 6227783796089147600, guid: 554f07dea673c82439e4d4735d184766, type: 3}
+  - part1: "\uCCA0\uD310"
+    part2: "\uCCA0\uD310"
+    part3: "\uC5BC\uC74C\uAD11\uC11D"
+    resultName: "\uC5BC\uC74C\uC8FC\uAD34"
+    resultSprite: {fileID: -9015543655002523088, guid: ecac3eca292ce8d43ab2f9d24f91f288, type: 3}
+    isTower: 0
+    resultPrefab: {fileID: 699766832258974591, guid: 7d4e3986463007140b4b69f30734180e, type: 3}
+  spawnPoint: {fileID: 1294280624}
   towerPoint: []
   invenCount: 0
 --- !u!1 &1995896661

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 public class WorkSlot : MonoBehaviour
 {
@@ -7,6 +8,9 @@ public class WorkSlot : MonoBehaviour
 
     [HideInInspector] public string itemName = "";
     [HideInInspector] public Sprite itemSprite;
+
+    private Collider2D myCollider;
+    private Crafting crafting;
 
     private void Awake()
     {
@@ -16,8 +20,43 @@ public class WorkSlot : MonoBehaviour
             iconImage = GetComponentInChildren<Image>(true);
         }
 
+        myCollider = GetComponent<Collider2D>();
+
         // 시작할 때는 비워두기
         ClearSlot();
+    }
+
+    private void Update()
+    {
+        // 아이템이 올라가 있을 때만 클릭(좌클릭/우클릭) 검사
+        if (string.IsNullOrEmpty(itemName) || myCollider == null) return;
+
+        Mouse mouse = Mouse.current;
+        if (mouse == null || Camera.main == null) return;
+        if (!mouse.leftButton.wasPressedThisFrame && !mouse.rightButton.wasPressedThisFrame) return;
+
+        Vector2 screenPos = mouse.position.ReadValue();
+        Vector3 worldPos = Camera.main.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, -Camera.main.transform.position.z));
+
+        if (myCollider.OverlapPoint(worldPos))
+        {
+            ReturnToInventory();
+        }
+    }
+
+    // 제작대 슬롯의 아이템을 인벤토리로 되돌림 (취소)
+    public void ReturnToInventory()
+    {
+        if (string.IsNullOrEmpty(itemName)) return;
+
+        if (crafting == null) crafting = FindFirstObjectByType<Crafting>();
+        if (crafting == null)
+        {
+            Debug.LogWarning("Crafting을 찾을 수 없어 아이템을 되돌릴 수 없습니다!");
+            return;
+        }
+
+        crafting.ReturnFromCraftSlot(this);
     }
 
     // 아이템을 제작대 슬롯에 배치

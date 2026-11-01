@@ -76,13 +76,29 @@ public class Crafting : MonoBehaviour
         return true;
     }
 
+    // 제작대 슬롯(WorkSlot)을 클릭했을 때 호출: 올라간 아이템을 인벤토리로 되돌림
+    public bool ReturnFromCraftSlot(WorkSlot workSlot)
+    {
+        if (workSlot == null || string.IsNullOrEmpty(workSlot.itemName)) return false;
+
+        if (!AddToInventory(workSlot.itemName, workSlot.itemSprite))
+        {
+            Debug.LogWarning("인벤토리가 가득 차서 아이템을 되돌릴 수 없습니다!");
+            return false;
+        }
+
+        workSlot.ClearSlot();
+        ClearResult();
+        return true;
+    }
+
     // 제작 버튼 OnClick()에 연결되는 함수
     public void OnCraftButtonClicked()
     {
         List<string> currentIngredients = new List<string>();
-        if (slot1 != null && !string.IsNullOrEmpty(slot1.itemName)) currentIngredients.Add(slot1.itemName);
-        if (slot2 != null && !string.IsNullOrEmpty(slot2.itemName)) currentIngredients.Add(slot2.itemName);
-        if (slot3 != null && !string.IsNullOrEmpty(slot3.itemName)) currentIngredients.Add(slot3.itemName);
+        if (slot1 != null && !string.IsNullOrEmpty(slot1.itemName)) currentIngredients.Add(slot1.itemName.Trim());
+        if (slot2 != null && !string.IsNullOrEmpty(slot2.itemName)) currentIngredients.Add(slot2.itemName.Trim());
+        if (slot3 != null && !string.IsNullOrEmpty(slot3.itemName)) currentIngredients.Add(slot3.itemName.Trim());
 
         if (currentIngredients.Count == 0)
         {
@@ -93,9 +109,9 @@ public class Crafting : MonoBehaviour
         foreach (var recipe in recipes)
         {
             List<string> recipeParts = new List<string>();
-            if (!string.IsNullOrEmpty(recipe.part1)) recipeParts.Add(recipe.part1);
-            if (!string.IsNullOrEmpty(recipe.part2)) recipeParts.Add(recipe.part2);
-            if (!string.IsNullOrEmpty(recipe.part3)) recipeParts.Add(recipe.part3);
+            if (!string.IsNullOrEmpty(recipe.part1)) recipeParts.Add(recipe.part1.Trim());
+            if (!string.IsNullOrEmpty(recipe.part2)) recipeParts.Add(recipe.part2.Trim());
+            if (!string.IsNullOrEmpty(recipe.part3)) recipeParts.Add(recipe.part3.Trim());
 
             if (currentIngredients.Count != recipeParts.Count) continue;
             if (!MatchIngredients(currentIngredients, recipeParts)) continue;
@@ -137,6 +153,7 @@ public class Crafting : MonoBehaviour
         }
 
         Debug.Log("일치하는 조합법이 없습니다!");
+        Debug.Log($"[Crafting] no recipe match. ingredients: [{string.Join(", ", currentIngredients)}], recipes: {(recipes == null ? 0 : recipes.Length)}");
     }
 
     // 인벤토리 격자(Content 하위 Slot)에 아이템 추가: 같은 아이템이 있으면 개수 +1, 없으면 첫 빈칸에 넣음
