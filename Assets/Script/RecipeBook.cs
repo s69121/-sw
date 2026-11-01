@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 // 레시피 북: 버튼을 누르면 Crafting.recipes 목록 창이 열리고/닫힘.
 // 항목을 클릭하면 인벤토리의 재료를 차감해서 제작대 슬롯(WorkSlot)에 자동으로 채움.
-// 씬에 직접 붙이지 않아도 Crafting이 시작할 때 자동으로 만들어 줌. UI도 코드로 생성됨.
+// 열기/닫기는 씬의 Canvas/recipebutton 버튼으로 함. 레시피 목록 창은 코드로 생성됨.
 public class RecipeBook : MonoBehaviour
 {
     public static RecipeBook Instance { get; private set; }
@@ -15,9 +15,9 @@ public class RecipeBook : MonoBehaviour
     [Header("폰트 (비워두면 OS의 '맑은 고딕'을 사용)")]
     public Font font;
 
-    [Header("레시피 북 버튼 위치 (화면 우측 상단 기준)")]
-    public Vector2 buttonOffset = new Vector2(-20f, -20f);
-    public Vector2 buttonSize = new Vector2(220f, 70f);
+    [Header("레시피 북 열기/닫기 버튼 (직접 만든 UI 버튼. 비워두면 이름으로 찾음)")]
+    public Button toggleButton;
+    public string toggleButtonName = "recipebutton";
 
     [Header("창 크기")]
     public Vector2 panelSize = new Vector2(720f, 820f);
@@ -80,7 +80,7 @@ public class RecipeBook : MonoBehaviour
         {
             BuildUI();
             panel.SetActive(false);
-            Debug.Log($"[RecipeBook] 레시피 북 버튼 생성 완료 (화면 우측 상단). 레시피 수: {(crafting != null && crafting.recipes != null ? crafting.recipes.Length : 0)}");
+            Debug.Log($"[RecipeBook] 준비 완료. 버튼: {(toggleButton != null ? toggleButton.name : "없음")}, 레시피 수: {(crafting != null && crafting.recipes != null ? crafting.recipes.Length : 0)}");
         }
         catch (System.Exception e)
         {
@@ -115,8 +115,12 @@ public class RecipeBook : MonoBehaviour
     public static bool IsPointerOver(Vector2 screenPos)
     {
         if (Instance == null) return false;
-        if (Instance.toggleButtonRect != null &&
-            RectTransformUtility.RectangleContainsScreenPoint(Instance.toggleButtonRect, screenPos, null)) return true;
+        if (Instance.toggleButtonRect != null && Instance.toggleButtonRect.gameObject.activeInHierarchy)
+        {
+            Canvas c = Instance.toggleButtonRect.GetComponentInParent<Canvas>();
+            Camera cam = (c != null && c.renderMode != RenderMode.ScreenSpaceOverlay) ? c.worldCamera : null;
+            if (RectTransformUtility.RectangleContainsScreenPoint(Instance.toggleButtonRect, screenPos, cam)) return true;
+        }
         if (Instance.panel != null && Instance.panel.activeSelf &&
             RectTransformUtility.RectangleContainsScreenPoint(Instance.panelRect, screenPos, null)) return true;
         return false;
@@ -169,15 +173,8 @@ public class RecipeBook : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         canvasObj.AddComponent<GraphicRaycaster>();
 
-        // 레시피 북 버튼 (우측 상단)
-        Button toggleButton = CreateButton(canvasObj.transform, "RecipeBookButton", "레시피 북",
-            new Color(0.45f, 0.30f, 0.15f, 1f), 32);
-        toggleButtonRect = (RectTransform)toggleButton.transform;
-        toggleButtonRect.anchorMin = toggleButtonRect.anchorMax = new Vector2(1f, 1f);
-        toggleButtonRect.pivot = new Vector2(1f, 1f);
-        toggleButtonRect.anchoredPosition = buttonOffset;
-        toggleButtonRect.sizeDelta = buttonSize;
-        toggleButton.onClick.AddListener(Toggle);
+        // 직접 만든 레시피 버튼(Canvas/recipebutton)에 열기/닫기 연결
+        ConnectToggleButton();
 
         // 창
         panel = new GameObject("RecipeBookPanel", typeof(RectTransform), typeof(Image));
@@ -256,6 +253,32 @@ public class RecipeBook : MonoBehaviour
         scroll.vertical = true;
         scroll.movementType = ScrollRect.MovementType.Clamped;
         scroll.scrollSensitivity = 30f;
+    }
+
+    private void ConnectToggleButton()
+    {
+        if (toggleButton == null && !string.IsNullOrEmpty(toggleButtonName))
+        {
+            // 비활성 오브젝트까지 포함해서 이름으로 찾기
+            foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (b.gameObject.name == toggleButtonName)
+                {
+                    toggleButton = b;
+                    break;
+                }
+            }
+        }
+
+        if (toggleButton == null)
+        {
+            Debug.LogWarning($"[RecipeBook] '{toggleButtonName}' 버튼을 찾지 못했습니다. RecipeBook의 toggleButton에 직접 연결하세요.");
+            return;
+        }
+
+        toggleButtonRect = (RectTransform)toggleButton.transform;
+        toggleButton.onClick.RemoveListener(Toggle);
+        toggleButton.onClick.AddListener(Toggle);
     }
 
     private void CreateEntry(Recipe recipe)
