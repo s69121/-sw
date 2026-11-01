@@ -36,6 +36,7 @@ public class WorkSlot : MonoBehaviour
         if (!mouse.leftButton.wasPressedThisFrame && !mouse.rightButton.wasPressedThisFrame) return;
 
         Vector2 screenPos = mouse.position.ReadValue();
+        if (RecipeBook.IsPointerOver(screenPos)) return; // 레시피 북 UI를 클릭한 경우는 무시
         Vector3 worldPos = Camera.main.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, -Camera.main.transform.position.z));
 
         if (myCollider.OverlapPoint(worldPos))

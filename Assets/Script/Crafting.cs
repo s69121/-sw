@@ -31,6 +31,9 @@ public class Crafting : MonoBehaviour
     public Transform[] towerPoint;
     public int invenCount = 0;
 
+    [Header("레시피 북 (씬에 RecipeBook이 없으면 자동 생성)")]
+    public bool autoCreateRecipeBook = true;
+
     private void Awake()
     {
         if (resultRenderer == null)
@@ -51,6 +54,15 @@ public class Crafting : MonoBehaviour
         }
 
         ClearResult();
+    }
+
+    private void Start()
+    {
+        if (autoCreateRecipeBook && FindFirstObjectByType<RecipeBook>() == null)
+        {
+            GameObject bookObj = new GameObject("RecipeBook");
+            bookObj.AddComponent<RecipeBook>().crafting = this;
+        }
     }
 
     // 인벤토리 슬롯을 클릭했을 때 호출되는 함수 (slot1 → slot2 → slot3 순서로 채움)
@@ -89,6 +101,140 @@ public class Crafting : MonoBehaviour
 
         workSlot.ClearSlot();
         ClearResult();
+        return true;
+    }
+
+    // ===== 레시피 북 =====
+
+    // 레시피의 재료 이름 목록 (빈 칸 제외)
+    public static List<string> GetRecipeParts(Recipe recipe)
+    {
+        List<string> parts = new List<string>();
+        if (recipe == null) return parts;
+        if (!string.IsNullOrEmpty(recipe.part1)) parts.Add(recipe.part1.Trim());
+        if (!string.IsNullOrEmpty(recipe.part2)) parts.Add(recipe.part2.Trim());
+        if (!string.IsNullOrEmpty(recipe.part3)) parts.Add(recipe.part3.Trim());
+        return parts;
+    }
+
+    private WorkSlot[] GetWorkSlots()
+    {
+        List<WorkSlot> list = new List<WorkSlot>();
+        if (slot1 != null) list.Add(slot1);
+        if (slot2 != null) list.Add(slot2);
+        if (slot3 != null) list.Add(slot3);
+        return list.ToArray();
+    }
+
+    private Slot[] GetInventorySlots()
+    {
+        if (inventoryParent == null) return new Slot[0];
+        return inventoryParent.GetComponentsInChildren<Slot>(true);
+    }
+
+    // 사용 가능한 재료 개수 = 인벤토리 + 지금 제작대에 올라가 있는 것 (제작대 것은 되돌린 뒤 다시 쓰므로)
+    private Dictionary<string, int> CountAvailable()
+    {
+        Dictionary<string, int> counts = new Dictionary<string, int>();
+        foreach (Slot s in GetInventorySlots())
+        {
+            if (string.IsNullOrEmpty(s.itemName) || s.itemCount <= 0) continue;
+            string key = s.itemName.Trim();
+            counts.TryGetValue(key, out int c);
+            counts[key] = c + s.itemCount;
+        }
+        foreach (WorkSlot ws in GetWorkSlots())
+        {
+            if (string.IsNullOrEmpty(ws.itemName)) continue;
+            string key = ws.itemName.Trim();
+            counts.TryGetValue(key, out int c);
+            counts[key] = c + 1;
+        }
+        return counts;
+    }
+
+    // 부족한 재료 목록 (비어 있으면 채울 수 있음)
+    private List<string> GetMissingParts(Recipe recipe)
+    {
+        List<string> missing = new List<string>();
+        Dictionary<string, int> available = CountAvailable();
+        foreach (string part in GetRecipeParts(recipe))
+        {
+            available.TryGetValue(part, out int c);
+            if (c > 0) available[part] = c - 1;
+            else missing.Add(part);
+        }
+        return missing;
+    }
+
+    public bool CanFillFromRecipe(Recipe recipe)
+    {
+        List<string> parts = GetRecipeParts(recipe);
+        return parts.Count > 0 && parts.Count <= GetWorkSlots().Length && GetMissingParts(recipe).Count == 0;
+    }
+
+    // 레시피 북 항목 클릭: 인벤토리에서 재료를 차감해 제작대 슬롯(slot1 → slot2 → slot3)에 채움
+    public bool TryFillFromRecipe(Recipe recipe)
+    {
+        List<string> parts = GetRecipeParts(recipe);
+        WorkSlot[] workSlots = GetWorkSlots();
+
+        if (parts.Count == 0)
+        {
+            Debug.LogWarning("레시피에 재료가 없습니다!");
+            return false;
+        }
+        if (parts.Count > workSlots.Length)
+        {
+            Debug.LogWarning("제작대 슬롯이 부족합니다!");
+            return false;
+        }
+
+        List<string> missing = GetMissingParts(recipe);
+        if (missing.Count > 0)
+        {
+            Debug.LogWarning($"[{recipe.resultName}] 재료가 부족합니다: {string.Join(", ", missing)}");
+            return false;
+        }
+
+        // 제작대에 이미 올라간 아이템은 먼저 인벤토리로 되돌림
+        foreach (WorkSlot ws in workSlots)
+        {
+            if (string.IsNullOrEmpty(ws.itemName)) continue;
+            if (!ReturnFromCraftSlot(ws))
+            {
+                Debug.LogWarning("제작대의 아이템을 인벤토리로 되돌릴 수 없어 레시피를 채우지 못했습니다!");
+                return false;
+            }
+        }
+
+        // 인벤토리에서 하나씩 차감해서 제작대에 배치
+        Slot[] inventorySlots = GetInventorySlots();
+        int slotIndex = 0;
+        foreach (string part in parts)
+        {
+            Slot source = null;
+            foreach (Slot s in inventorySlots)
+            {
+                if (!string.IsNullOrEmpty(s.itemName) && s.itemCount > 0 && s.itemName.Trim() == part)
+                {
+                    source = s;
+                    break;
+                }
+            }
+            if (source == null)
+            {
+                Debug.LogWarning($"인벤토리에서 [{part}]을(를) 찾지 못했습니다!");
+                return false;
+            }
+
+            workSlots[slotIndex].AssignItem(source.itemName, source.itemSprite);
+            source.UseItem(1);
+            slotIndex++;
+        }
+
+        ClearResult();
+        Debug.Log($"[{recipe.resultName}] 재료를 제작대에 올렸습니다. 제작 버튼을 누르세요.");
         return true;
     }
 

@@ -1,0 +1,297 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+// 레시피 북: 버튼을 누르면 Crafting.recipes 목록 창이 열리고/닫힘.
+// 항목을 클릭하면 인벤토리의 재료를 차감해서 제작대 슬롯(WorkSlot)에 자동으로 채움.
+// 씬에 직접 붙이지 않아도 Crafting이 시작할 때 자동으로 만들어 줌. UI도 코드로 생성됨.
+public class RecipeBook : MonoBehaviour
+{
+    public static RecipeBook Instance { get; private set; }
+
+    [Header("연결 (비워두면 자동으로 찾음)")]
+    public Crafting crafting;
+
+    [Header("폰트 (비워두면 OS의 '맑은 고딕'을 사용)")]
+    public Font font;
+
+    [Header("레시피 북 버튼 위치 (화면 우측 상단 기준)")]
+    public Vector2 buttonOffset = new Vector2(-20f, -20f);
+    public Vector2 buttonSize = new Vector2(220f, 70f);
+
+    [Header("창 크기")]
+    public Vector2 panelSize = new Vector2(720f, 820f);
+
+    private RectTransform toggleButtonRect;
+    private GameObject panel;
+    private RectTransform panelRect;
+    private RectTransform listContent;
+
+    private static readonly Color CanColor = new Color(0.20f, 0.45f, 0.25f, 0.95f);
+    private static readonly Color CannotColor = new Color(0.25f, 0.25f, 0.28f, 0.95f);
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+
+        if (crafting == null) crafting = FindFirstObjectByType<Crafting>();
+        if (font == null)
+        {
+            font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "AppleGothic", "Arial" }, 32);
+        }
+
+        BuildUI();
+        panel.SetActive(false);
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    // ===== 열기/닫기 =====
+    public void Toggle()
+    {
+        if (panel.activeSelf) Close();
+        else Open();
+    }
+
+    public void Open()
+    {
+        panel.SetActive(true);
+        Refresh();
+    }
+
+    public void Close()
+    {
+        panel.SetActive(false);
+    }
+
+    // 마우스가 레시피 북 UI(버튼/창) 위에 있는지: WorkSlot 클릭과 겹치지 않게 하기 위함
+    public static bool IsPointerOver(Vector2 screenPos)
+    {
+        if (Instance == null) return false;
+        if (Instance.toggleButtonRect != null &&
+            RectTransformUtility.RectangleContainsScreenPoint(Instance.toggleButtonRect, screenPos, null)) return true;
+        if (Instance.panel != null && Instance.panel.activeSelf &&
+            RectTransformUtility.RectangleContainsScreenPoint(Instance.panelRect, screenPos, null)) return true;
+        return false;
+    }
+
+    // ===== 목록 갱신 =====
+    public void Refresh()
+    {
+        if (listContent == null) return;
+
+        for (int i = listContent.childCount - 1; i >= 0; i--)
+        {
+            Destroy(listContent.GetChild(i).gameObject);
+        }
+
+        if (crafting == null) crafting = FindFirstObjectByType<Crafting>();
+        if (crafting == null || crafting.recipes == null || crafting.recipes.Length == 0)
+        {
+            Text empty = CreateText(listContent, "등록된 레시피가 없습니다.", 30, TextAnchor.MiddleCenter);
+            empty.gameObject.AddComponent<LayoutElement>().preferredHeight = 100f;
+            return;
+        }
+
+        foreach (Recipe recipe in crafting.recipes)
+        {
+            if (recipe == null) continue;
+            CreateEntry(recipe);
+        }
+    }
+
+    private void OnEntryClicked(Recipe recipe)
+    {
+        if (crafting == null) return;
+        crafting.TryFillFromRecipe(recipe);
+        Refresh(); // 인벤토리 개수가 바뀌었으니 색상 다시 표시
+    }
+
+    // ===== UI 생성 =====
+    private void BuildUI()
+    {
+        // 전용 캔버스 (Screen Space Overlay, 다른 UI보다 위)
+        GameObject canvasObj = new GameObject("RecipeBookCanvas", typeof(RectTransform));
+        canvasObj.transform.SetParent(transform, false);
+        Canvas canvas = canvasObj.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+        canvasObj.AddComponent<GraphicRaycaster>();
+
+        // 레시피 북 버튼 (우측 상단)
+        Button toggleButton = CreateButton(canvasObj.transform, "RecipeBookButton", "레시피 북",
+            new Color(0.45f, 0.30f, 0.15f, 1f), 32);
+        toggleButtonRect = (RectTransform)toggleButton.transform;
+        toggleButtonRect.anchorMin = toggleButtonRect.anchorMax = new Vector2(1f, 1f);
+        toggleButtonRect.pivot = new Vector2(1f, 1f);
+        toggleButtonRect.anchoredPosition = buttonOffset;
+        toggleButtonRect.sizeDelta = buttonSize;
+        toggleButton.onClick.AddListener(Toggle);
+
+        // 창
+        panel = new GameObject("RecipeBookPanel", typeof(RectTransform), typeof(Image));
+        panel.transform.SetParent(canvasObj.transform, false);
+        panelRect = (RectTransform)panel.transform;
+        panelRect.anchorMin = panelRect.anchorMax = panelRect.pivot = new Vector2(0.5f, 0.5f);
+        panelRect.sizeDelta = panelSize;
+        panel.GetComponent<Image>().color = new Color(0.12f, 0.10f, 0.08f, 0.95f);
+
+        // 제목
+        Text title = CreateText(panel.transform, "레시피 북", 40, TextAnchor.MiddleCenter);
+        RectTransform titleRect = title.rectTransform;
+        titleRect.anchorMin = new Vector2(0f, 1f);
+        titleRect.anchorMax = new Vector2(1f, 1f);
+        titleRect.pivot = new Vector2(0.5f, 1f);
+        titleRect.anchoredPosition = new Vector2(0f, -10f);
+        titleRect.sizeDelta = new Vector2(0f, 70f);
+
+        // 닫기 버튼
+        Button closeButton = CreateButton(panel.transform, "CloseButton", "X", new Color(0.6f, 0.2f, 0.2f, 1f), 34);
+        RectTransform closeRect = (RectTransform)closeButton.transform;
+        closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(1f, 1f);
+        closeRect.anchoredPosition = new Vector2(-12f, -12f);
+        closeRect.sizeDelta = new Vector2(60f, 60f);
+        closeButton.onClick.AddListener(Close);
+
+        // 안내 문구
+        Text hint = CreateText(panel.transform, "항목을 클릭하면 재료가 제작대에 올라갑니다", 22, TextAnchor.MiddleCenter);
+        hint.color = new Color(1f, 1f, 1f, 0.6f);
+        RectTransform hintRect = hint.rectTransform;
+        hintRect.anchorMin = new Vector2(0f, 1f);
+        hintRect.anchorMax = new Vector2(1f, 1f);
+        hintRect.pivot = new Vector2(0.5f, 1f);
+        hintRect.anchoredPosition = new Vector2(0f, -80f);
+        hintRect.sizeDelta = new Vector2(0f, 30f);
+
+        // 스크롤 목록
+        GameObject scrollObj = new GameObject("Scroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
+        scrollObj.transform.SetParent(panel.transform, false);
+        RectTransform scrollTf = (RectTransform)scrollObj.transform;
+        scrollTf.anchorMin = new Vector2(0f, 0f);
+        scrollTf.anchorMax = new Vector2(1f, 1f);
+        scrollTf.offsetMin = new Vector2(20f, 20f);
+        scrollTf.offsetMax = new Vector2(-20f, -120f);
+        scrollObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.25f);
+
+        GameObject viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
+        viewport.transform.SetParent(scrollObj.transform, false);
+        RectTransform viewportRect = (RectTransform)viewport.transform;
+        viewportRect.anchorMin = Vector2.zero;
+        viewportRect.anchorMax = Vector2.one;
+        viewportRect.offsetMin = viewportRect.offsetMax = Vector2.zero;
+
+        GameObject content = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        content.transform.SetParent(viewport.transform, false);
+        listContent = (RectTransform)content.transform;
+        listContent.anchorMin = new Vector2(0f, 1f);
+        listContent.anchorMax = new Vector2(1f, 1f);
+        listContent.pivot = new Vector2(0.5f, 1f);
+        listContent.anchoredPosition = Vector2.zero;
+        listContent.sizeDelta = Vector2.zero;
+
+        VerticalLayoutGroup layout = content.GetComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(10, 10, 10, 10);
+        layout.spacing = 10f;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        ScrollRect scroll = scrollObj.GetComponent<ScrollRect>();
+        scroll.viewport = viewportRect;
+        scroll.content = listContent;
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 30f;
+    }
+
+    private void CreateEntry(Recipe recipe)
+    {
+        List<string> parts = Crafting.GetRecipeParts(recipe);
+        bool canFill = crafting.CanFillFromRecipe(recipe);
+
+        GameObject entry = new GameObject("Recipe_" + recipe.resultName, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+        entry.transform.SetParent(listContent, false);
+        entry.GetComponent<LayoutElement>().preferredHeight = 110f;
+        Image bg = entry.GetComponent<Image>();
+        bg.color = canFill ? CanColor : CannotColor;
+        Button button = entry.GetComponent<Button>();
+        button.targetGraphic = bg;
+        Recipe captured = recipe;
+        button.onClick.AddListener(() => OnEntryClicked(captured));
+
+        // 결과 아이콘
+        GameObject iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+        iconObj.transform.SetParent(entry.transform, false);
+        RectTransform iconRect = (RectTransform)iconObj.transform;
+        iconRect.anchorMin = iconRect.anchorMax = iconRect.pivot = new Vector2(0f, 0.5f);
+        iconRect.anchoredPosition = new Vector2(15f, 0f);
+        iconRect.sizeDelta = new Vector2(85f, 85f);
+        Image icon = iconObj.GetComponent<Image>();
+        icon.raycastTarget = false;
+        icon.preserveAspect = true;
+        icon.sprite = recipe.resultSprite;
+        icon.enabled = recipe.resultSprite != null;
+
+        // 이름 + 재료
+        string resultName = string.IsNullOrEmpty(recipe.resultName) ? "(이름 없음)" : recipe.resultName;
+        if (recipe.isTower) resultName += " (타워)";
+        string partsText = parts.Count > 0 ? string.Join(" + ", parts) : "(재료 없음)";
+        string status = canFill ? "" : "  <color=#ff9a9a>재료 부족</color>";
+
+        Text label = CreateText(entry.transform, $"<b>{resultName}</b>{status}\n<size=24>{partsText}</size>", 30, TextAnchor.MiddleLeft);
+        RectTransform labelRect = label.rectTransform;
+        labelRect.anchorMin = new Vector2(0f, 0f);
+        labelRect.anchorMax = new Vector2(1f, 1f);
+        labelRect.offsetMin = new Vector2(115f, 5f);
+        labelRect.offsetMax = new Vector2(-10f, -5f);
+    }
+
+    private Button CreateButton(Transform parent, string name, string label, Color color, int fontSize)
+    {
+        GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+        obj.transform.SetParent(parent, false);
+        Image img = obj.GetComponent<Image>();
+        img.color = color;
+        Button button = obj.GetComponent<Button>();
+        button.targetGraphic = img;
+
+        Text text = CreateText(obj.transform, label, fontSize, TextAnchor.MiddleCenter);
+        RectTransform textRect = text.rectTransform;
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = textRect.offsetMax = Vector2.zero;
+        return button;
+    }
+
+    private Text CreateText(Transform parent, string content, int fontSize, TextAnchor alignment)
+    {
+        GameObject obj = new GameObject("Text", typeof(RectTransform), typeof(Text));
+        obj.transform.SetParent(parent, false);
+        Text text = obj.GetComponent<Text>();
+        text.font = font;
+        text.text = content;
+        text.fontSize = fontSize;
+        text.alignment = alignment;
+        text.color = Color.white;
+        text.supportRichText = true;
+        text.raycastTarget = false;
+        text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        return text;
+    }
+}
