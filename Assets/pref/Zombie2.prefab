@@ -26,8 +26,8 @@ Transform:
   m_GameObject: {fileID: 4714403493288866563}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.70000005, z: 0}
-  m_LocalScale: {x: 1.5, y: 0.1, z: 1.5015016}
+  m_LocalPosition: {x: 0, y: 1.09313, z: 0}
+  m_LocalScale: {x: 0.95000, y: 0.06500, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1715895934311386633}
@@ -79,9 +79,9 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -695096255
   m_SortingLayer: 3
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 51b75b26bb6c20149be14de1b78a6519, type: 3}
   m_Color: {r: 1, g: 0, b: 0, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -121,7 +121,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -11.27, y: 1.95, z: 0}
-  m_LocalScale: {x: 0.5, y: 0.5, z: 0.666}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6812810255141502659}
@@ -176,8 +176,8 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9245283, g: 0.49225336, b: 0.20060506, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 48a96199011c600438f14cce68a3e5f6, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -199,11 +199,54 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc21fafff5ea04c4da075444830b4ef6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
+  displayName: "\uC880\uBE44"
+  waveNumber: 1
+  role: 0
+  traitType: 0
+  traitMemo: "\uC6E8\uC774\uBE0C 1\uC5D0 \uB4F1\uC7A5\uD558\uB294 \uAE30\uBCF8 \uC801. \uBCC4\uB3C4\uC758 \uD2B9\uC218 \uB2A5\uB825\uC740 \uC5C6\uC2B5\uB2C8\uB2E4."
+  traitSettings:
+    ignoresPhysicalDamage: 0
+    hitsPerHealthLoss: 0
+    rangedAttackRange: 0
+    effectDuration: 0
+    healPerAttack: 0
+    summonPrefab: {fileID: 0}
+    summonCount: 0
+    summonInterval: 0
   mapGenerator: {fileID: 0}
   moveSpeed: 1
   health: 300
-  healthBar: {fileID: 6812810255141502659}
+  attackDamage: 1
+  attackInterval: 1
   maxHealth: 300
+  healthBar: {fileID: 6812810255141502659}
+  baseHealth: {fileID: 0}
+  healthBarScreenSize: {x: 56, y: 5}
+  healthBarEdgePadding: 18
+  damageTrailHold: 0.035
+  damageTrailDuration: 0.18
+  spriteRenderer: {fileID: 3907404843725699929}
+  walkRightFrames:
+  - {fileID: 21300000, guid: 48a96199011c600438f14cce68a3e5f6, type: 3}
+  - {fileID: 21300000, guid: 9d97d0ebb6dad0940bc46a44078d55b2, type: 3}
+  - {fileID: 21300000, guid: baf30a48591c07a4fa66e41c1dfbbca9, type: 3}
+  - {fileID: 21300000, guid: e3c359bc2a8d78b4589a3b74a40f6597, type: 3}
+  - {fileID: 21300000, guid: 79b87cffbc39bc54f97e6db1135ecf9e, type: 3}
+  - {fileID: 21300000, guid: 8fbbf34a27e754e458caf228f7b22e09, type: 3}
+  attackRightFrames:
+  - {fileID: 21300000, guid: 7d63d12c632035444ac9dc55c0ecda07, type: 3}
+  - {fileID: 21300000, guid: 3e8e00943986de74584a6ce00ba4931f, type: 3}
+  - {fileID: 21300000, guid: 1c39b841f1b96034b8123de34dd7ca63, type: 3}
+  - {fileID: 21300000, guid: 2dbe7bdeb37339b43a282dd672704c4d, type: 3}
+  - {fileID: 21300000, guid: cc9225e9d09f4c24bbab0bf98171a66d, type: 3}
+  - {fileID: 21300000, guid: 7f264a9559afe1643ac7d935ee2c5591, type: 3}
+  - {fileID: 21300000, guid: e393efaed56424d40a432e9a8cdb6d73, type: 3}
+  - {fileID: 21300000, guid: 60cac3fa34711974f9760fb4533d6226, type: 3}
+  - {fileID: 21300000, guid: ebee3b324b5ac874eb1a73b6199fd8a1, type: 3}
+  walkFramesPerSecond: 7.6923075
+  attackFramesPerSecond: 7.6923075
+  attackHitFrame: 5
+  hitFlashDuration: 0.08
 --- !u!61 &962643031930882464
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -238,15 +281,15 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: -0.00781, y: 0.46875}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0.5}
+    pivot: {x: 0.5, y: 0}
     oldSize: {x: 1, y: 1}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 0.38750, y: 0.84375}
   m_EdgeRadius: 0
