@@ -132,7 +132,7 @@ MonoBehaviour:
   attackInterval: 2
   rotateSpeed: 360
   bulletEffectPrefab: {fileID: 1732803777161148701, guid: e9685e1c142b8744f8812c5895c8f0e3, type: 3}
-  bulletSize: 0.01
+  bulletSize: 0.05
   firePoint: {fileID: 8696729079177108486}
   rangeCircle: {fileID: 6355391291738575166}
   attackTimer: 0

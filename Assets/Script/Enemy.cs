@@ -97,7 +97,7 @@ public class Enemy : MonoBehaviour
     [Header("Movement and combat")]
     public RandomMapGenerator mapGenerator;
     [Min(0f)] public float moveSpeed = 2f;
-    [Min(1)] public int health = 100;
+    [Min(1)] public float health = 100f;
     [Min(0f)] public float attackDamage = 1f;
     [Min(0.05f)] public float attackInterval = 1f;
     [Min(1f)] public float maxHealth = 100f;
@@ -153,34 +153,6 @@ public class Enemy : MonoBehaviour
     public string DisplayName => displayName;
     public string TraitDescription => traitMemo;
 
-    private void ScheduleGaze()
-    {
-        float min = Mathf.Max(0.1f, traitSettings.gazeMinInterval);
-        nextGazeTime = Time.time + UnityEngine.Random.Range(min, Mathf.Max(min, traitSettings.gazeMaxInterval));
-    }
-
-    private IEnumerator TryGaze()
-    {
-        ScheduleGaze();
-        TowerTargeting target = TowerTargeting.FindGazeTarget(transform.position, traitSettings.gazeRange);
-        if (target == null || traitSettings.effectDuration <= 0f) yield break;
-        if (spriteRenderer != null) spriteRenderer.flipX = target.transform.position.x < transform.position.x;
-        int length = attackRightFrames == null ? 0 : attackRightFrames.Length;
-        int hit = Mathf.Clamp(attackHitFrame, 0, Mathf.Max(0, length - 1));
-        for (int frame = 0; frame < Mathf.Max(1, length); frame++)
-        {
-            if (length > 0) SetFrame(attackRightFrames, frame);
-            if (frame == hit && target != null && target.CanReceiveGaze && health > 0)
-            {
-                Vector2 offset = traitSettings.gazeOriginOffset;
-                if (spriteRenderer != null && spriteRenderer.flipX) offset.x = -offset.x;
-                MedusaGaze.Launch(transform.TransformPoint(offset), target, traitSettings.effectDuration,
-                    traitSettings.gazeSpeed, spriteRenderer != null ? spriteRenderer.sortingLayerID : 0);
-            }
-            yield return new WaitForSeconds(1f / Mathf.Max(0.1f, attackFramesPerSecond));
-        }
-        SetFrame(walkRightFrames, 0);
-    }
 
     public void SetWaveSystem(WaveSystem wave) { owningWave = wave; }
 
@@ -298,12 +270,17 @@ public class Enemy : MonoBehaviour
         mapGenerator = generator;
     }
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(float damage)
     {
         TakeDamage(damage, EnemyDamageType.Physical);
     }
 
-    public void TakeDamage(int damage, EnemyDamageType damageType)
+    public void TakeDamageBlade(float damage)
+    {
+        TakeDamage(damage, EnemyDamageType.Physical);
+    }
+
+    public void TakeDamage(float damage, EnemyDamageType damageType)
     {
         if (combatEnded || BossEntranceSequence.IsPlaying || damage <= 0 || health <= 0)
             return;
@@ -381,14 +358,11 @@ public class Enemy : MonoBehaviour
         nextSummonTime = Time.time + Mathf.Max(0.1f, traitSettings.summonInterval);
 
         int walkFrameIndex = 0;
-        ScheduleGaze();
         float walkFrameAccumulator = 0f;
         SetFrame(walkRightFrames, walkFrameIndex);
         while (pathIndex < enemyPath.Count)
         {
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
-            if (traitType == EnemyTraitType.TowerStun && health > 0 && Time.time >= nextGazeTime)
-                yield return TryGaze();
             if (SummonIsDue) yield return SummonMonsters();
             if (traitSettings.rangedAttackRange > 0f && baseHealth != null &&
                 Vector2.Distance(transform.position, enemyPath[enemyPath.Count - 1]) <= traitSettings.rangedAttackRange)
@@ -422,12 +396,6 @@ public class Enemy : MonoBehaviour
         while (hasReachedEnd)
         {
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
-            if (traitType == EnemyTraitType.TowerStun)
-            {
-                if (health > 0 && Time.time >= nextGazeTime) yield return TryGaze();
-                yield return null;
-                continue;
-            }
             if (SummonIsDue) yield return SummonMonsters();
             yield return PlayAttackAndDamageBase();
         }
@@ -488,7 +456,7 @@ public class Enemy : MonoBehaviour
     public void NotifyAttackHit()
     {
         if (combatEnded || health <= 0 || traitType != EnemyTraitType.LifeSteal || traitSettings.healPerAttack <= 0) return;
-        int missing = Mathf.Max(0, Mathf.FloorToInt(maxHealth) - health);
+        float missing = Mathf.Max(0, Mathf.FloorToInt(maxHealth) - health);
         if (missing == 0) return;
         health += Mathf.Min(missing, traitSettings.healPerAttack);
         RefreshHealthBar();

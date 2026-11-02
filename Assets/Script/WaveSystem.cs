@@ -191,9 +191,7 @@ public class WaveSystem : MonoBehaviour
         baseHealth.EndCombat();
         foreach (Enemy living in livingEnemies)
             if (living != null) living.StopCombat();
-        TowerTargeting.StopAllForVictory();
         foreach (EnemyArrow arrow in FindObjectsByType<EnemyArrow>(FindObjectsSortMode.None)) Destroy(arrow.gameObject);
-        foreach (MedusaGaze gaze in FindObjectsByType<MedusaGaze>(FindObjectsSortMode.None)) Destroy(gaze.gameObject);
         foreach (NecromancerSpellFlash spell in FindObjectsByType<NecromancerSpellFlash>(FindObjectsSortMode.None)) Destroy(spell.gameObject);
         foreach (Tower tower in FindObjectsByType<Tower>(FindObjectsSortMode.None)) tower.StopForVictory();
         if (bossPresentation == null) bossPresentation = gameObject.AddComponent<FinalBossPresentation>();
