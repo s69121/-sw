@@ -226,9 +226,10 @@ public class Enemy : MonoBehaviour
                 target,
                 moveSpeed * Time.deltaTime
             );
+        }
 
-            if (Vector3.Distance(transform.position, target) < 0.001f)
-                pathIndex++;
+        if (totalLength <= 0f)
+            return 0f;
 
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0 && Time.time >= nextWalkFrameTime)
             {

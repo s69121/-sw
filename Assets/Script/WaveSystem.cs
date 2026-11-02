@@ -20,7 +20,7 @@ public class Wave
 public class WaveSystem : MonoBehaviour
 {
     public Wave[] waves;
-    public Transform spawnPoint;
+   // public Transform spawnPoint;
     public Transform[] waypoints;
     public float waveDelay = 5f;
 
@@ -34,8 +34,16 @@ public class WaveSystem : MonoBehaviour
 
     public RandomMapGenerator mapGenerator;
     public BaseHealth baseHealth;
-    void Start()
+    IEnumerator Start()
     {
+        // 랜덤 맵이 생성될 때까지 대기
+        while (mapGenerator == null ||
+               !mapGenerator.isGenerated ||
+               mapGenerator.isGenerating)
+        {
+            yield return null;
+        }
+
         StartCoroutine(WaveRoutine());
     }
 
@@ -55,6 +63,16 @@ public class WaveSystem : MonoBehaviour
                 int enemyCount = waves[w].monster[i].EnemyCount;
                 for(int e = 0; e < enemyCount; e++)
                 {
+                    // 맵 생성이 완료될 때까지 대기
+                    while (mapGenerator == null ||
+                           !mapGenerator.isGenerated ||
+                           mapGenerator.isGenerating ||
+                           mapGenerator.enemyPath == null ||
+                           mapGenerator.enemyPath.Count == 0)
+                    {
+                        yield return null;
+                    }
+
                     SpawnEnemy(w,i);
                     yield return new WaitForSeconds(waves[w].monster[i].spawnDelay);
                 }
@@ -76,7 +94,21 @@ public class WaveSystem : MonoBehaviour
 
     void SpawnEnemy(int w, int i)
     {
-        GameObject zombie = Instantiate(waves[w].monster[i].enemyPrefab, spawnPoint.position, Quaternion.identity);
+
+        if (mapGenerator == null ||
+       !mapGenerator.isGenerated ||
+       mapGenerator.isGenerating ||
+       mapGenerator.enemyPath == null ||
+       mapGenerator.enemyPath.Count == 0)
+        {
+            Debug.LogWarning("맵이 준비되지 않아 몬스터 생성을 건너뜁니다.");
+            return;
+        }
+
+        // 랜덤 길의 첫 번째 위치 가져오기
+        Vector3 spawnPosition = mapGenerator.enemyPath[0];
+
+        GameObject zombie = Instantiate(waves[w].monster[i].enemyPrefab, spawnPosition, Quaternion.identity);
 
         Enemy enemy = zombie.GetComponent<Enemy>();
         livingEnemies.Add(enemy);
