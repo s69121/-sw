@@ -303,6 +303,19 @@ public class Enemy : MonoBehaviour
         TakeDamage(damage, EnemyDamageType.Physical);
     }
 
+    // Compatibility with tower branches that calculate fractional damage.
+    public void TakeDamage(float damage)
+    {
+        if (damage <= 0f) return;
+        TakeDamage(Mathf.CeilToInt(damage), EnemyDamageType.Physical);
+    }
+
+    // Blade towers use physical damage, including the inspector-configured slime immunity.
+    public void TakeDamageBlade(float damage)
+    {
+        TakeDamage(damage);
+    }
+
     public void TakeDamage(int damage, EnemyDamageType damageType)
     {
         if (combatEnded || BossEntranceSequence.IsPlaying || damage <= 0 || health <= 0)
