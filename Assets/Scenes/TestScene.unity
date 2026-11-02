@@ -2771,6 +2771,23 @@ MonoBehaviour:
     - EnemyCount: 8
       enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
       spawnDelay: 1.2
+    - EnemyCount: 6
+      enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
+      spawnDelay: 1.5
+    - EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+      spawnDelay: 1.5
+    waveDelay: 5
+  - monster:
+    - EnemyCount: 8
+      enemyPrefab: {fileID: 7464529381025017919, guid: 3105a330e57441a9b7a0baaf857c11d4, type: 3}
+      spawnDelay: 2
+    - EnemyCount: 6
+      enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
+      spawnDelay: 2.2
+    - EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 75b1844e509449ccb3a4cbc78cb11def, type: 3}
+      spawnDelay: 2
     waveDelay: 5
   spawnPoint: {fileID: 330138611}
   waypoints:
@@ -2796,6 +2813,16 @@ MonoBehaviour:
     holdDuration: 1.2
     disappearDuration: 0.8
     pixelColumns: 200
+  thirdWaveAnnouncement:
+    enabled: 1
+    artwork: {fileID: 21300000, guid: 9a59d0953a1f422d9aba70232a72048f, type: 3}
+    displaySize: {x: 1120, y: 400}
+    appearDuration: 0.9
+    holdDuration: 1.2
+    disappearDuration: 0.8
+    pixelColumns: 200
+  showFinalBossHealthBar: 1
+  showGameClearScreen: 1
   mapGenerator: {fileID: 765812578}
   baseHealth: {fileID: 2126520638}
 --- !u!1 &1465020022

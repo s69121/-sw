@@ -221,6 +221,10 @@ MonoBehaviour:
   maxHealth: 100
   healthBar: {fileID: 118451239900213434}
   baseHealth: {fileID: 0}
+  healthBarScreenSize: {x: 56, y: 5}
+  healthBarEdgePadding: 18
+  damageTrailHold: 0.035
+  damageTrailDuration: 0.18
   spriteRenderer: {fileID: 2451979850376303961}
   walkRightFrames:
   - {fileID: 21300000, guid: d7b4c3b517feea84689587faf0f4b6a2, type: 3}

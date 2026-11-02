@@ -104,6 +104,7 @@ GameObject:
   - component: {fileID: 1246668806022496987}
   - component: {fileID: 8506072568114845456}
   - component: {fileID: 8786313790749022955}
+  - component: {fileID: 913570000000000001}
   m_Layer: 6
   m_Name: Giant
   m_TagString: Enemy
@@ -221,6 +222,10 @@ MonoBehaviour:
   maxHealth: 800
   healthBar: {fileID: 7353751179570117332}
   baseHealth: {fileID: 0}
+  healthBarScreenSize: {x: 92, y: 5}
+  healthBarEdgePadding: 18
+  damageTrailHold: 0.035
+  damageTrailDuration: 0.18
   spriteRenderer: {fileID: 1246668806022496987}
   walkRightFrames:
   - {fileID: 21300000, guid: 336395acba528324bb413b0b3f324c8d, type: 3}
@@ -288,3 +293,28 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.55714, y: 0.93214}
   m_EdgeRadius: 0
+--- !u!114 &913570000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3410448888782345619}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41fa2aee84e84eac8834c3801be2f79b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MidBossEffects
+  showEntrance: 1
+  entranceTitle: "외눈박이 거인"
+  entranceSubtitle: "1웨이브 · 길을 가로막는 거대한 위협"
+  entranceDuration: 3.2
+  effectColor: {r: 1, g: 0.24, b: 0.055, a: 1}
+  showAura: 1
+  pixelSprite: {fileID: 21300000, guid: 51b75b26bb6c20149be14de1b78a6519, type: 3}
+  ringParticles: 20
+  risingParticles: 12
+  auraRadius: 0.48
+  auraHeight: 0.95
+  pixelSize: 0.024
+  orbitSpeed: 0.6

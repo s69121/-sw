@@ -8,8 +8,9 @@ public class EnemyArrow : MonoBehaviour
     private float damage;
     private float speed;
     private float expires;
+    private Enemy source;
 
-    public static void Launch(Vector3 origin, Vector3 destination, BaseHealth target, float damage, float speed, int sortingLayerID)
+    public static void Launch(Vector3 origin, Vector3 destination, BaseHealth target, float damage, float speed, int sortingLayerID, Enemy source = null)
     {
         if (arrowSprite == null)
         {
@@ -35,6 +36,7 @@ public class EnemyArrow : MonoBehaviour
         EnemyArrow arrow = shot.AddComponent<EnemyArrow>();
         arrow.destination = destination;
         arrow.target = target;
+        arrow.source = source;
         arrow.damage = damage;
         arrow.speed = Mathf.Max(1f, speed);
         arrow.expires = Time.time + 5f;
@@ -42,6 +44,7 @@ public class EnemyArrow : MonoBehaviour
 
     private void Update()
     {
+        if (BossEntranceSequence.IsPlaying) return;
         if (target == null || target.currentHealth <= 0f || Time.time >= expires)
         {
             Destroy(gameObject);
@@ -50,7 +53,9 @@ public class EnemyArrow : MonoBehaviour
         transform.position = Vector3.MoveTowards(transform.position, destination, speed * Time.deltaTime);
         if (Vector3.SqrMagnitude(transform.position - destination) < 0.0001f)
         {
+            float before = target.currentHealth;
             target.TakeDamage(damage);
+            if (source != null && target.currentHealth < before) source.NotifyAttackHit();
             Destroy(gameObject);
         }
     }

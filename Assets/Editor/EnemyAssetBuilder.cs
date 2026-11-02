@@ -445,7 +445,7 @@ public static class EnemyAssetBuilder
     [MenuItem("Tools/Enemies/Repair All Enemy Presentation")]
     public static void RepairAllEnemyPresentation()
     {
-        string[] names = { "Zombie1", "Zombie2", "Goblin", "Slime", "Giant", "Skeleton", "Centaurus" };
+        string[] names = { "Zombie1", "Zombie2", "Goblin", "Slime", "Giant", "Skeleton", "Centaurus", "Ghost", "Necromancer", "Medusa", "Vampire", "DemonKing" };
         foreach (string name in names)
         {
             string path = "Assets/pref/" + name + ".prefab";

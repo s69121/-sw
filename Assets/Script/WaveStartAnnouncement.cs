@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public class WaveStartAnnouncement
 {
     public bool enabled = true;
-    [Tooltip("비워두면 기본 WAVE 1 이미지를 사용합니다.")]
+    [Tooltip("비워두면 해당 웨이브 번호의 기본 이미지를 사용합니다.")]
     public Sprite artwork;
     public Vector2 displaySize = new Vector2(1120f, 400f);
     [Min(0.01f)] public float appearDuration = 0.9f;
@@ -23,7 +23,7 @@ public class WaveStartAnnouncement
         Shader shader = Resources.Load<Shader>("UI/WavePixelDissolve");
         if (sprite == null || shader == null)
         {
-            Debug.LogWarning("Wave 1 announcement artwork or shader is missing.");
+            Debug.LogWarning("Wave " + waveNumber + " announcement artwork or shader is missing.");
             yield break;
         }
 

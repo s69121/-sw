@@ -1,0 +1,3 @@
+Noto Sans KR, weight 600. Static instance of Google Fonts NotoSansKR[wght].ttf.
+Source: https://github.com/google/fonts/tree/main/ofl/notosanskr
+License: SIL Open Font License 1.1; see OFL.txt.
