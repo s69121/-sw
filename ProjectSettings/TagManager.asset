@@ -79,6 +79,12 @@ TagManager:
   - name: tower
     uniqueID: 2906841379
     locked: 0
+  - name: bullet
+    uniqueID: 4128503259
+    locked: 0
+  - name: damageTake
+    uniqueID: 3707012999
+    locked: 0
   m_RenderingLayers:
   - Default
   m_MigratedRenderPipelines: []

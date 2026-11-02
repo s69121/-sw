@@ -4,14 +4,19 @@ using UnityEngine;
 
 public class Enemy : MonoBehaviour
 {
+    public GameObject BladehitImage;
+    public float hitDuration = 0.15f;
+    public GameObject damageTextPrefab;
+
+    private Coroutine hitCoroutine;
     public RandomMapGenerator mapGenerator;
     public float moveSpeed = 2f;
+    public float health = 100;
+    public float attackDamage = 1f;
+    public float attackInterval = 1f;
 
     private List<Vector3> enemyPath;
     private int pathIndex = 0;
-    public int health = 100;
-    public float attackDamage = 1f;
-    public float attackInterval = 1f;
     private bool hasReachedEnd = false;
 
     public Transform healthBar;
@@ -26,16 +31,51 @@ public class Enemy : MonoBehaviour
     {
         mapGenerator = generator;
     }
-    public void TakeDamage(int damage)
+    public void TakeDamage(float damage)
     {
         health -= damage;
 
         healthBar.localScale = new Vector3(health / maxHealth, 0.1f,1f);
 
+        GameObject text = Instantiate(damageTextPrefab, transform.position + Vector3.up * 0.5f,Quaternion.identity);
+
+        text.GetComponent<DamageText>().SetDamage(damage);
+
+
         if (health <= 0)
         {
             Destroy(gameObject);
         }
+    }
+
+    public void TakeDamageBlade(float damage)
+    {
+        health -= damage;
+
+        healthBar.localScale = new Vector3(health / maxHealth, 0.1f, 1f);
+        GameObject text = Instantiate(damageTextPrefab, transform.position + Vector3.up * 0.5f, Quaternion.identity);
+
+        text.GetComponent<DamageText>().SetDamage(damage);
+        if (hitCoroutine != null)
+            StopCoroutine(hitCoroutine);
+
+        hitCoroutine = StartCoroutine(BladeHitEffect());
+
+        if (health <= 0)
+        {
+            Destroy(gameObject);
+        }
+    }
+
+    IEnumerator BladeHitEffect()
+    {
+        BladehitImage.SetActive(true);
+
+        yield return new WaitForSeconds(hitDuration);
+
+        BladehitImage.SetActive(false);
+
+        hitCoroutine = null;
     }
 
     IEnumerator Start()

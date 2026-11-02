@@ -1,12 +1,17 @@
 using UnityEngine;
 using System.Collections;
+using Unity.VisualScripting.Antlr3.Runtime.Misc;
 public class TowerTargeting : MonoBehaviour
 {
-    public float attackRange = 3f;
-    public LayerMask enemyLayer;
-    public float attackSpeed = 2f;
-    public int damage = 10;
+    private TowerStat stats;
 
+    public LayerMask enemyLayer;
+    private float attackSpeed = 2f;
+    private float damage = 10f;
+    private float attackRange;
+
+    public GameObject rangeCircle;
+    private bool showRange = false;
 
     public Sprite[] towerSprites;
     public Sprite[] shootSprites;
@@ -17,40 +22,35 @@ public class TowerTargeting : MonoBehaviour
     private int directionIndex;
     void Start()
     {
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>(); 
-        StartCoroutine(AttackRoutine());
-     
+        stats = GetComponent<TowerStat>();
+        damage = stats.Damage * stats.DamagePlus;
+        attackRange = stats.Range * stats.RangePlus;
+        attackSpeed = stats.Interval / stats.SpeedPlus;
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        rangeCircle.SetActive(false);
+        
+
     }
 
-    /*void Update()
+    void Update()
     {
-        FindTarget();
+        UpdateRangeSize();
+        damage = stats.Damage * stats.DamagePlus;
+        attackRange = stats.Range * stats.RangePlus;
+        attackSpeed = stats.Interval / stats.SpeedPlus;
+        attackTimer += Time.deltaTime;
 
-        if (target != null)
+        if (attackTimer >= attackSpeed)
         {
-            
-            ChangeDirection();
-        }
-    }*/
-    IEnumerator AttackRoutine()
-    {
-        while (true)
-        {
-            FindTarget();
+           attackTimer = 0f;
+    
+          FindTarget();
 
-            if (target != null)
-            {
-                Attack();
-
-                yield return new WaitForSeconds(0.1f);
-
-                if (target != null)
-                {
-                    ChangeDirection();
-                }
-            }
-
-            yield return new WaitForSeconds(1f / attackSpeed);
+          if (target != null)
+          {
+             Attack();
+             Invoke(nameof(ChangeDirection), 0.1f);
+         }
         }
     }
     void Attack()
@@ -58,12 +58,12 @@ public class TowerTargeting : MonoBehaviour
         Enemy enemy = target.GetComponent<Enemy>();
 
         spriteRenderer.sprite = shootSprites[directionIndex];
-        if (directionIndex == 3 || directionIndex == 4 || directionIndex == 7) spriteRenderer.flipX = true;
+        /*if (directionIndex == 3 || directionIndex == 4 || directionIndex == 7) spriteRenderer.flipX = true;
         else
         {
             spriteRenderer.flipX = false;
             spriteRenderer.flipY = false;
-        }
+        }*/
         if (enemy != null)
         {
             enemy.TakeDamage(damage);
@@ -71,21 +71,14 @@ public class TowerTargeting : MonoBehaviour
     }
     void FindTarget()
     {
-        Collider2D[] enemies = Physics2D.OverlapCircleAll(
-            transform.position,
-            attackRange,
-            enemyLayer
-        );
+        Collider2D[] enemies = Physics2D.OverlapCircleAll( transform.position, attackRange, enemyLayer );
 
         float closestDistance = Mathf.Infinity;
         Transform closestEnemy = null;
 
         foreach (Collider2D enemy in enemies)
         {
-            float distance = Vector2.Distance(
-                transform.position,
-                enemy.transform.position
-            );
+            float distance = Vector2.Distance(transform.position,enemy.transform.position);
 
             if (distance < closestDistance)
             {
@@ -109,15 +102,29 @@ public class TowerTargeting : MonoBehaviour
         directionIndex = Mathf.RoundToInt(angle / 45f) % 8;
 
         spriteRenderer.sprite = towerSprites[directionIndex];
-        if (directionIndex == 3 || directionIndex == 4 || directionIndex == 7) spriteRenderer.flipX = true;
-        else{
-            spriteRenderer.flipX = false;
-            spriteRenderer.flipY = false;
-        }
     }
 
     void OnDrawGizmosSelected()
     {
         Gizmos.DrawWireSphere(transform.position, attackRange);
+    }
+
+    void OnMouseDown()
+    {
+        showRange = !showRange;
+        rangeCircle.SetActive(showRange);
+    }
+
+    void UpdateRangeSize()
+    {
+        SpriteRenderer sr = rangeCircle.GetComponent<SpriteRenderer>();
+
+        if (sr != null && sr.sprite != null)
+        {
+            float diameter = sr.sprite.bounds.size.x;
+            float scale = (attackRange * 2f) / diameter;
+            scale *= 1f;
+            rangeCircle.transform.localScale = new Vector3(scale, scale, 1f);
+        }
     }
 }

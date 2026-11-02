@@ -21,7 +21,6 @@ public class WaveSystem : MonoBehaviour
 {
     public Wave[] waves;
     public Transform spawnPoint;
-    public Transform[] waypoints;
     public float waveDelay = 5f;
 
     private int w = 0;
