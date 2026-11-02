@@ -20,9 +20,17 @@ public class RandomMapGenerator : MonoBehaviour
 
     [Header("Regeneration Settings")]
     public float regenerateInterval = 360f;
+    public float previewLeadTime = 30f;
+
+    [Header("Preview Settings")]
+    public GameObject previewArrowPrefab;
+    public LineRenderer previewLine;
+
+    private GameObject previewArrow;
 
     [Header("Path Data")]
     public List<Vector3> enemyPath = new List<Vector3>();
+    private List<Vector3Int> plannedPath = new List<Vector3Int>();
 
     public bool isGenerated = false;
     public bool isGenerating = false;
@@ -87,21 +95,7 @@ public class RandomMapGenerator : MonoBehaviour
     // 맵을 생성하고 6분마다 다시 생성
     IEnumerator MapCycle()
     {
-        // 최초 맵 생성
-        yield return StartCoroutine(GenerateMap());
-
-        while (true)
-        {
-            // 6분 대기
-            yield return new WaitForSeconds(regenerateInterval);
-
-            // 새로운 맵 생성
-            yield return StartCoroutine(GenerateMap());
-        }
-    }
-
-    IEnumerator GenerateMap()
-    {
+        // 게임 시작 시 첫 번째 길 생성
         ConfigureGridToPlayArea();
 
         if (width < 2 || height < 1)
@@ -110,62 +104,53 @@ public class RandomMapGenerator : MonoBehaviour
             yield break;
         }
 
-        isGenerating = true;
-        isGenerated = false;
+        plannedPath = CreateRandomPath();
+        ApplyPath(plannedPath);
 
-        // 이전 맵 삭제
-        tilemap.ClearAllTiles();
+        while (true)
+        {
+            // 다음 맵이 바뀌기 30초 전까지 대기
+            float waitTime = Mathf.Max(0f, regenerateInterval - previewLeadTime);
+            yield return new WaitForSeconds(waitTime);
 
-        // 새로운 경로를 임시로 저장할 리스트
-        List<Vector3> newPath = new List<Vector3>();
+            // 다음에 생성될 길을 미리 결정
+            plannedPath = CreateRandomPath();
 
-        int currentX = Mathf.Clamp(
-            startPosition.x,
-            0,
-            width - 2
-        );
+            // 미리 결정된 길을 빨간 화살표로 표시
+            ShowPreview(plannedPath);
 
-        int currentY = Mathf.Clamp(
-            startPosition.y,
-            0,
-            height - 1
-        );
+            Debug.Log("30초 후 맵이 변경됩니다.");
+
+            // 맵 변경 시점까지 대기
+            yield return new WaitForSeconds(previewLeadTime);
+
+            // 화살표 제거
+            ClearPreview();
+
+            // 미리 보여준 경로 그대로 맵 변경
+            yield return StartCoroutine(ApplyPathRoutine(plannedPath));
+
+            Debug.Log("6분 경과: 미리 표시한 경로로 맵 변경 완료!");
+        }
+    }
+    // 무작위 경로를 셀 좌표로 미리 생성
+    List<Vector3Int> CreateRandomPath()
+    {
+        List<Vector3Int> path = new List<Vector3Int>();
+
+        int currentX = Mathf.Clamp(startPosition.x, 0, width - 2);
+        int currentY = Mathf.Clamp(startPosition.y, 0, height - 1);
 
         int lastTurnX = currentX;
 
-        // 시작 지점 생성
-        Vector3Int startCell = new Vector3Int(
-            currentX,
-            currentY,
-            0
-        );
+        path.Add(new Vector3Int(currentX, currentY, 0));
 
-        tilemap.SetTile(startCell, roadTile);
-
-        newPath.Add(
-            tilemap.GetCellCenterWorld(startCell)
-        );
-
-        // 오른쪽 방향으로 길 생성
         while (currentX < width - 2)
         {
             currentX++;
 
-            Vector3Int cell = new Vector3Int(
-                currentX,
-                currentY,
-                0
-            );
+            path.Add(new Vector3Int(currentX, currentY, 0));
 
-            tilemap.SetTile(cell, roadTile);
-
-            newPath.Add(
-                tilemap.GetCellCenterWorld(cell)
-            );
-
-            yield return new WaitForSeconds(tileDelay);
-
-            // 마지막 방향 변경 위치로부터 2칸 이상 떨어졌는지 확인
             if (currentX - lastTurnX >= 2)
             {
                 int direction = Random.Range(-1, 2);
@@ -176,55 +161,172 @@ public class RandomMapGenerator : MonoBehaviour
                     height - 1
                 );
 
-                // 실제 방향 변경이 발생한 경우
                 if (nextY != currentY)
                 {
                     currentY = nextY;
                     lastTurnX = currentX;
 
-                    Vector3Int turnCell = new Vector3Int(
-                        currentX,
-                        currentY,
-                        0
-                    );
-
-                    tilemap.SetTile(turnCell, roadTile);
-
-                    newPath.Add(
-                        tilemap.GetCellCenterWorld(turnCell)
-                    );
-
-                    yield return new WaitForSeconds(tileDelay);
+                    path.Add(new Vector3Int(currentX, currentY, 0));
                 }
             }
         }
 
-        // 도착 지점 생성
-        Vector3Int endCell = new Vector3Int(
-            width - 1,
-            currentY,
-            0
-        );
+        // 도착 지점
+        path.Add(new Vector3Int(width - 1, currentY, 0));
 
-        tilemap.SetTile(endCell, endTile);
-
-        // 도착 타일도 몬스터 이동 경로에 추가
-        newPath.Add(
-            tilemap.GetCellCenterWorld(endCell)
-        );
-
-        // 타일 연결 상태 갱신
-        tilemap.RefreshAllTiles();
-
-        // 새로운 경로로 교체
-        enemyPath = newPath;
-
-        // 맵 생성 완료
-        isGenerated = true;
-        isGenerating = false;
-
-        Debug.Log("새로운 랜덤 맵 생성 완료!");
-       
+        return path;
     }
 
+    // 빨간 화살표로 미리보기 표시
+    void ShowPreview(List<Vector3Int> path)
+    {
+        ClearPreview();
+
+        if (previewArrowPrefab == null || previewLine == null)
+        {
+            Debug.LogError("Preview Arrow 또는 Preview Line이 연결되지 않았습니다.");
+            return;
+        }
+
+        if (path == null || path.Count < 2)
+            return;
+
+        // 경로의 각 타일 중심 좌표를 가져옵니다.
+        Vector3[] positions = new Vector3[path.Count];
+
+        for (int i = 0; i < path.Count; i++)
+        {
+            positions[i] = tilemap.GetCellCenterWorld(path[i]);
+        }
+
+        // 타일 크기에 맞춰 선의 굵기를 설정합니다.
+        float cellWidth = tilemap.cellSize.x *
+                          Mathf.Abs(tilemap.transform.lossyScale.x);
+
+        float cellHeight = tilemap.cellSize.y *
+                           Mathf.Abs(tilemap.transform.lossyScale.y);
+
+        float lineWidth = Mathf.Min(cellWidth, cellHeight) * 0.12f;
+
+        // 하나의 선으로 전체 경로 표시
+        previewLine.useWorldSpace = true;
+        previewLine.positionCount = positions.Length;
+        previewLine.SetPositions(positions);
+
+        previewLine.startWidth = lineWidth;
+        previewLine.endWidth = lineWidth;
+
+        previewLine.startColor = Color.red;
+        previewLine.endColor = Color.red;
+
+        previewLine.enabled = true;
+
+        // 마지막 구간의 방향 계산
+        Vector3 direction =
+            (positions[positions.Length - 1] -
+             positions[positions.Length - 2]).normalized;
+
+        float angle = Mathf.Atan2(
+            direction.y,
+            direction.x
+        ) * Mathf.Rad2Deg;
+
+        // 마지막 지점에만 화살표 하나 생성
+        previewArrow = Instantiate(
+            previewArrowPrefab,
+            positions[positions.Length - 1],
+            Quaternion.Euler(0f, 0f, angle)
+        );
+
+        // 화살표 크기를 타일 크기에 맞춰 자동 조절
+        SpriteRenderer arrowRenderer =
+            previewArrow.GetComponentInChildren<SpriteRenderer>();
+
+        if (arrowRenderer != null && arrowRenderer.sprite != null)
+        {
+            float targetWidth = cellWidth * 0.85f;
+
+            float spriteWidth = arrowRenderer.sprite.bounds.size.x;
+
+            float scale = targetWidth / spriteWidth;
+
+            previewArrow.transform.localScale =
+                Vector3.one * scale;
+        }
+    }
+
+    // 미리보기 화살표 모두 제거
+    void ClearPreview()
+    {
+        // 빨간색 선 제거
+        if (previewLine != null)
+        {
+            previewLine.positionCount = 0;
+            previewLine.enabled = false;
+        }
+
+        // 마지막 화살표 제거
+        if (previewArrow != null)
+        {
+            Destroy(previewArrow);
+            previewArrow = null;
+        }
+    }
+
+    // 실제 타일맵에 경로 적용
+    IEnumerator ApplyPathRoutine(List<Vector3Int> path)
+    {
+        isGenerating = true;
+        isGenerated = false;
+
+        tilemap.ClearAllTiles();
+
+        List<Vector3> newEnemyPath = new List<Vector3>();
+
+        for (int i = 0; i < path.Count; i++)
+        {
+            TileBase tile = (i == path.Count - 1) ? endTile : roadTile;
+
+            tilemap.SetTile(path[i], tile);
+
+            newEnemyPath.Add(
+                tilemap.GetCellCenterWorld(path[i])
+            );
+        }
+
+        tilemap.RefreshAllTiles();
+
+        // 적들이 새 경로로 이동할 수 있도록 경로 교체
+        enemyPath = newEnemyPath;
+
+        // 기존 적들이 isGenerating 상태를 확인할 수 있도록 잠깐 유지
+        yield return new WaitForSeconds(0.1f);
+
+        isGenerated = true;
+        isGenerating = false;
+    }
+
+    // 게임 시작 시 첫 맵을 즉시 적용
+    void ApplyPath(List<Vector3Int> path)
+    {
+        tilemap.ClearAllTiles();
+
+        enemyPath.Clear();
+
+        for (int i = 0; i < path.Count; i++)
+        {
+            TileBase tile = (i == path.Count - 1) ? endTile : roadTile;
+
+            tilemap.SetTile(path[i], tile);
+
+            enemyPath.Add(
+                tilemap.GetCellCenterWorld(path[i])
+            );
+        }
+
+        tilemap.RefreshAllTiles();
+
+        isGenerated = true;
+        isGenerating = false;
+    }
 }
