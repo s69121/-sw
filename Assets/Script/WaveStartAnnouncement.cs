@@ -1,0 +1,81 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+[Serializable]
+public class WaveStartAnnouncement
+{
+    public bool enabled = true;
+    [Tooltip("비워두면 기본 WAVE 1 이미지를 사용합니다.")]
+    public Sprite artwork;
+    public Vector2 displaySize = new Vector2(1120f, 400f);
+    [Min(0.01f)] public float appearDuration = 0.9f;
+    [Min(0f)] public float holdDuration = 1.2f;
+    [Min(0.01f)] public float disappearDuration = 0.8f;
+    [Tooltip("도트 열 수. 낮을수록 큰 도트로 나타납니다.")]
+    [Min(8)] public int pixelColumns = 200;
+
+    public IEnumerator Show(int waveNumber = 1)
+    {
+        if (!enabled) yield break;
+        Sprite sprite = artwork != null ? artwork : Resources.Load<Sprite>("UI/Wave" + waveNumber + "Title");
+        Shader shader = Resources.Load<Shader>("UI/WavePixelDissolve");
+        if (sprite == null || shader == null)
+        {
+            Debug.LogWarning("Wave 1 announcement artwork or shader is missing.");
+            yield break;
+        }
+
+        GameObject overlay = new GameObject("Wave " + waveNumber + " Announcement", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        Canvas canvas = overlay.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 30000;
+        CanvasScaler scaler = overlay.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1280f, 720f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        GameObject title = new GameObject("WAVE " + waveNumber, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        title.transform.SetParent(overlay.transform, false);
+        Image image = title.GetComponent<Image>();
+        image.sprite = sprite;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        image.rectTransform.sizeDelta = displaySize;
+        Material material = new Material(shader);
+        image.material = material;
+        float aspect = sprite.rect.width / sprite.rect.height;
+        material.SetVector("_Grid", new Vector4(pixelColumns, Mathf.Max(1f, pixelColumns / aspect), 0f, 0f));
+        material.SetFloat("_Seed", UnityEngine.Random.Range(1f, 1000f));
+        material.SetFloat("_Reveal", 0f);
+
+        try
+        {
+            yield return Animate(material, 0f, 1f, appearDuration);
+            yield return new WaitForSecondsRealtime(Mathf.Max(0f, holdDuration));
+            // A new order makes disappearing dots differ from the appearing dots.
+            material.SetFloat("_Seed", UnityEngine.Random.Range(1f, 1000f));
+            yield return Animate(material, 1f, 0f, disappearDuration);
+        }
+        finally
+        {
+            UnityEngine.Object.Destroy(overlay);
+            UnityEngine.Object.Destroy(material);
+        }
+    }
+
+    private static IEnumerator Animate(Material material, float from, float to, float duration)
+    {
+        float elapsed = 0f;
+        duration = Mathf.Max(0.01f, duration);
+        while (elapsed < duration)
+        {
+            material.SetFloat("_Reveal", Mathf.Lerp(from, to, elapsed / duration));
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        material.SetFloat("_Reveal", to);
+    }
+}

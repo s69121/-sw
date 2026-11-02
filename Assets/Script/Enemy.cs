@@ -1,52 +1,199 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum EnemyRole
+{
+    Normal,
+    MidBoss,
+    FinalBoss
+}
+
+public enum EnemyDamageType
+{
+    Physical,
+    Magical
+}
+
+public enum EnemyTraitType
+{
+    None,
+    FastMovement,
+    PhysicalImmunity,
+    HitCountHealth,
+    RangedAttack,
+    Invisibility,
+    TowerStun,
+    LifeSteal,
+    Summon
+}
+
+[Serializable]
+public class EnemyTraitSettings
+{
+    [Tooltip("슬라임의 물리 공격 면역 여부")]
+    public bool ignoresPhysicalDamage;
+
+    [Tooltip("스켈레톤: 이 횟수만큼 공격을 받으면 체력이 1 감소합니다. 0이면 비활성화합니다.")]
+    [Min(0)] public int hitsPerHealthLoss;
+
+    [Tooltip("원거리 공격의 사거리")]
+    [Min(0f)] public float rangedAttackRange;
+
+    [Min(1f)] public float arrowSpeed = 18f;
+
+    [Tooltip("고스트 투명화 또는 타워 기절 지속 시간(초)")]
+    [Min(0f)] public float effectDuration;
+
+    [Tooltip("뱀파이어가 공격 적중 시 회복하는 체력")]
+    [Min(0)] public int healPerAttack;
+
+    [Tooltip("네크로맨서가 소환하는 적 프리팹")]
+    public GameObject summonPrefab;
+
+    [Tooltip("한 번에 소환하는 적 수")]
+    [Min(0)] public int summonCount;
+
+    [Tooltip("몬스터 소환 간격(초)")]
+    [Min(0f)] public float summonInterval;
+}
+
 public class Enemy : MonoBehaviour
 {
+    [Header("Enemy profile")]
+    [SerializeField] private string displayName = "Zombie";
+    [SerializeField, Min(1)] private int waveNumber = 1;
+    [SerializeField] private EnemyRole role = EnemyRole.Normal;
+    [SerializeField] private EnemyTraitType traitType = EnemyTraitType.None;
+    [SerializeField, TextArea(2, 4)] private string traitMemo = "기본 적. 특수 능력 없음.";
+    [SerializeField] private EnemyTraitSettings traitSettings = new EnemyTraitSettings();
+
+    [Header("Movement and combat")]
     public RandomMapGenerator mapGenerator;
-    public float moveSpeed = 2f;
+    [Min(0f)] public float moveSpeed = 2f;
+    [Min(1)] public int health = 100;
+    [Min(0f)] public float attackDamage = 1f;
+    [Min(0.05f)] public float attackInterval = 1f;
+    [Min(1f)] public float maxHealth = 100f;
+    public Transform healthBar;
+    public BaseHealth baseHealth;
+
+    [Header("Right-facing sprite animation")]
+    [SerializeField] private SpriteRenderer spriteRenderer;
+    [SerializeField] private Sprite[] walkRightFrames;
+    [SerializeField] private Sprite[] attackRightFrames;
+    [SerializeField, Min(0.1f)] private float walkFramesPerSecond = 8f;
+    [SerializeField, Min(0.1f)] private float attackFramesPerSecond = 8f;
+    [SerializeField, Min(0)] private int attackHitFrame = 2;
+    [SerializeField, Min(0.01f)] private float hitFlashDuration = 0.08f;
 
     private List<Vector3> enemyPath;
-    private int pathIndex = 0;
-    public int health = 100;
-    public float attackDamage = 1f;
-    public float attackInterval = 1f;
-    private bool hasReachedEnd = false;
+    private int pathIndex;
+    private int receivedHits;
+    private bool hasReachedEnd;
+    private Color originalSpriteColor = Color.white;
+    private Coroutine hitFlashRoutine;
+    private Vector3 fullHealthBarScale;
+    private Vector3 fullHealthBarPosition;
 
-    public Transform healthBar;
-    public float maxHealth = 100f;
-
-    public BaseHealth baseHealth;
-    public void SetBaseHealth(BaseHealth health)
+    private void Awake()
     {
-        baseHealth = health;
+        if (spriteRenderer == null)
+            spriteRenderer = GetComponent<SpriteRenderer>();
+
+        if (spriteRenderer != null)
+            originalSpriteColor = spriteRenderer.color;
+
+        if (healthBar != null)
+        {
+            fullHealthBarScale = healthBar.localScale;
+            fullHealthBarPosition = healthBar.localPosition;
+        }
+        RefreshHealthBar();
     }
+
+    public void SetBaseHealth(BaseHealth healthTarget)
+    {
+        baseHealth = healthTarget;
+    }
+
     public void SetMapGenerator(RandomMapGenerator generator)
     {
         mapGenerator = generator;
     }
+
     public void TakeDamage(int damage)
     {
-        health -= damage;
-
-        healthBar.localScale = new Vector3(health / maxHealth, 0.1f,1f);
-
-        if (health <= 0)
-        {
-            Destroy(gameObject);
-        }
+        TakeDamage(damage, EnemyDamageType.Physical);
     }
 
-    IEnumerator Start()
+    public void TakeDamage(int damage, EnemyDamageType damageType)
+    {
+        if (damage <= 0 || health <= 0)
+            return;
+
+        if (damageType == EnemyDamageType.Physical && traitSettings.ignoresPhysicalDamage)
+        {
+            PlayHitFlash();
+            return;
+        }
+
+        if (traitSettings.hitsPerHealthLoss > 0)
+        {
+            receivedHits++;
+            damage = receivedHits / traitSettings.hitsPerHealthLoss;
+            receivedHits %= traitSettings.hitsPerHealthLoss;
+        }
+        health = Mathf.Max(0, health - damage);
+        RefreshHealthBar();
+        PlayHitFlash();
+
+        if (health == 0)
+            Destroy(gameObject);
+    }
+
+    private void RefreshHealthBar()
+    {
+        if (healthBar == null || maxHealth <= 0f)
+            return;
+
+        float healthRatio = Mathf.Clamp01(health / maxHealth);
+        healthBar.localScale = new Vector3(fullHealthBarScale.x * healthRatio,
+            fullHealthBarScale.y, fullHealthBarScale.z);
+        // The shared bar sprite has a centered pivot. Keep its left edge anchored.
+        healthBar.localPosition = fullHealthBarPosition +
+            Vector3.left * fullHealthBarScale.x * (1f - healthRatio) * 0.5f;
+    }
+
+    private void PlayHitFlash()
+    {
+        if (spriteRenderer == null)
+            return;
+
+        if (hitFlashRoutine != null)
+            StopCoroutine(hitFlashRoutine);
+
+        hitFlashRoutine = StartCoroutine(HitFlashRoutine());
+    }
+
+    private IEnumerator HitFlashRoutine()
+    {
+        spriteRenderer.color = Color.red;
+        yield return new WaitForSeconds(hitFlashDuration);
+
+        if (spriteRenderer != null)
+            spriteRenderer.color = originalSpriteColor;
+
+        hitFlashRoutine = null;
+    }
+
+    private IEnumerator Start()
     {
         while (mapGenerator == null || !mapGenerator.isGenerated)
             yield return null;
 
-        enemyPath = new List<Vector3>(
-            mapGenerator.enemyPath
-        );
-
+        enemyPath = mapGenerator.enemyPath;
         if (enemyPath == null || enemyPath.Count == 0)
         {
             Destroy(gameObject);
@@ -56,219 +203,113 @@ public class Enemy : MonoBehaviour
         transform.position = enemyPath[0];
         pathIndex = 1;
 
-        while (true)
+        int walkFrameIndex = 0;
+        float nextWalkFrameTime = Time.time;
+        SetFrame(walkRightFrames, walkFrameIndex);
+
+        while (pathIndex < enemyPath.Count)
         {
-            // 맵이 재생성되는 경우
-            if (mapGenerator.isGenerating)
+            if (traitSettings.rangedAttackRange > 0f && baseHealth != null &&
+                Vector2.Distance(transform.position, enemyPath[enemyPath.Count - 1]) <= traitSettings.rangedAttackRange)
             {
-                // 이전 경로에서 현재 진행률 계산
-                float progress = GetPathProgress(
-                    enemyPath,
-                    transform.position
-                );
-
-                // 새로운 맵 생성 완료까지 대기
-                while (mapGenerator.isGenerating)
-                {
-                    yield return null;
-                }
-
-                // 새로운 경로 가져오기
-                enemyPath = new List<Vector3>(
-                    mapGenerator.enemyPath
-                );
-
-                if (enemyPath.Count == 0)
-                {
-                    Destroy(gameObject);
-                    yield break;
-                }
-
-                // 기존 진행률에 해당하는 새 경로 위치 계산
-                transform.position = GetPositionOnPath(
-                    enemyPath,
-                    progress,
-                    out pathIndex
-                );
-
-                hasReachedEnd = false;
-            }
-
-            // 아직 이동할 경로가 남아 있는 경우
-            if (pathIndex < enemyPath.Count)
-            {
-                Vector3 target = enemyPath[pathIndex];
-
-                transform.position = Vector3.MoveTowards(
-                    transform.position,
-                    target,
-                    moveSpeed * Time.deltaTime
-                );
-
-                if (
-                    Vector3.Distance(
-                        transform.position,
-                        target
-                    ) < 0.001f
-                )
-                {
-                    pathIndex++;
-                }
-
-                yield return null;
-            }
-            else
-            {
-                // 길의 끝에 도착
-                hasReachedEnd = true;
-
-                if (baseHealth != null)
-                {
-                    baseHealth.TakeDamage(attackDamage);
-                }
-
-                yield return new WaitForSeconds(
-                    attackInterval
-                );
-            }
-        }
-    }
-    // 현재 몬스터가 경로의 몇 %까지 이동했는지 계산
-    float GetPathProgress(
-        List<Vector3> path,
-        Vector3 position
-    )
-    {
-        if (path == null || path.Count < 2)
-            return 0f;
-
-        float totalLength = 0f;
-
-        for (int i = 0; i < path.Count - 1; i++)
-        {
-            totalLength += Vector3.Distance(
-                path[i],
-                path[i + 1]
-            );
-        }
-
-        if (totalLength <= 0f)
-            return 0f;
-
-        float closestDistance = float.PositiveInfinity;
-        float distanceAlongPath = 0f;
-        float accumulatedDistance = 0f;
-
-        for (int i = 0; i < path.Count - 1; i++)
-        {
-            Vector3 start = path[i];
-            Vector3 end = path[i + 1];
-
-            Vector3 segment = end - start;
-
-            float segmentLength = segment.magnitude;
-
-            if (segmentLength <= 0f)
+                if (spriteRenderer != null)
+                    spriteRenderer.flipX = enemyPath[enemyPath.Count - 1].x < transform.position.x;
+                yield return PlayAttackAndDamageBase();
                 continue;
-
-            float t = Mathf.Clamp01(
-                Vector3.Dot(
-                    position - start,
-                    segment
-                ) / segment.sqrMagnitude
-            );
-
-            Vector3 closestPoint = start + segment * t;
-
-            float distance = (
-                position - closestPoint
-            ).sqrMagnitude;
-
-            if (distance < closestDistance)
-            {
-                closestDistance = distance;
-
-                distanceAlongPath =
-                    accumulatedDistance + segmentLength * t;
             }
-
-            accumulatedDistance += segmentLength;
-        }
-
-        return Mathf.Clamp01(
-            distanceAlongPath / totalLength
-        );
-    }
-
-    // 새로운 경로에서 기존 진행률에 해당하는 위치 계산
-    Vector3 GetPositionOnPath(
-        List<Vector3> path,
-        float progress,
-        out int nextIndex
-    )
-    {
-        nextIndex = 1;
-
-        if (path == null || path.Count == 0)
-            return transform.position;
-
-        if (path.Count == 1)
-        {
-            nextIndex = path.Count;
-            return path[0];
-        }
-
-        float totalLength = 0f;
-
-        for (int i = 0; i < path.Count - 1; i++)
-        {
-            totalLength += Vector3.Distance(
-                path[i],
-                path[i + 1]
+            Vector3 target = enemyPath[pathIndex];
+            Vector3 previousPosition = transform.position;
+            if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
+                spriteRenderer.flipX = target.x < transform.position.x;
+            transform.position = Vector3.MoveTowards(
+                transform.position,
+                target,
+                moveSpeed * Time.deltaTime
             );
         }
 
         if (totalLength <= 0f)
-        {
-            nextIndex = path.Count;
-            return path[path.Count - 1];
-        }
+            return 0f;
 
-        float targetDistance = progress * totalLength;
-
-        float accumulatedDistance = 0f;
-
-        for (int i = 0; i < path.Count - 1; i++)
-        {
-            float segmentLength = Vector3.Distance(
-                path[i],
-                path[i + 1]
-            );
-
-            if (
-                targetDistance <= accumulatedDistance + segmentLength ||
-                i == path.Count - 2
-            )
+            if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0 && Time.time >= nextWalkFrameTime)
             {
-                float t = Mathf.Clamp01(
-                    (targetDistance - accumulatedDistance)
-                    / segmentLength
-                );
-
-                nextIndex = i + 1;
-
-                return Vector3.Lerp(
-                    path[i],
-                    path[i + 1],
-                    t
-                );
+                walkFrameIndex = (walkFrameIndex + 1) % walkRightFrames.Length;
+                SetFrame(walkRightFrames, walkFrameIndex);
+                nextWalkFrameTime = Time.time + 1f / Mathf.Max(0.1f, walkFramesPerSecond);
             }
 
-            accumulatedDistance += segmentLength;
+            yield return null;
         }
 
-        nextIndex = path.Count;
+        hasReachedEnd = true;
+        while (hasReachedEnd)
+        {
+            if (baseHealth != null)
+                yield return PlayAttackAndDamageBase();
+            else
+                yield return new WaitForSeconds(attackInterval);
+        }
+    }
 
-        return path[path.Count - 1];
+    private IEnumerator PlayAttackAndDamageBase()
+    {
+        if (baseHealth == null || baseHealth.currentHealth <= 0f)
+        {
+            yield return new WaitForSeconds(Mathf.Max(0.05f, attackInterval));
+            yield break;
+        }
+        if (attackRightFrames == null || attackRightFrames.Length == 0)
+        {
+            ApplyAttack();
+            yield return new WaitForSeconds(attackInterval);
+            yield break;
+        }
+
+        int hitFrame = Mathf.Clamp(attackHitFrame, 0, attackRightFrames.Length - 1);
+        float frameDelay = 1f / Mathf.Max(0.1f, attackFramesPerSecond);
+        bool damageApplied = false;
+
+        for (int i = 0; i < attackRightFrames.Length; i++)
+        {
+            SetFrame(attackRightFrames, i);
+            if (i == hitFrame)
+            {
+                ApplyAttack();
+                damageApplied = true;
+            }
+
+            yield return new WaitForSeconds(frameDelay);
+        }
+
+        if (!damageApplied)
+            ApplyAttack();
+
+        float animationDuration = attackRightFrames.Length * frameDelay;
+        float remainingInterval = Mathf.Max(0f, attackInterval - animationDuration);
+        if (remainingInterval > 0f)
+            yield return new WaitForSeconds(remainingInterval);
+    }
+
+    private void ApplyAttack()
+    {
+        if (baseHealth == null || baseHealth.currentHealth <= 0f) return;
+        if (traitSettings.rangedAttackRange <= 0f)
+        {
+            baseHealth.TakeDamage(attackDamage);
+            return;
+        }
+        Vector3 destination = enemyPath[enemyPath.Count - 1] + Vector3.up * 0.35f;
+        Vector3 origin = spriteRenderer != null ? spriteRenderer.bounds.center : transform.position;
+        EnemyArrow.Launch(origin, destination, baseHealth, attackDamage, traitSettings.arrowSpeed,
+            spriteRenderer != null ? spriteRenderer.sortingLayerID : 0);
+    }
+
+    private void SetFrame(Sprite[] frames, int index)
+    {
+        if (spriteRenderer == null || frames == null || frames.Length == 0)
+            return;
+
+        if (frames[index] != null)
+            spriteRenderer.sprite = frames[index];
     }
 }

@@ -1,6 +1,6 @@
 using UnityEngine;
 using System.Collections;
-using UnityEngine.VFX;
+using System.Collections.Generic;
 
 [System.Serializable]
 public class Monster
@@ -24,6 +24,12 @@ public class WaveSystem : MonoBehaviour
     public Transform[] waypoints;
     public float waveDelay = 5f;
 
+    [Header("Wave 1 start announcement")]
+    public WaveStartAnnouncement firstWaveAnnouncement = new WaveStartAnnouncement();
+
+    [Header("Wave 2 start announcement")]
+    public WaveStartAnnouncement secondWaveAnnouncement = new WaveStartAnnouncement();
+    private readonly List<Enemy> livingEnemies = new List<Enemy>();
     private int w = 0;
 
     public RandomMapGenerator mapGenerator;
@@ -43,6 +49,10 @@ public class WaveSystem : MonoBehaviour
 
     IEnumerator WaveRoutine()
     {
+        if (waves == null || waves.Length == 0) yield break;
+        while (mapGenerator != null && !mapGenerator.isGenerated)
+            yield return null;
+        yield return firstWaveAnnouncement.Show(1);
         while (true)
         {
             int enemySpecies = waves[w].monster.Length;
@@ -68,9 +78,17 @@ public class WaveSystem : MonoBehaviour
                 }
             }
 
+            // Spawning finishes first; surviving enemies must all be defeated before advancing.
+            while (true)
+            {
+                livingEnemies.RemoveAll(enemy => enemy == null);
+                if (livingEnemies.Count == 0) break;
+                yield return null;
+            }
             w++;
-            if (w > waves.Length) break;
+            if (w >= waves.Length) break;
             yield return new WaitForSeconds(waveDelay);
+            if (w == 1) yield return secondWaveAnnouncement.Show(2);
         }
     }
 
@@ -93,6 +111,7 @@ public class WaveSystem : MonoBehaviour
         GameObject zombie = Instantiate(waves[w].monster[i].enemyPrefab, spawnPosition, Quaternion.identity);
 
         Enemy enemy = zombie.GetComponent<Enemy>();
+        livingEnemies.Add(enemy);
         enemy.SetMapGenerator(mapGenerator);
         enemy.SetBaseHealth(baseHealth);
 

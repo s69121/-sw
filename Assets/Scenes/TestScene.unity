@@ -2407,14 +2407,23 @@ MonoBehaviour:
     - EnemyCount: 5
       enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
       spawnDelay: 5
-    waveDelay: 5
-  - monster:
-    - EnemyCount: 10
-      enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
+    - EnemyCount: 5
+      enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
       spawnDelay: 1.5
     - EnemyCount: 5
-      enemyPrefab: {fileID: 7475435926373326824, guid: 4584794140f4ec848a4aa46197b6a820, type: 3}
-      spawnDelay: 3
+      enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      spawnDelay: 1.5
+    - EnemyCount: 1
+      enemyPrefab: {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+      spawnDelay: 1.5
+    waveDelay: 5
+  - monster:
+    - EnemyCount: 8
+      enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
+      spawnDelay: 1.5
+    - EnemyCount: 8
+      enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
+      spawnDelay: 1.2
     waveDelay: 5
   waypoints:
   - {fileID: 0}
@@ -2423,6 +2432,22 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   waveDelay: 5
+  firstWaveAnnouncement:
+    enabled: 1
+    artwork: {fileID: 21300000, guid: 0d6ad9f592024ff3a5c348bbcdfa7df2, type: 3}
+    displaySize: {x: 1120, y: 400}
+    appearDuration: 0.9
+    holdDuration: 1.2
+    disappearDuration: 0.8
+    pixelColumns: 200
+  secondWaveAnnouncement:
+    enabled: 1
+    artwork: {fileID: 21300000, guid: 911133755e374356991140add5008dbd, type: 3}
+    displaySize: {x: 1120, y: 400}
+    appearDuration: 0.9
+    holdDuration: 1.2
+    disappearDuration: 0.8
+    pixelColumns: 200
   mapGenerator: {fileID: 765812578}
   baseHealth: {fileID: 2126520638}
 --- !u!1 &1465020022
