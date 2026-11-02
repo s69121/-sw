@@ -50,17 +50,36 @@ public class WaveSystem : MonoBehaviour
     public BaseHealth baseHealth;
     void Start()
     {
+        if (mapGenerator == null)
+        {
+            Debug.LogError("WaveSystem: Map Generator가 연결되지 않아 웨이브를 시작할 수 없습니다.", this);
+            return;
+        }
         StartCoroutine(WaveRoutine());
     }
 
     IEnumerator WaveRoutine()
     {
-        if (waves == null || waves.Length == 0) yield break;
-        while (mapGenerator != null && !mapGenerator.isGenerated)
+        if (waves == null || waves.Length == 0)
+        {
+            Debug.LogError("WaveSystem: 웨이브 데이터가 비어 있습니다.", this);
+            yield break;
+        }
+        while (!mapGenerator.isGenerated)
             yield return null;
+        if (mapGenerator.enemyPath == null || mapGenerator.enemyPath.Count == 0)
+        {
+            Debug.LogError("WaveSystem: 맵 경로가 생성되지 않아 웨이브를 시작할 수 없습니다.", this);
+            yield break;
+        }
         yield return firstWaveAnnouncement.Show(1);
         while (true)
         {
+            if (waves[w] == null || waves[w].monster == null || waves[w].monster.Length == 0)
+            {
+                Debug.LogError($"WaveSystem: {w + 1} 웨이브의 적 설정이 비어 있습니다.", this);
+                yield break;
+            }
             int enemySpecies = waves[w].monster.Length;
             for (int i = 0; i < enemySpecies; i++)
             {
@@ -95,8 +114,24 @@ public class WaveSystem : MonoBehaviour
 
     Enemy SpawnEnemy(int w, int i)
     {
-        GameObject zombie = Instantiate(waves[w].monster[i].enemyPrefab, spawnPoint.position, Quaternion.identity);
+        Monster monster = waves[w].monster[i];
+        if (monster == null || monster.enemyPrefab == null)
+        {
+            Debug.LogError($"WaveSystem: {w + 1} 웨이브 {i + 1}번째 적 프리팹이 비어 있습니다.", this);
+            return null;
+        }
+
+        Vector3 spawnPosition = spawnPoint != null
+            ? spawnPoint.position
+            : mapGenerator.enemyPath[0];
+        GameObject zombie = Instantiate(monster.enemyPrefab, spawnPosition, Quaternion.identity);
         Enemy enemy = zombie.GetComponent<Enemy>();
+        if (enemy == null)
+        {
+            Debug.LogError($"WaveSystem: '{monster.enemyPrefab.name}' 프리팹에 Enemy 컴포넌트가 없습니다.", monster.enemyPrefab);
+            Destroy(zombie);
+            return null;
+        }
         RegisterEnemy(enemy);
         enemy.SetMapGenerator(mapGenerator);
         enemy.SetBaseHealth(baseHealth);
