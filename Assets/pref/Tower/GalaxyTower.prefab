@@ -104,6 +104,7 @@ GameObject:
   - component: {fileID: 7494245473770607995}
   - component: {fileID: 7612694953784672983}
   - component: {fileID: 7536006712099111049}
+  - component: {fileID: 2285679831484350724}
   m_Layer: 0
   m_Name: GalaxyTower
   m_TagString: Untagged
@@ -227,6 +228,52 @@ MonoBehaviour:
   firePoint: {fileID: 3631994737025149681}
   rangeCircle: {fileID: 2237315046887066402}
   attackTimer: 0
+--- !u!61 &2285679831484350724
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5855642715264036504}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: -0.015894175, y: 0.22659883}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5115595, y: 0.37149605}
+    oldSize: {x: 1.375, y: 1.7633605}
+    newSize: {x: 3.4499998, y: 4.6022463}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 1.375, y: 1.7633605}
+  m_EdgeRadius: 0
 --- !u!1 &8989399382768298557
 GameObject:
   m_ObjectHideFlags: 0

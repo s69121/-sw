@@ -43,6 +43,7 @@ GameObject:
   - component: {fileID: 8724126061984650720}
   - component: {fileID: 2066506573170974682}
   - component: {fileID: 6969089447003048334}
+  - component: {fileID: -2065598001883708893}
   m_Layer: 0
   m_Name: IronTower
   m_TagString: Untagged
@@ -166,6 +167,52 @@ MonoBehaviour:
   firePoint: {fileID: 4803966368777464019}
   rangeCircle: {fileID: 5904459718615936127}
   attackTimer: 0
+--- !u!61 &-2065598001883708893
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5181625318192311561}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0.0079469085, y: 0.15504128}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.49301365, y: 0.39449143}
+    oldSize: {x: 1.1374999, y: 1.469467}
+    newSize: {x: 3.4499998, y: 4.6022463}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 1.1374999, y: 1.469467}
+  m_EdgeRadius: 0
 --- !u!1 &5904459718615936127
 GameObject:
   m_ObjectHideFlags: 0
