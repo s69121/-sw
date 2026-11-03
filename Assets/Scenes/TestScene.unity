@@ -8673,12 +8673,12 @@ MonoBehaviour:
   - itemName: "\uCCA0 \uC8FC\uAD34"
     itemPrefab: {fileID: 391394066553160396, guid: 68975f78fac6b154590bf90830b28d73, type: 3}
     itemSprite: {fileID: 477116283064502938, guid: 1bcd08bec8014b34dbf45c48a221c741, type: 3}
-    dropRate: 90
+    dropRate: 80
     isRare: 0
   - itemName: "\uAD6C\uB9AC \uC8FC\uAD34"
     itemPrefab: {fileID: 7684010287664720617, guid: 250cd8786c47d99428d1b955d47bcece, type: 3}
     itemSprite: {fileID: 1980876304634520460, guid: 1db8fe5794f02e544973679981e76cfb, type: 3}
-    dropRate: 10
+    dropRate: 0
     isRare: 0
   - itemName: "\uD2F0\uD0C0\uB284 \uC8FC\uAD34"
     itemPrefab: {fileID: 2135674834184067766, guid: 2a9e5750c445e97478e3160ca20f5b17, type: 3}
@@ -8688,7 +8688,7 @@ MonoBehaviour:
   - itemName: "\uAE08 \uC8FC\uAD34"
     itemPrefab: {fileID: 5471523399561590120, guid: a60aa00dbf90ce14eb54cad1fd8f5226, type: 3}
     itemSprite: {fileID: 4995662763906851271, guid: 21c8f424dfde7aa428ea6d836cac9f44, type: 3}
-    dropRate: 0
+    dropRate: 20
     isRare: 0
   contentTransform: {fileID: 2098187402}
   requiresUnlock: 0
@@ -10935,6 +10935,22 @@ MonoBehaviour:
     isTower: 1
     towerIndex: 1
     resultPrefab: {fileID: 8479363775334651916, guid: f142c48ee124da94e951a5a8f0945929, type: 3}
+  - part1: "\uAE08 \uC8FC\uAD34"
+    part2: "\uAE08 \uC8FC\uAD34"
+    part3: 
+    resultName: "\uAE08 \uAE30\uC5B4"
+    resultSprite: {fileID: 3163049880492458076, guid: 46450c131a760374b97390fd94e2bc2c, type: 3}
+    isTower: 0
+    towerIndex: 1
+    resultPrefab: {fileID: 5043797271264012489, guid: d463fd0008fd2c544ba9b7dbdc39a652, type: 3}
+  - part1: "\uAE08 \uAE30\uC5B4"
+    part2: "\uAE08 \uAE30\uC5B4"
+    part3: "\uAE08 \uAE30\uC5B4"
+    resultName: "\uBBF8\uB2C8\uAC74 \uD0C0\uC6CC"
+    resultSprite: {fileID: 3654854455055446961, guid: debb3f7fa98b82d4f84764674a87f45c, type: 3}
+    isTower: 1
+    towerIndex: 3
+    resultPrefab: {fileID: 5043797271264012489, guid: d463fd0008fd2c544ba9b7dbdc39a652, type: 3}
   spawnPoint: {fileID: 1294280624}
   towerPoint: []
   invenCount: 0
