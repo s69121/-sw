@@ -10,6 +10,7 @@ public class Recipe
     public string resultName;   // 인벤토리에 들어갈 아이템 이름 (예: "철판")
     public Sprite resultSprite; // 인벤토리/결과칸에 보여줄 아이콘 이미지
     public bool isTower;
+    public int towerIndex;
     public GameObject resultPrefab;
 }
 
@@ -35,7 +36,8 @@ public class Crafting : MonoBehaviour
     public bool autoCreateRecipeBook = true;
 
     [Header("타워 인벤토리 (비워두면 씬에서 InvenSlot을 자동으로 찾음)")]
-    public InvenSlot towerInventory;
+    public Inventory[] towerInventory;
+    public int invenNumb = 0;
 
     private void Awake()
     {
@@ -101,18 +103,6 @@ public class Crafting : MonoBehaviour
         workSlot.ClearSlot();
         ClearResult();
         return true;
-    }
-
-    private InvenSlot GetTowerInventory()
-    {
-        if (towerInventory == null) towerInventory = FindFirstObjectByType<InvenSlot>();
-        if (towerInventory == null)
-        {
-            // InvenSlot을 안 붙였으면 inventoryslotmanger 오브젝트에 자동으로 붙임
-            GameObject manager = GameObject.Find("inventoryslotmanger");
-            if (manager != null) towerInventory = manager.AddComponent<InvenSlot>();
-        }
-        return towerInventory;
     }
 
     // ===== 레시피 북 =====
@@ -275,18 +265,17 @@ public class Crafting : MonoBehaviour
 
             if (recipe.isTower)
             {
-                // 타워: 타워 인벤토리(InvenSlot)에 넣기 (가득 차면 재료를 소모하지 않음)
-                InvenSlot towerInven = GetTowerInventory();
-                if (towerInven == null)
+                if (invenNumb >= towerInventory.Length) return;
+                for(int i  = 0; i < towerInventory.Length; i++)
                 {
-                    Debug.LogError("타워 인벤토리(InvenSlot)를 찾을 수 없습니다! inventoryslotmanger 오브젝트에 InvenSlot을 붙이세요.");
-                    return;
+                    if(towerInventory[i].selectedIndex == -1)
+                    {
+                        towerInventory[i].selectedIndex = recipe.towerIndex;
+                        invenNumb++;
+                        break;
+                    }
                 }
-                if (!towerInven.AddTower(recipe.resultName, recipe.resultSprite, recipe.resultPrefab))
-                {
-                    Debug.LogWarning("타워 인벤토리가 가득 차서 타워를 넣을 수 없습니다!");
-                    return;
-                }
+                
             }
             else
             {
@@ -382,5 +371,10 @@ public class Crafting : MonoBehaviour
             }
         }
         return currentCopy.Count == 0;
+    }
+
+    public void selectTower()
+    {
+        invenNumb--;
     }
 }

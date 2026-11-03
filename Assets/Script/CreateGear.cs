@@ -197,17 +197,30 @@ public class CreateGear : MonoBehaviour
     private MineItem RollItem()
     {
         float total = 0f;
-        foreach (var item in mineItems) total += GetWeight(item);
+
+        foreach (MineItem item in mineItems)
+        {
+            if (item.dropRate <= 0f) continue;
+
+            total += GetWeight(item);
+        }
+
         if (total <= 0f) return null;
 
         float r = UnityEngine.Random.Range(0f, total);
         float sum = 0f;
-        foreach (var item in mineItems)
+
+        foreach (MineItem item in mineItems)
         {
+            if (item.dropRate <= 0f) continue;
+
             sum += GetWeight(item);
-            if (r < sum) return item;
+
+            if (r < sum)
+                return item;
         }
-        return mineItems[mineItems.Length - 1];
+
+        return null;
     }
 
     // 현재 레벨 기준 재료별 등장 확률(%)

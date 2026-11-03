@@ -7,6 +7,7 @@ public class Inventory : MonoBehaviour
     public GameObject[] towerPrefabs;
     public SpriteRenderer inventoryImage;
     public int selectedIndex;
+    public Crafting invent;
 
     void Update()
     {
@@ -27,7 +28,7 @@ public class Inventory : MonoBehaviour
         if (previewPrefabs[selectedIndex] == null) return;
 
         Instantiate(previewPrefabs[selectedIndex]);
-
+        invent.selectTower();
         selectedIndex = -1;
 
     }

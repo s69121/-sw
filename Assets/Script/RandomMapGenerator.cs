@@ -49,9 +49,7 @@ public class RandomMapGenerator : MonoBehaviour
 
     void ConfigureGridToPlayArea()
     {
-        if (grid == null ||
-            playAreaPartA == null ||
-            playAreaPartB == null)
+        if (grid == null || playAreaPartA == null || playAreaPartB == null)
         {
             Debug.LogError("Grid 또는 플레이 영역 이미지가 연결되지 않았습니다.");
             return;
