@@ -203,7 +203,7 @@ MonoBehaviour:
   waveNumber: 3
   role: 0
   traitType: 6
-  traitMemo: "눈빛이 적중한 타워의 공격을 일정 시간 정지시킵니다. 체력 피해는 주지 않습니다."
+  traitMemo: "사정거리 안의 플레이어를 2초간 기절시킵니다. 5~8초 간격으로 다시 사용합니다."
   traitSettings:
     ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0

@@ -216,7 +216,8 @@ MonoBehaviour:
     summonPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
     summonPrefabs:
     - {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
-    - {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
+    - {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
+    - {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
     maxLivingSummons: 6
     summonSpawnDelay: 0.25
     summonCount: 2

@@ -5,10 +5,9 @@ using System.Collections.Generic;
 [System.Serializable]
 public class Monster
 {
+    [Tooltip("웨이브 내 출현 비율 가중치")]
     public int EnemyCount;
     public GameObject enemyPrefab;
-    public float spawnDelay;
-    
 }
 [System.Serializable]
 public class Wave
@@ -23,6 +22,10 @@ public class WaveSystem : MonoBehaviour
     //public Transform spawnPoint;
     public Transform[] waypoints;
     public float waveDelay = 5f;
+    [Min(1f), Tooltip("웨이브 스폰 시간(초). 테스트는 20초, 실제 진행은 300초로 설정")]
+    public float waveDurationSeconds = 300f;
+    [Min(0.1f), Tooltip("몹 생성 간격(초)")]
+    public float spawnIntervalSeconds = 1f;
 
     [Header("Wave 1 start announcement")]
     public WaveStartAnnouncement firstWaveAnnouncement = new WaveStartAnnouncement();
@@ -73,47 +76,35 @@ public class WaveSystem : MonoBehaviour
 
         while (w < waves.Length)
         {
-            int enemySpecies = waves[w].monster.Length;
-
-            for (int i = 0; i < enemySpecies; i++)
+            float spawnEndsAt = Time.time + Mathf.Max(1f, waveDurationSeconds);
+            var bosses = new List<int>();
+            List<int> spawnOrder = BuildSpawnOrder(waves[w], bosses);
+            int spawnIndex = 0;
+            while (Time.time < spawnEndsAt)
             {
-                int enemyCount = waves[w].monster[i].EnemyCount;
-
-                for (int e = 0; e < enemyCount; e++)
+                while (Time.time < spawnEndsAt &&
+                       (mapGenerator == null || !mapGenerator.isGenerated || mapGenerator.isGenerating ||
+                        mapGenerator.enemyPath == null || mapGenerator.enemyPath.Count == 0))
                 {
-                    // 맵이 재생성 중이면 완료될 때까지 기다림
-                    while (mapGenerator == null ||
-                           !mapGenerator.isGenerated ||
-                           mapGenerator.isGenerating ||
-                           mapGenerator.enemyPath == null ||
-                           mapGenerator.enemyPath.Count == 0)
-                    {
-                        yield return null;
-                    }
-
-                    Enemy spawned = SpawnEnemy(w, i);
-
-                    MidBossEffects effects = spawned != null
-                        ? spawned.GetComponent<MidBossEffects>()
-                        : null;
-
-                    if (spawned != null &&
-                        (spawned.IsMidBoss || spawned.IsFinalBoss) &&
-                        effects != null &&
-                        effects.showEntrance)
-                    {
-                        if (entranceSequence == null)
-                            entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
-
-                        if (entranceSequence.Prepare())
-                            yield return entranceSequence.Play(spawned, effects);
-                    }
-
-                    yield return new WaitForSeconds(
-                        waves[w].monster[i].spawnDelay
-                    );
+                    yield return null;
                 }
+
+                if (Time.time >= spawnEndsAt) break;
+                if (spawnOrder.Count == 0) break;
+                if (spawnIndex == spawnOrder.Count)
+                {
+                    spawnOrder = BuildSpawnOrder(waves[w]);
+                    spawnIndex = 0;
+                }
+                if (spawnOrder.Count == 0) break;
+                int i = spawnOrder[spawnIndex++];
+                SpawnEnemy(w, i);
+                float delay = Mathf.Max(0.1f, spawnIntervalSeconds);
+                yield return new WaitForSeconds(Mathf.Min(delay, Mathf.Max(0f, spawnEndsAt - Time.time)));
             }
+
+            foreach (int bossIndex in bosses)
+                yield return SpawnBoss(bossIndex);
 
             // 살아 있는 몬스터가 모두 처치될 때까지 대기
             while (true)
@@ -139,6 +130,54 @@ public class WaveSystem : MonoBehaviour
             if (w == 2)
                 yield return thirdWaveAnnouncement.Show(3);
         }
+
+    }
+
+    private List<int> BuildSpawnOrder(Wave wave, List<int> bosses = null)
+    {
+        var order = new List<int>();
+        var extras = new List<int>();
+        for (int i = 0; i < wave.monster.Length; i++)
+        {
+            Monster monster = wave.monster[i];
+            if (monster.enemyPrefab == null || monster.EnemyCount <= 0) continue;
+            Enemy profile = monster.enemyPrefab.GetComponent<Enemy>();
+            if (profile != null && (profile.IsMidBoss || profile.IsFinalBoss))
+            {
+                if (bosses != null) bosses.Add(i);
+                continue;
+            }
+            order.Add(i);
+            for (int n = 1; n < monster.EnemyCount; n++) extras.Add(i);
+        }
+        Shuffle(order);
+        Shuffle(extras);
+        order.AddRange(extras);
+        return order;
+    }
+
+    private static void Shuffle(List<int> items)
+    {
+        for (int i = items.Count - 1; i > 0; i--)
+        {
+            int swap = Random.Range(0, i + 1);
+            int item = items[i];
+            items[i] = items[swap];
+            items[swap] = item;
+        }
+    }
+
+    private IEnumerator SpawnBoss(int index)
+    {
+        while (mapGenerator == null || !mapGenerator.isGenerated || mapGenerator.isGenerating ||
+               mapGenerator.enemyPath == null || mapGenerator.enemyPath.Count == 0)
+            yield return null;
+
+        Enemy boss = SpawnEnemy(w, index);
+        MidBossEffects effects = boss != null ? boss.GetComponent<MidBossEffects>() : null;
+        if (boss == null || effects == null || !effects.showEntrance) yield break;
+        if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
+        if (entranceSequence.Prepare()) yield return entranceSequence.Play(boss, effects);
     }
 
     Enemy SpawnEnemy(int w, int i)
@@ -204,6 +243,12 @@ public class WaveSystem : MonoBehaviour
         // Only a defeated final boss counts: scene unloads and despawns do not trigger victory.
         if (IsCleared || enemy == null || !enemy.IsFinalBoss || enemy.health > 0 ||
             baseHealth == null || baseHealth.currentHealth <= 0f) return;
+        CompleteGame();
+    }
+
+    private void CompleteGame()
+    {
+        if (IsCleared || baseHealth == null || baseHealth.currentHealth <= 0f) return;
         IsCleared = true;
         StopAllCoroutines();
         baseHealth.EndCombat();

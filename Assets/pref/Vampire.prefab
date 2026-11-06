@@ -211,7 +211,7 @@ MonoBehaviour:
     effectDuration: 0
     invisibilityInterval: 6
     invisibleOpacity: 0.18
-    healPerAttack: 18
+    healPerAttack: 60
     summonPrefab: {fileID: 0}
     summonPrefabs: []
     maxLivingSummons: 6

@@ -43,7 +43,7 @@ public class EnemyTraitSettings
 
     [Min(1f)] public float arrowSpeed = 18f;
 
-    [Tooltip("고스트 투명화 또는 타워 기절 지속 시간(초)")]
+    [Tooltip("고스트 투명화 또는 메두사의 플레이어 기절 지속 시간(초)")]
     [Min(0f)] public float effectDuration;
 
     [Tooltip("고스트: 투명화 사이에 모습을 드러내는 시간(초)")]
@@ -345,6 +345,7 @@ public class Enemy : MonoBehaviour
     {
         bool chasePlayer = chaseTarget != null;
         PlayerHealth playerHealth = chasePlayer ? chaseTarget.GetComponent<PlayerHealth>() : null;
+        PlayerMovement playerMovement = chasePlayer ? chaseTarget.GetComponent<PlayerMovement>() : null;
         if (!chasePlayer)
         {
             while (mapGenerator == null || !mapGenerator.isGenerated)
@@ -367,6 +368,7 @@ public class Enemy : MonoBehaviour
         while (BossEntranceSequence.IsPlaying) yield return null;
 
         nextSummonTime = Time.time + Mathf.Max(0.1f, traitSettings.summonInterval);
+        nextGazeTime = Time.time + UnityEngine.Random.Range(traitSettings.gazeMinInterval, traitSettings.gazeMaxInterval);
 
         int walkFrameIndex = 0;
         float walkFrameAccumulator = 0f;
@@ -375,6 +377,12 @@ public class Enemy : MonoBehaviour
         {
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
+            if (chasePlayer && traitType == EnemyTraitType.TowerStun && playerMovement != null &&
+                Time.time >= nextGazeTime && Vector2.Distance(transform.position, chaseTarget.position) <= traitSettings.gazeRange)
+            {
+                playerMovement.Stun(traitSettings.effectDuration);
+                nextGazeTime = Time.time + UnityEngine.Random.Range(traitSettings.gazeMinInterval, traitSettings.gazeMaxInterval);
+            }
             if (!chasePlayer && traitSettings.rangedAttackRange > 0f && baseHealth != null &&
                 Vector2.Distance(transform.position, enemyPath[enemyPath.Count - 1]) <= traitSettings.rangedAttackRange)
             {
@@ -384,8 +392,8 @@ public class Enemy : MonoBehaviour
                 continue;
             }
             Vector3 target = chasePlayer ? chaseTarget.position : enemyPath[pathIndex];
-            if (chasePlayer && playerHealth != null &&
-                Vector2.Distance(transform.position, target) <= playerAttackRange)
+            float attackRange = Mathf.Max(playerAttackRange, traitSettings.rangedAttackRange);
+            if (chasePlayer && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange)
             {
                 if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
                     spriteRenderer.flipX = target.x < transform.position.x;
@@ -485,7 +493,7 @@ public class Enemy : MonoBehaviour
 
     private void ApplyAttack()
     {
-        // Medusa's only attack is the tower-targeted, zero-damage gaze in TryGaze.
+        // Medusa's stun is handled separately and does not deal health damage.
         if (traitType == EnemyTraitType.TowerStun) return;
         if (combatEnded || BossEntranceSequence.IsPlaying || health <= 0 || baseHealth == null || baseHealth.currentHealth <= 0f || attackDamage <= 0f) return;
         if (traitSettings.rangedAttackRange <= 0f)

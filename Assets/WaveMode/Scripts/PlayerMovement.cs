@@ -8,6 +8,7 @@ public sealed class PlayerMovement : MonoBehaviour
 
     private Rigidbody2D body;
     private Vector2 moveInput;
+    private float stunnedUntil;
 
     public Vector2 MoveInput => moveInput;
 
@@ -20,6 +21,11 @@ public sealed class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        if (Time.time < stunnedUntil)
+        {
+            moveInput = Vector2.zero;
+            return;
+        }
         float horizontal = Input.GetAxisRaw("Horizontal");
         float vertical = Input.GetAxisRaw("Vertical");
         moveInput = Vector2.ClampMagnitude(new Vector2(horizontal, vertical), 1f);
@@ -27,6 +33,17 @@ public sealed class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (Time.time < stunnedUntil)
+        {
+            body.linearVelocity = Vector2.zero;
+            return;
+        }
         body.MovePosition(body.position + moveInput * moveSpeed * Time.fixedDeltaTime);
+    }
+
+    public void Stun(float duration)
+    {
+        stunnedUntil = Mathf.Max(stunnedUntil, Time.time + duration);
+        moveInput = Vector2.zero;
     }
 }

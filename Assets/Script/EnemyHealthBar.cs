@@ -11,11 +11,15 @@ public class EnemyHealthBar : MonoBehaviour
     private RectTransform panel;
     private Image fill;
     private Image purple;
+    private Image healing;
     private CanvasGroup group;
     private Vector2 size;
     private float padding;
     private float hold;
     private float duration;
+    private float healStart;
+    private float healWidth;
+    private float healElapsed;
     private readonly HealthDamageTrail trail = new HealthDamageTrail();
 
     public static EnemyHealthBar Create(Enemy enemy, Vector3 anchor)
@@ -70,6 +74,7 @@ public class EnemyHealthBar : MonoBehaviour
         bar.Layer("Background", new Color(0.03f, 0.02f, 0.05f, 0.9f), bar.size + new Vector2(4f, 4f), false);
         bar.purple = bar.Layer("Damage Trail", Color.yellow, bar.size, true);
         bar.fill = bar.Layer("Health", healthColor, bar.size, true);
+        bar.healing = bar.Layer("Healing", new Color(0.25f, 0.8f, 1f, 0f), bar.size, true);
         bar.trail.Reset(healthRatio);
         bar.Draw();
         return bar;
@@ -91,7 +96,18 @@ public class EnemyHealthBar : MonoBehaviour
 
     public void SetHealth(float ratio)
     {
+        float previous = trail.Health;
         trail.Set(ratio);
+        if (ratio > previous)
+        {
+            healStart = previous;
+            healWidth = ratio - previous;
+            healElapsed = 0f;
+        }
+        else
+        {
+            healWidth = 0f;
+        }
         Draw();
     }
 
@@ -101,6 +117,9 @@ public class EnemyHealthBar : MonoBehaviour
     {
         fill.rectTransform.sizeDelta = new Vector2(size.x * trail.Health, size.y);
         purple.rectTransform.sizeDelta = new Vector2(size.x * trail.Trail, size.y);
+        healing.rectTransform.anchoredPosition = new Vector2(2f + size.x * healStart, 0f);
+        healing.rectTransform.sizeDelta = new Vector2(size.x * healWidth, size.y);
+        healing.color = new Color(0.25f, 0.8f, 1f, 0.85f * (1f - Mathf.Clamp01(healElapsed / 0.7f)));
     }
 
     private void LateUpdate()
@@ -110,6 +129,7 @@ public class EnemyHealthBar : MonoBehaviour
         if (!hasSource && trail.Health > 0f) { Destroy(gameObject); return; }
         if (!BossEntranceSequence.IsPlaying)
             trail.Step(Time.deltaTime, hold, duration);
+        if (healWidth > 0f) healElapsed += Time.deltaTime;
         Draw();
         if (!hasSource)
         {
