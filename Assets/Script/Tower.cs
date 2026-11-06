@@ -10,6 +10,13 @@ public class Tower : MonoBehaviour
 
     [SerializeField]
     private GameObject range;
+    private bool combatEnded;
+    public void StopForVictory()
+    {
+        combatEnded = true;
+        dragging = false;
+        if (range != null) range.SetActive(false);
+    }
 
     void Start()
     {
@@ -19,7 +26,7 @@ public class Tower : MonoBehaviour
 
     void Update()
     {
-        if (!dragging)
+        if (BossEntranceSequence.IsPlaying || !dragging)
             return;
 
         Vector3 mousePos = Mouse.current.position.ReadValue();
@@ -33,6 +40,7 @@ public class Tower : MonoBehaviour
 
     void OnMouseDown()
     {
+        if (combatEnded || BossEntranceSequence.IsPlaying) return;
         dragging = !dragging;
         range.SetActive(dragging);
     }
