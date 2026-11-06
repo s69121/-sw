@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Overlay bars follow the enemy's head and clamp only at the visible camera/safe-area edges.
+// Camera-space bars follow the enemy's head.
 public class EnemyHealthBar : MonoBehaviour
 {
     private static RectTransform sharedCanvas;
@@ -22,11 +22,15 @@ public class EnemyHealthBar : MonoBehaviour
         if (sharedCanvas == null)
         {
             GameObject canvasObject = new GameObject("Enemy Health Bars", typeof(RectTransform), typeof(Canvas));
-            Canvas canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 25000;
             sharedCanvas = canvasObject.GetComponent<RectTransform>();
         }
+        Canvas canvas = sharedCanvas.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = Camera.main;
+        canvas.planeDistance = canvas.worldCamera != null ? Mathf.Abs(canvas.worldCamera.transform.position.z) : 10f;
+        canvas.overrideSorting = true;
+        canvas.sortingLayerName = "Monster";
+        canvas.sortingOrder = 1000;
         GameObject item = new GameObject("Health - " + enemy.DisplayName, typeof(RectTransform), typeof(CanvasGroup));
         EnemyHealthBar bar = item.AddComponent<EnemyHealthBar>();
         bar.source = enemy;
@@ -105,12 +109,11 @@ public class EnemyHealthBar : MonoBehaviour
         if (bounds.width <= 0f || bounds.height <= 0f) bounds = camera.pixelRect;
         Vector2 inset = (size + new Vector2(4f, 4f)) * 0.5f + Vector2.one * padding;
         // Never pin horizontally: hide the bar until its enemy has entered the viewport.
-        // Vertical sticky behavior is only for the top edge; the bottom edge does not pull it upward.
         bool outsideHorizontalView = desired.x + inset.x < bounds.xMin || desired.x - inset.x > bounds.xMax;
         bool belowViewport = desired.y + inset.y < bounds.yMin;
         group.alpha = outsideHorizontalView || belowViewport || !source.HealthBarVisible ? 0f : 1f;
-        float y = Mathf.Min(desired.y, bounds.yMax - inset.y);
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(sharedCanvas, new Vector2(desired.x, y), null, out Vector2 position))
+        float y = desired.y;
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(sharedCanvas, new Vector2(desired.x, y), camera, out Vector2 position))
             panel.localPosition = new Vector3(position.x, position.y, 0f);
     }
     private static Rect Intersect(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Max(a.xMin, b.xMin), Mathf.Max(a.yMin, b.yMin),

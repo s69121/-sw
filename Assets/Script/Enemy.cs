@@ -121,6 +121,7 @@ public class Enemy : MonoBehaviour
 
 
     private List<Vector3> enemyPath;
+    private Transform chaseTarget;
     private int pathIndex;
     private int receivedHits;
     private bool hasReachedEnd;
@@ -155,6 +156,7 @@ public class Enemy : MonoBehaviour
 
 
     public void SetWaveSystem(WaveSystem wave) { owningWave = wave; }
+    public void SetChaseTarget(Transform target) { chaseTarget = target; }
 
     // Called before Start: summoned units continue from their summoner's current route position.
     public void InitializeSummoned(Enemy summoner)
@@ -162,6 +164,7 @@ public class Enemy : MonoBehaviour
         mapGenerator = summoner.mapGenerator;
         baseHealth = summoner.baseHealth;
         owningWave = summoner.owningWave;
+        chaseTarget = summoner.chaseTarget;
         pathIndex = summoner.pathIndex;
         summonedOnPath = true;
     }
@@ -339,32 +342,38 @@ public class Enemy : MonoBehaviour
 
     private IEnumerator Start()
     {
-        while (mapGenerator == null || !mapGenerator.isGenerated)
-            yield return null;
+        bool chasePlayer = chaseTarget != null;
+        if (!chasePlayer)
+        {
+            while (mapGenerator == null || !mapGenerator.isGenerated)
+                yield return null;
+
+            enemyPath = mapGenerator.enemyPath;
+            if (enemyPath == null || enemyPath.Count == 0)
+            {
+                Destroy(gameObject);
+                yield break;
+            }
+
+            if (!summonedOnPath)
+            {
+                transform.position = enemyPath[0];
+                pathIndex = 1;
+            }
+        }
+
         while (BossEntranceSequence.IsPlaying) yield return null;
 
-        enemyPath = mapGenerator.enemyPath;
-        if (enemyPath == null || enemyPath.Count == 0)
-        {
-            Destroy(gameObject);
-            yield break;
-        }
-
-        if (!summonedOnPath)
-        {
-            transform.position = enemyPath[0];
-            pathIndex = 1;
-        }
         nextSummonTime = Time.time + Mathf.Max(0.1f, traitSettings.summonInterval);
 
         int walkFrameIndex = 0;
         float walkFrameAccumulator = 0f;
         SetFrame(walkRightFrames, walkFrameIndex);
-        while (pathIndex < enemyPath.Count)
+        while (chasePlayer ? chaseTarget != null : pathIndex < enemyPath.Count)
         {
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
-            if (traitSettings.rangedAttackRange > 0f && baseHealth != null &&
+            if (!chasePlayer && traitSettings.rangedAttackRange > 0f && baseHealth != null &&
                 Vector2.Distance(transform.position, enemyPath[enemyPath.Count - 1]) <= traitSettings.rangedAttackRange)
             {
                 if (spriteRenderer != null)
@@ -372,12 +381,12 @@ public class Enemy : MonoBehaviour
                 yield return PlayAttackAndDamageBase();
                 continue;
             }
-            Vector3 target = enemyPath[pathIndex];
+            Vector3 target = chasePlayer ? chaseTarget.position : enemyPath[pathIndex];
             Vector3 previousPosition = transform.position;
             if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
                 spriteRenderer.flipX = target.x < transform.position.x;
             transform.position = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
-            if (Vector3.Distance(transform.position, target) < 0.001f) pathIndex++;
+            if (!chasePlayer && Vector3.Distance(transform.position, target) < 0.001f) pathIndex++;
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0)
             {
                 walkFrameAccumulator += Time.deltaTime;
@@ -392,6 +401,9 @@ public class Enemy : MonoBehaviour
             }
             yield return null;
         }
+
+        if (chasePlayer) yield break;
+
         hasReachedEnd = true;
         while (hasReachedEnd)
         {

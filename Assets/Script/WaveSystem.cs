@@ -48,6 +48,7 @@ public class WaveSystem : MonoBehaviour
 
     public RandomMapGenerator mapGenerator;
     public BaseHealth baseHealth;
+    public Transform playerTarget;
     void Start()
     {
         StartCoroutine(WaveRoutine());
@@ -142,8 +143,7 @@ public class WaveSystem : MonoBehaviour
 
     Enemy SpawnEnemy(int w, int i)
     {
-        // 현재 랜덤 맵의 시작 지점
-        Vector3 spawnPosition = mapGenerator.enemyPath[0];
+        Vector3 spawnPosition = GetSpawnPosition();
 
         GameObject zombie = Instantiate(
             waves[w].monster[i].enemyPrefab,
@@ -164,8 +164,26 @@ public class WaveSystem : MonoBehaviour
 
         enemy.SetMapGenerator(mapGenerator);
         enemy.SetBaseHealth(baseHealth);
+        enemy.SetChaseTarget(playerTarget);
 
         return enemy;
+    }
+
+    private Vector3 GetSpawnPosition()
+    {
+        Camera cam = Camera.main;
+        float depth = Mathf.Abs(cam.transform.position.z);
+        Vector3 min = cam.ViewportToWorldPoint(new Vector3(0f, 0f, depth));
+        Vector3 max = cam.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
+        float margin = 1f;
+
+        switch (Random.Range(0, 4))
+        {
+            case 0: return new Vector3(min.x - margin, Random.Range(min.y, max.y), 0f);
+            case 1: return new Vector3(max.x + margin, Random.Range(min.y, max.y), 0f);
+            case 2: return new Vector3(Random.Range(min.x, max.x), min.y - margin, 0f);
+            default: return new Vector3(Random.Range(min.x, max.x), max.y + margin, 0f);
+        }
     }
 
     // Includes summoned enemies so a wave cannot finish while summons are still alive.
