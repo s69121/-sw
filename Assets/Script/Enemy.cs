@@ -100,6 +100,7 @@ public class Enemy : MonoBehaviour
     [Min(1)] public float health = 100f;
     [Min(0f)] public float attackDamage = 1f;
     [Min(0.05f)] public float attackInterval = 1f;
+    [Min(0f)] public float playerAttackRange = 0.8f;
     [Min(1f)] public float maxHealth = 100f;
     public Transform healthBar;
     public BaseHealth baseHealth;
@@ -343,6 +344,7 @@ public class Enemy : MonoBehaviour
     private IEnumerator Start()
     {
         bool chasePlayer = chaseTarget != null;
+        PlayerHealth playerHealth = chasePlayer ? chaseTarget.GetComponent<PlayerHealth>() : null;
         if (!chasePlayer)
         {
             while (mapGenerator == null || !mapGenerator.isGenerated)
@@ -382,6 +384,14 @@ public class Enemy : MonoBehaviour
                 continue;
             }
             Vector3 target = chasePlayer ? chaseTarget.position : enemyPath[pathIndex];
+            if (chasePlayer && playerHealth != null &&
+                Vector2.Distance(transform.position, target) <= playerAttackRange)
+            {
+                if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
+                    spriteRenderer.flipX = target.x < transform.position.x;
+                yield return PlayAttackAndDamagePlayer(playerHealth);
+                continue;
+            }
             Vector3 previousPosition = transform.position;
             if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
                 spriteRenderer.flipX = target.x < transform.position.x;
@@ -444,6 +454,33 @@ public class Enemy : MonoBehaviour
         float animationDuration = attackRightFrames.Length * frameDelay;
         float remainingInterval = Mathf.Max(0f, attackInterval - animationDuration);
         if (remainingInterval > 0f) yield return new WaitForSeconds(remainingInterval);
+    }
+
+    private IEnumerator PlayAttackAndDamagePlayer(PlayerHealth target)
+    {
+        if (attackRightFrames == null || attackRightFrames.Length == 0)
+        {
+            ApplyAttackToPlayer(target);
+            yield return new WaitForSeconds(attackInterval);
+            yield break;
+        }
+        int hitFrame = Mathf.Clamp(attackHitFrame, 0, attackRightFrames.Length - 1);
+        float frameDelay = 1f / Mathf.Max(0.1f, attackFramesPerSecond);
+        for (int i = 0; i < attackRightFrames.Length; i++)
+        {
+            SetFrame(attackRightFrames, i);
+            if (i == hitFrame) ApplyAttackToPlayer(target);
+            yield return new WaitForSeconds(frameDelay);
+        }
+        float remainingInterval = Mathf.Max(0f, attackInterval - attackRightFrames.Length * frameDelay);
+        if (remainingInterval > 0f) yield return new WaitForSeconds(remainingInterval);
+    }
+
+    private void ApplyAttackToPlayer(PlayerHealth target)
+    {
+        if (traitType == EnemyTraitType.TowerStun || combatEnded || BossEntranceSequence.IsPlaying ||
+            health <= 0 || target == null || attackDamage <= 0f) return;
+        if (target.TakeDamage(attackDamage)) NotifyAttackHit();
     }
 
     private void ApplyAttack()

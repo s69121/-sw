@@ -6,6 +6,7 @@ public class EnemyHealthBar : MonoBehaviour
 {
     private static RectTransform sharedCanvas;
     private Enemy source;
+    private PlayerHealth playerSource;
     private Vector3 localAnchor;
     private RectTransform panel;
     private Image fill;
@@ -19,6 +20,21 @@ public class EnemyHealthBar : MonoBehaviour
 
     public static EnemyHealthBar Create(Enemy enemy, Vector3 anchor)
     {
+        return Create(enemy, null, anchor, enemy.DisplayName,
+            new Vector2(Mathf.Max(12f, enemy.healthBarScreenSize.x), Mathf.Max(3f, enemy.healthBarScreenSize.y)),
+            Mathf.Max(0f, enemy.healthBarEdgePadding), enemy.damageTrailHold, enemy.damageTrailDuration,
+            enemy.maxHealth > 0f ? enemy.health / enemy.maxHealth : 0f, new Color(0.9f, 0.06f, 0.1f));
+    }
+
+    public static EnemyHealthBar Create(PlayerHealth player, Vector3 anchor)
+    {
+        return Create(null, player, anchor, "Player", new Vector2(56f, 5f), 18f, 0.035f, 0.18f,
+            player.CurrentHealth / player.MaxHealth, new Color(0.15f, 0.8f, 0.2f));
+    }
+
+    private static EnemyHealthBar Create(Enemy enemy, PlayerHealth player, Vector3 anchor, string label,
+        Vector2 barSize, float edgePadding, float trailHold, float trailDuration, float healthRatio, Color healthColor)
+    {
         if (sharedCanvas == null)
         {
             GameObject canvasObject = new GameObject("Enemy Health Bars", typeof(RectTransform), typeof(Canvas));
@@ -31,14 +47,15 @@ public class EnemyHealthBar : MonoBehaviour
         canvas.overrideSorting = true;
         canvas.sortingLayerName = "Monster";
         canvas.sortingOrder = 1000;
-        GameObject item = new GameObject("Health - " + enemy.DisplayName, typeof(RectTransform), typeof(CanvasGroup));
+        GameObject item = new GameObject("Health - " + label, typeof(RectTransform), typeof(CanvasGroup));
         EnemyHealthBar bar = item.AddComponent<EnemyHealthBar>();
         bar.source = enemy;
+        bar.playerSource = player;
         bar.localAnchor = anchor;
-        bar.size = new Vector2(Mathf.Max(12f, enemy.healthBarScreenSize.x), Mathf.Max(3f, enemy.healthBarScreenSize.y));
-        bar.padding = Mathf.Max(0f, enemy.healthBarEdgePadding);
-        bar.hold = enemy.damageTrailHold;
-        bar.duration = enemy.damageTrailDuration;
+        bar.size = barSize;
+        bar.padding = edgePadding;
+        bar.hold = trailHold;
+        bar.duration = trailDuration;
         bar.panel = item.GetComponent<RectTransform>();
         bar.panel.SetParent(sharedCanvas, false);
         bar.panel.anchorMin = bar.panel.anchorMax = new Vector2(0.5f, 0.5f);
@@ -52,8 +69,8 @@ public class EnemyHealthBar : MonoBehaviour
         bar.group.blocksRaycasts = false;
         bar.Layer("Background", new Color(0.03f, 0.02f, 0.05f, 0.9f), bar.size + new Vector2(4f, 4f), false);
         bar.purple = bar.Layer("Damage Trail", Color.yellow, bar.size, true);
-        bar.fill = bar.Layer("Health", new Color(0.9f, 0.06f, 0.1f), bar.size, true);
-        bar.trail.Reset(enemy.maxHealth > 0f ? enemy.health / enemy.maxHealth : 0f);
+        bar.fill = bar.Layer("Health", healthColor, bar.size, true);
+        bar.trail.Reset(healthRatio);
         bar.Draw();
         return bar;
     }
@@ -89,20 +106,23 @@ public class EnemyHealthBar : MonoBehaviour
     private void LateUpdate()
     {
         // Keep a lethal hit visible just long enough to finish the purple segment.
-        if (source == null && trail.Health > 0f) { Destroy(gameObject); return; }
+        bool hasSource = source != null || playerSource != null;
+        if (!hasSource && trail.Health > 0f) { Destroy(gameObject); return; }
         if (!BossEntranceSequence.IsPlaying)
             trail.Step(Time.deltaTime, hold, duration);
         Draw();
-        if (source == null)
+        if (!hasSource)
         {
             if (trail.Trail <= 0.001f) Destroy(gameObject);
             return;
         }
         Camera camera = Camera.main;
         if (camera == null) { group.alpha = 0f; return; }
-        Vector3 desired = camera.WorldToScreenPoint(source.transform.TransformPoint(localAnchor));
+        Transform target = source != null ? source.transform : playerSource.transform;
+        Vector3 desired = camera.WorldToScreenPoint(target.TransformPoint(localAnchor));
         if (desired.z <= 0f) { group.alpha = 0f; return; }
-        SetVisible(source.HealthBarVisible);
+        bool visible = source == null || source.HealthBarVisible;
+        SetVisible(visible);
         Rect bounds = Intersect(camera.pixelRect, Screen.safeArea);
         // Generator width/height describe the road, not the visible map rectangle.
         // In TestScene the path starts at x=-13; clamping to cells [0,width] misplaced bars.
@@ -111,7 +131,7 @@ public class EnemyHealthBar : MonoBehaviour
         // Never pin horizontally: hide the bar until its enemy has entered the viewport.
         bool outsideHorizontalView = desired.x + inset.x < bounds.xMin || desired.x - inset.x > bounds.xMax;
         bool belowViewport = desired.y + inset.y < bounds.yMin;
-        group.alpha = outsideHorizontalView || belowViewport || !source.HealthBarVisible ? 0f : 1f;
+        group.alpha = outsideHorizontalView || belowViewport || !visible ? 0f : 1f;
         float y = desired.y;
         if (RectTransformUtility.ScreenPointToLocalPointInRectangle(sharedCanvas, new Vector2(desired.x, y), camera, out Vector2 position))
             panel.localPosition = new Vector3(position.x, position.y, 0f);
