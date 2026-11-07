@@ -12,6 +12,8 @@ public class Recipe
     public bool isTower;
     public int towerIndex;
     public GameObject resultPrefab;
+    [Tooltip("isTower일 때 맵에 배치될 타워 프리팹")]
+    public GameObject towerPrefab;
 }
 
 // 레시피 목록 관리 + 제작 (SlotManager 오브젝트에 붙임)
@@ -99,12 +101,16 @@ public class Crafting : MonoBehaviour
         return GetRecipeParts(recipe).Count > 0 && GetMissingParts(recipe).Count == 0;
     }
 
-    private bool HasFreeTowerSlot()
+    // 인벤토리 아이템 이름으로 타워 레시피 찾기 (타워가 아니면 null)
+    public Recipe FindTowerRecipe(string itemName)
     {
-        if (towerInventory == null || invenNumb >= towerInventory.Length) return false;
-        foreach (Inventory inv in towerInventory)
-            if (inv != null && inv.selectedIndex == -1) return true;
-        return false;
+        if (recipes == null || string.IsNullOrEmpty(itemName)) return null;
+        string key = itemName.Trim();
+        foreach (Recipe r in recipes)
+        {
+            if (r != null && r.isTower && !string.IsNullOrEmpty(r.resultName) && r.resultName.Trim() == key) return r;
+        }
+        return null;
     }
 
     // 레시피 북 항목 클릭: 인벤토리 재료를 소모해서 바로 제작
@@ -124,12 +130,7 @@ public class Crafting : MonoBehaviour
             return false;
         }
 
-        if (recipe.isTower && !HasFreeTowerSlot())
-        {
-            Debug.LogWarning("타워 인벤토리가 가득 찼습니다!");
-            return false;
-        }
-        if (!recipe.isTower && string.IsNullOrEmpty(recipe.resultName))
+        if (string.IsNullOrEmpty(recipe.resultName))
         {
             Debug.LogError($"레시피({string.Join(", ", parts)})의 resultName이 비어 있습니다! 인스펙터에서 결과 이름을 입력하세요.");
             return false;
@@ -150,19 +151,8 @@ public class Crafting : MonoBehaviour
             }
         }
 
-        if (recipe.isTower)
-        {
-            foreach (Inventory inv in towerInventory)
-            {
-                if (inv != null && inv.selectedIndex == -1)
-                {
-                    inv.selectedIndex = recipe.towerIndex;
-                    invenNumb++;
-                    break;
-                }
-            }
-        }
-        else if (!AddToInventory(recipe.resultName, recipe.resultSprite))
+        // 타워도 일반 아이템처럼 인벤토리에 들어감 (인벤토리에서 클릭하면 맵에 배치)
+        if (!AddToInventory(recipe.resultName, recipe.resultSprite))
         {
             // 인벤토리가 가득 차서 결과물을 못 넣으면 재료를 돌려줌
             foreach (var c in consumed) AddToInventory(c.name, c.sprite);

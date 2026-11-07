@@ -3,7 +3,7 @@ using UnityEngine.UI;
 using TMPro;
 using UnityEngine.EventSystems;
 
-public class Slot : MonoBehaviour
+public class Slot : MonoBehaviour, IPointerClickHandler
 {
     public Image iconImage;
     public TextMeshProUGUI countText;
@@ -79,5 +79,18 @@ public class Slot : MonoBehaviour
         {
             countText.text = itemCount > 0 ? itemCount.ToString() : "";
         }
+    }
+
+    // 타워 아이템을 클릭하면 맵 배치 모드 시작
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left) return;
+        if (string.IsNullOrEmpty(itemName) || itemCount <= 0) return;
+
+        Crafting crafting = FindAnyObjectByType<Crafting>();
+        Recipe towerRecipe = crafting != null ? crafting.FindTowerRecipe(itemName) : null;
+        if (towerRecipe == null) return; // 타워가 아닌 아이템은 클릭해도 아무 일 없음
+
+        TowerPlacer.Get().Begin(this, towerRecipe);
     }
 }

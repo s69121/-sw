@@ -118,6 +118,7 @@ public class RecipeBook : MonoBehaviour
         {
             BuildUI();
             SetOpen(false);
+            AttachInventory(); // 시작하자마자 숨겨진 창 안으로 옮김 (화면에 잠깐 보이지 않도록)
             Debug.Log($"[RecipeBook] 준비 완료. 버튼: {(toggleButton != null ? toggleButton.name : "없음")}, 레시피 수: {(crafting != null && crafting.recipes != null ? crafting.recipes.Length : 0)}");
         }
         catch (System.Exception e)
@@ -191,15 +192,18 @@ public class RecipeBook : MonoBehaviour
     {
         if (inventoryAttached || inventoryHolder == null) return;
 
-        if (inventoryPanel == null && !string.IsNullOrEmpty(inventoryPanelName))
-        {
-            GameObject found = GameObject.Find(inventoryPanelName);
-            if (found != null) inventoryPanel = found.transform as RectTransform;
-        }
+        // Crafting에 연결된 Content의 Scroll View를 먼저 사용 (씬에서 비활성이어도 찾을 수 있음)
         if (inventoryPanel == null && crafting != null && crafting.inventoryParent != null)
         {
             ScrollRect sr = crafting.inventoryParent.GetComponentInParent<ScrollRect>(true);
             if (sr != null) inventoryPanel = (RectTransform)sr.transform;
+        }
+        if (inventoryPanel == null && !string.IsNullOrEmpty(inventoryPanelName))
+        {
+            foreach (ScrollRect sr in FindObjectsByType<ScrollRect>(FindObjectsInactive.Include))
+            {
+                if (sr.gameObject.name == inventoryPanelName) { inventoryPanel = (RectTransform)sr.transform; break; }
+            }
         }
         if (inventoryPanel == null)
         {
@@ -227,6 +231,9 @@ public class RecipeBook : MonoBehaviour
 
         Image bg = inventoryPanel.GetComponent<Image>();
         if (bg != null) bg.color = InsetColor;
+
+        // 씬에서는 꺼 두고(게임 시작 전 화면에 안 보이게), 숨겨진 창 안으로 옮긴 뒤에 켬
+        inventoryPanel.gameObject.SetActive(true);
 
         inventoryAttached = true;
     }
