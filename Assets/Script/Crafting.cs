@@ -23,6 +23,9 @@ public class Crafting : MonoBehaviour
     [Header("인벤토리 부모 오브젝트 (Scroll View/Viewport/Content)")]
     public Transform inventoryParent; // 비워두면 "Content" 오브젝트를 자동으로 찾음
 
+    [Header("타워 인벤토리 (비워두면 RecipeBook이 인벤토리 아래에 자동 생성)")]
+    public Transform towerInventoryParent;
+
     public Recipe[] recipes;
     public Transform spawnPoint;
     public Transform[] towerPoint;
@@ -151,12 +154,16 @@ public class Crafting : MonoBehaviour
             }
         }
 
-        // 타워도 일반 아이템처럼 인벤토리에 들어감 (인벤토리에서 클릭하면 맵에 배치)
-        if (!AddToInventory(recipe.resultName, recipe.resultSprite))
+        // 타워는 타워 인벤토리에, 나머지는 일반 인벤토리에 넣음 (타워는 클릭하면 맵에 배치)
+        bool toTowerInventory = recipe.isTower && towerInventoryParent != null;
+        bool added = toTowerInventory
+            ? InventoryHelper.AddItem(towerInventoryParent, recipe.resultName, recipe.resultSprite, 1)
+            : AddToInventory(recipe.resultName, recipe.resultSprite);
+        if (!added)
         {
-            // 인벤토리가 가득 차서 결과물을 못 넣으면 재료를 돌려줌
+            // 가득 차서 결과물을 못 넣으면 재료를 돌려줌
             foreach (var c in consumed) AddToInventory(c.name, c.sprite);
-            Debug.LogWarning("인벤토리가 가득 차서 결과물을 넣을 수 없습니다!");
+            Debug.LogWarning(toTowerInventory ? "타워 인벤토리가 가득 찼습니다!" : "인벤토리가 가득 차서 결과물을 넣을 수 없습니다!");
             return false;
         }
 

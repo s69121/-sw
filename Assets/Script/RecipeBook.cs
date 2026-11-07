@@ -24,6 +24,11 @@ public class RecipeBook : MonoBehaviour
     [Tooltip("인벤토리(Scroll View)를 창 안에서 몇 배로 키울지")]
     public float inventoryScale = 2.4f;
 
+    [Header("타워 인벤토리 (인벤토리 바로 아래 한 줄, Slot1을 복제해서 만듦)")]
+    public int towerSlotCount = 5;
+    private const float TowerGap = 14f;
+    private RectTransform towerRow;
+
     [Header("폰트 (비워두면 OS의 '맑은 고딕'을 사용)")]
     public Font font;
 
@@ -221,13 +226,29 @@ public class RecipeBook : MonoBehaviour
         }
 
         float scale = Mathf.Max(0.1f, inventoryScale);
+
+        // 인벤토리 격자 설정 (타워 칸도 같은 크기로 만들기 위해)
+        GridLayoutGroup srcGrid = crafting != null && crafting.inventoryParent != null
+            ? crafting.inventoryParent.GetComponent<GridLayoutGroup>() : null;
+        Vector2 cell = srcGrid != null ? srcGrid.cellSize : new Vector2(40f, 40f);
+        Vector2 spacing = srcGrid != null ? srcGrid.spacing : new Vector2(7f, 5f);
+
+        // 오른쪽 칸 = 인벤토리(위) + 타워 인벤토리 한 줄(아래)
+        float width = inventoryHolder.sizeDelta.x;
+        float towerRowHeight = towerSlotCount > 0 ? cell.y * scale : 0f;
+        float inventoryHeight = contentHeight - (towerSlotCount > 0 ? towerRowHeight + TowerGap : 0f);
+        inventoryHolder.sizeDelta = new Vector2(width, inventoryHeight);
+
         inventoryPanel.SetParent(inventoryHolder, false);
         inventoryPanel.anchorMin = inventoryPanel.anchorMax = inventoryPanel.pivot = new Vector2(0.5f, 0.5f);
         inventoryPanel.anchoredPosition = Vector2.zero;
         inventoryPanel.localRotation = Quaternion.identity;
         inventoryPanel.localScale = new Vector3(scale, scale, 1f);
-        Vector2 holderSize = inventoryHolder.sizeDelta;
-        inventoryPanel.sizeDelta = new Vector2(holderSize.x / scale, holderSize.y / scale);
+        inventoryPanel.sizeDelta = new Vector2(width / scale, inventoryHeight / scale);
+
+        if (towerSlotCount > 0)
+            BuildTowerRow(cell, spacing, scale, width, inventoryHolder.anchoredPosition.x,
+                          inventoryHolder.anchoredPosition.y - inventoryHeight - TowerGap);
 
         Image bg = inventoryPanel.GetComponent<Image>();
         if (bg != null) bg.color = InsetColor;
@@ -236,6 +257,50 @@ public class RecipeBook : MonoBehaviour
         inventoryPanel.gameObject.SetActive(true);
 
         inventoryAttached = true;
+    }
+
+    // 타워 인벤토리: 인벤토리의 Slot1을 그대로 복제해서 한 줄로 배치 (마인크래프트 핫바처럼)
+    private void BuildTowerRow(Vector2 cell, Vector2 spacing, float scale, float width, float x, float y)
+    {
+        Slot template = null;
+        if (crafting != null && crafting.inventoryParent != null)
+        {
+            Slot[] slots = crafting.inventoryParent.GetComponentsInChildren<Slot>(true);
+            if (slots.Length > 0) template = slots[0];
+        }
+        if (template == null)
+        {
+            Debug.LogWarning("[RecipeBook] 복제할 인벤토리 슬롯(Slot1)을 찾지 못해 타워 인벤토리를 만들지 못했습니다.");
+            return;
+        }
+
+        GameObject rowObj = new GameObject("TowerInventory", typeof(RectTransform), typeof(Image), typeof(GridLayoutGroup));
+        rowObj.transform.SetParent(panel.transform, false);
+        towerRow = (RectTransform)rowObj.transform;
+        towerRow.anchorMin = towerRow.anchorMax = towerRow.pivot = new Vector2(0f, 1f);
+        towerRow.anchoredPosition = new Vector2(x, y);
+        towerRow.localScale = new Vector3(scale, scale, 1f);
+        towerRow.sizeDelta = new Vector2(width / scale, cell.y);
+        rowObj.GetComponent<Image>().color = InsetColor;
+
+        GridLayoutGroup grid = rowObj.GetComponent<GridLayoutGroup>();
+        grid.cellSize = cell;
+        grid.spacing = spacing;
+        grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
+        grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+        grid.childAlignment = TextAnchor.UpperLeft;
+        grid.constraint = GridLayoutGroup.Constraint.FixedRowCount;
+        grid.constraintCount = 1;
+
+        for (int i = 0; i < towerSlotCount; i++)
+        {
+            GameObject clone = Instantiate(template.gameObject, towerRow, false);
+            clone.name = $"TowerSlot ({i + 1})";
+            clone.SetActive(true);
+            clone.GetComponent<Slot>().ClearSlot();
+        }
+
+        if (crafting != null) crafting.towerInventoryParent = towerRow;
     }
 
     // 마우스가 레시피 북 UI(버튼/창) 위에 있는지: 맵/타워 클릭과 겹치지 않게 하기 위함
