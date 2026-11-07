@@ -2,10 +2,17 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum PlayerCharacterVariant
+{
+    [InspectorName("기존 캐릭터")] Current,
+    [InspectorName("여성 연금술사")] Character2
+}
+
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerMovement))]
 public sealed class PlayerAnimation : MonoBehaviour
 {
+    [SerializeField, InspectorName("캐릭터 종류")] private PlayerCharacterVariant characterVariant;
     [SerializeField, Min(1f)] private float framesPerSecond = 8f;
 
     private static readonly string[] DirectionNames =
@@ -29,6 +36,7 @@ public sealed class PlayerAnimation : MonoBehaviour
     private string facingDirection = "south";
     private int frameIndex;
     private float frameTimer;
+    private const string Character2Root = "PlayerFrames/Character2/Female_fantasy_artificer_adventurer_tied_brown_hai/Idle";
 
     private void Awake()
     {
@@ -39,7 +47,7 @@ public sealed class PlayerAnimation : MonoBehaviour
         spriteRenderer.sortingLayerName = "Monster";
 
         LoadDirection(facingDirection);
-        idleFrames = LoadFrames("PlayerFrames/idle");
+        idleFrames = LoadIdleFrames();
         ApplyIdleFrame();
     }
 
@@ -82,8 +90,41 @@ public sealed class PlayerAnimation : MonoBehaviour
         if (framesByDirection.TryGetValue(direction, out currentFrames))
             return;
 
-        currentFrames = LoadFrames("PlayerFrames/" + direction);
+        currentFrames = LoadFrames(FramePath(direction));
         framesByDirection[direction] = currentFrames;
+    }
+
+    private string FramePath(string animation)
+    {
+        return characterVariant == PlayerCharacterVariant.Current
+            ? "PlayerFrames/" + animation
+            : Character2Root + "/animations/Running/" + animation;
+    }
+
+    private Sprite[] LoadIdleFrames()
+    {
+        if (characterVariant == PlayerCharacterVariant.Current)
+            return LoadFrames("PlayerFrames/idle");
+
+        Sprite[] frames = new Sprite[IdleFrameDirections.Length];
+        for (int i = 0; i < frames.Length; i++)
+            frames[i] = LoadNamedSprite(Character2Root + "/rotations/" + IdleFrameDirections[i]);
+        return frames;
+    }
+
+    private Sprite LoadNamedSprite(string resourcePath)
+    {
+        Sprite[] sprites = Resources.LoadAll<Sprite>(resourcePath);
+        if (sprites.Length > 0)
+        {
+            Array.Sort(sprites, CompareSpriteNames);
+            return sprites[0];
+        }
+        Texture2D texture = Resources.Load<Texture2D>(resourcePath);
+        if (texture == null) return null;
+        Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f), 100f);
+        runtimeSprites.Add(sprite);
+        return sprite;
     }
 
     private Sprite[] LoadFrames(string resourcePath)
