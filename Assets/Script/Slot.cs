@@ -1,9 +1,9 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.EventSystems;
 
-public class Slot : MonoBehaviour, IPointerClickHandler
+public class Slot : MonoBehaviour
 {
     public Image iconImage;
     public TextMeshProUGUI countText;
@@ -15,7 +15,7 @@ public class Slot : MonoBehaviour, IPointerClickHandler
     // Fired whenever any inventory slot changes (item, count). RecipeBook listens to refresh instantly.
     public static event System.Action Changed;
 
-    // ½½·Ô¿¡ ¾ÆÀÌÅÛ ¼¼ÆÃ
+    // ìŠ¬ë¡¯ì— ì•„ì´í…œ ì„¸íŒ…
     public void SetItem(string name, Sprite sprite, int count)
     {
         itemName = name;
@@ -70,7 +70,7 @@ public class Slot : MonoBehaviour, IPointerClickHandler
         RefreshCount();
     }
 
-    // ¾ÆÀÌÅÛÀÌ ÀÖÀ¸¸é °³¼ö Ç¥½Ã (1°³¿©µµ Ç¥½Ã)
+    // ì•„ì´í…œì´ ìžˆìœ¼ë©´ ê°œìˆ˜ í‘œì‹œ (1ê°œì—¬ë„ í‘œì‹œ)
     private void RefreshCount()
     {
         Changed?.Invoke();
@@ -79,31 +79,5 @@ public class Slot : MonoBehaviour, IPointerClickHandler
         {
             countText.text = itemCount > 0 ? itemCount.ToString() : "";
         }
-    }
-
-    // ÀÎº¥Åä¸® ½½·ÔÀ» ¸¶¿ì½º·Î Å¬¸¯ÇßÀ» ¶§ ½ÇÇàµÇ´Â ÇÔ¼ö ¡æ Á¦ÀÛ´ë ºó Ä­À¸·Î 1°³ ÀÌµ¿
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        if (string.IsNullOrEmpty(itemName)) return;
-
-        Crafting crafting = FindFirstObjectByType<Crafting>();
-        if (crafting != null)
-        {
-            crafting.TryPlaceToCraftSlot(this); // slot1 ¡æ slot2 ¡æ slot3 ¼ø¼­·Î Ã¤¿ò
-            return;
-        }
-
-        // CraftingÀÌ ¾øÀ» ¶§ ¿¹ºñ Ã³¸®: ºñ¾îÀÖ´Â WorkSlot ¾Æ¹« °÷¿¡³ª ³Ö±â
-        WorkSlot[] workSlots = FindObjectsByType<WorkSlot>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-        foreach (var ws in workSlots)
-        {
-            if (string.IsNullOrEmpty(ws.itemName))
-            {
-                ws.AssignItem(itemName, itemSprite);
-                UseItem(1);
-                return;
-            }
-        }
-        Debug.LogWarning("Á¦ÀÛ´ë ½½·ÔÀÌ °¡µæ Ã¡½À´Ï´Ù!");
     }
 }

@@ -1,16 +1,28 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// 레시피 북: 버튼을 누르면 Crafting.recipes 목록 창이 열리고/닫힘.
-// 항목을 클릭하면 인벤토리의 재료를 차감해서 제작대 슬롯(WorkSlot)에 자동으로 채움.
-// 열기/닫기는 씬의 Canvas/recipebutton 버튼으로 함. 레시피 목록 창은 코드로 생성됨.
+// 레시피 북 + 인벤토리 (마인크래프트 스타일 창)
+// E 키(또는 recipebutton)를 누르면 화면 가운데에 [레시피 북 | 인벤토리] 창이 붙어서 열리고, 다시 누르면 닫힘.
+// 씬의 인벤토리(Scroll View)를 실행 시 이 창의 오른쪽 칸으로 옮겨서 표시함.
+// 레시피 목록은 SlotManager의 Crafting.recipes에서 가져옴 (인스펙터에서 수정).
+// 항목을 클릭하면 인벤토리의 재료를 소모해서 바로 제작함.
 public class RecipeBook : MonoBehaviour
 {
     public static RecipeBook Instance { get; private set; }
 
     [Header("연결 (비워두면 자동으로 찾음)")]
     public Crafting crafting;
+
+    [Header("열기/닫기 키")]
+    public Key toggleKey = Key.E;
+
+    [Header("인벤토리 창 (비워두면 'Scroll View' 오브젝트를 찾음)")]
+    public RectTransform inventoryPanel;
+    public string inventoryPanelName = "Scroll View";
+    [Tooltip("인벤토리(Scroll View)를 창 안에서 몇 배로 키울지")]
+    public float inventoryScale = 2.4f;
 
     [Header("폰트 (비워두면 OS의 '맑은 고딕'을 사용)")]
     public Font font;
@@ -19,13 +31,31 @@ public class RecipeBook : MonoBehaviour
     public Button toggleButton;
     public string toggleButtonName = "recipebutton";
 
-    [Header("창 크기")]
-    public Vector2 panelSize = new Vector2(720f, 820f);
+    [Header("창 크기 (1920x1080 기준)")]
+    public float bookWidth = 460f;
+    public float contentHeight = 560f;
+
+    // 레이아웃 값
+    private const float Pad = 18f;
+    private const float Gap = 18f;
+    private const float LabelHeight = 44f;
+
+    // 마인크래프트 느낌 색상
+    private static readonly Color WindowColor = new Color32(198, 198, 198, 255);
+    private static readonly Color BorderColor = new Color32(30, 30, 30, 255);
+    private static readonly Color InsetColor = new Color32(139, 139, 139, 255);
+    private static readonly Color TitleColor = new Color32(63, 63, 63, 255);
+    private static readonly Color CanColor = new Color32(120, 168, 96, 255);
+    private static readonly Color CannotColor = new Color32(110, 110, 110, 255);
 
     private RectTransform toggleButtonRect;
-    private GameObject panel;
+    private GameObject panel;          // 전체 창 (레시피 북 + 인벤토리)
     private RectTransform panelRect;
+    private CanvasGroup panelGroup;
+    private RectTransform inventoryHolder;
     private RectTransform listContent;
+    private bool isOpen;
+    private bool inventoryAttached;
 
     private class Entry
     {
@@ -37,9 +67,6 @@ public class RecipeBook : MonoBehaviour
     private readonly List<Entry> entries = new List<Entry>();
     private Recipe[] builtFrom;
     private bool dirty;
-
-    private static readonly Color CanColor = new Color(0.20f, 0.45f, 0.25f, 0.95f);
-    private static readonly Color CannotColor = new Color(0.25f, 0.25f, 0.28f, 0.95f);
 
     // Crafting.Start와 별개로, 씬이 로드되면 RecipeBook이 없을 때 자동 생성 (예비 경로)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -57,9 +84,9 @@ public class RecipeBook : MonoBehaviour
 
     public static void EnsureExists()
     {
-        if (Instance != null || FindFirstObjectByType<RecipeBook>() != null) return;
+        if (Instance != null || FindAnyObjectByType<RecipeBook>() != null) return;
 
-        Crafting c = FindFirstObjectByType<Crafting>();
+        Crafting c = FindAnyObjectByType<Crafting>();
         if (c == null)
         {
             Debug.Log("[RecipeBook] 씬에 Crafting이 없어 레시피 북을 만들지 않습니다.");
@@ -80,7 +107,7 @@ public class RecipeBook : MonoBehaviour
         }
         Instance = this;
 
-        if (crafting == null) crafting = FindFirstObjectByType<Crafting>();
+        if (crafting == null) crafting = FindAnyObjectByType<Crafting>();
         if (font == null)
         {
             font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "AppleGothic", "Arial" }, 32);
@@ -90,7 +117,7 @@ public class RecipeBook : MonoBehaviour
         try
         {
             BuildUI();
-            panel.SetActive(false);
+            SetOpen(false);
             Debug.Log($"[RecipeBook] 준비 완료. 버튼: {(toggleButton != null ? toggleButton.name : "없음")}, 레시피 수: {(crafting != null && crafting.recipes != null ? crafting.recipes.Length : 0)}");
         }
         catch (System.Exception e)
@@ -99,17 +126,20 @@ public class RecipeBook : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        AttachInventory();
+    }
+
     private void OnEnable()
     {
         Slot.Changed += MarkDirty;
-        WorkSlot.Changed += MarkDirty;
         dirty = true;
     }
 
     private void OnDisable()
     {
         Slot.Changed -= MarkDirty;
-        WorkSlot.Changed -= MarkDirty;
     }
 
     private void OnDestroy()
@@ -117,25 +147,91 @@ public class RecipeBook : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    private void Update()
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb != null && kb[toggleKey].wasPressedThisFrame) Toggle();
+    }
+
     // ===== 열기/닫기 =====
+    public bool IsOpen => isOpen;
+
     public void Toggle()
     {
-        if (panel.activeSelf) Close();
+        if (isOpen) Close();
         else Open();
     }
 
     public void Open()
     {
-        panel.SetActive(true);
+        if (panel == null) return;
+        AttachInventory();
+        SetOpen(true);
         Refresh();
     }
 
     public void Close()
     {
-        panel.SetActive(false);
+        SetOpen(false);
     }
 
-    // 마우스가 레시피 북 UI(버튼/창) 위에 있는지: WorkSlot 클릭과 겹치지 않게 하기 위함
+    // 창은 비활성화하지 않고 CanvasGroup으로만 숨김
+    // (인벤토리 Content가 계속 활성 상태라 다른 스크립트가 GameObject.Find로 찾을 수 있음)
+    private void SetOpen(bool open)
+    {
+        isOpen = open;
+        if (panelGroup == null) return;
+        panelGroup.alpha = open ? 1f : 0f;
+        panelGroup.interactable = open;
+        panelGroup.blocksRaycasts = open;
+    }
+
+    // 씬의 인벤토리(Scroll View)를 창 오른쪽 칸으로 옮김
+    private void AttachInventory()
+    {
+        if (inventoryAttached || inventoryHolder == null) return;
+
+        if (inventoryPanel == null && !string.IsNullOrEmpty(inventoryPanelName))
+        {
+            GameObject found = GameObject.Find(inventoryPanelName);
+            if (found != null) inventoryPanel = found.transform as RectTransform;
+        }
+        if (inventoryPanel == null && crafting != null && crafting.inventoryParent != null)
+        {
+            ScrollRect sr = crafting.inventoryParent.GetComponentInParent<ScrollRect>(true);
+            if (sr != null) inventoryPanel = (RectTransform)sr.transform;
+        }
+        if (inventoryPanel == null)
+        {
+            Debug.LogWarning($"[RecipeBook] 인벤토리 창 '{inventoryPanelName}'을(를) 찾지 못했습니다. RecipeBook의 inventoryPanel에 직접 연결하세요.");
+            return;
+        }
+
+        // 예전에 숨김용으로 붙였던 CanvasGroup이 있으면 보이게 되돌림
+        CanvasGroup oldGroup = inventoryPanel.GetComponent<CanvasGroup>();
+        if (oldGroup != null)
+        {
+            oldGroup.alpha = 1f;
+            oldGroup.interactable = true;
+            oldGroup.blocksRaycasts = true;
+        }
+
+        float scale = Mathf.Max(0.1f, inventoryScale);
+        inventoryPanel.SetParent(inventoryHolder, false);
+        inventoryPanel.anchorMin = inventoryPanel.anchorMax = inventoryPanel.pivot = new Vector2(0.5f, 0.5f);
+        inventoryPanel.anchoredPosition = Vector2.zero;
+        inventoryPanel.localRotation = Quaternion.identity;
+        inventoryPanel.localScale = new Vector3(scale, scale, 1f);
+        Vector2 holderSize = inventoryHolder.sizeDelta;
+        inventoryPanel.sizeDelta = new Vector2(holderSize.x / scale, holderSize.y / scale);
+
+        Image bg = inventoryPanel.GetComponent<Image>();
+        if (bg != null) bg.color = InsetColor;
+
+        inventoryAttached = true;
+    }
+
+    // 마우스가 레시피 북 UI(버튼/창) 위에 있는지: 맵/타워 클릭과 겹치지 않게 하기 위함
     public static bool IsPointerOver(Vector2 screenPos)
     {
         if (Instance == null) return false;
@@ -145,13 +241,13 @@ public class RecipeBook : MonoBehaviour
             Camera cam = (c != null && c.renderMode != RenderMode.ScreenSpaceOverlay) ? c.worldCamera : null;
             if (RectTransformUtility.RectangleContainsScreenPoint(Instance.toggleButtonRect, screenPos, cam)) return true;
         }
-        if (Instance.panel != null && Instance.panel.activeSelf &&
+        if (Instance.panelRect != null && Instance.isOpen &&
             RectTransformUtility.RectangleContainsScreenPoint(Instance.panelRect, screenPos, null)) return true;
         return false;
     }
 
     // ===== 실시간 갱신 =====
-    // 인벤토리 슬롯(Slot)이나 제작대 슬롯(WorkSlot)이 바뀌면 표시해 두었다가,
+    // 인벤토리 슬롯(Slot)이 바뀌면 표시해 두었다가,
     // 같은 프레임의 LateUpdate에서 한 번만 갱신 (한 번에 여러 칸이 바뀌어도 1회만 계산)
     private void MarkDirty()
     {
@@ -161,7 +257,7 @@ public class RecipeBook : MonoBehaviour
     private void LateUpdate()
     {
         if (!dirty) return;
-        if (panel == null || !panel.activeSelf) return; // 닫혀 있으면 열 때 갱신
+        if (!isOpen) return; // 닫혀 있으면 열 때 갱신
         dirty = false;
 
         if (RecipesChanged()) Refresh();
@@ -185,7 +281,7 @@ public class RecipeBook : MonoBehaviour
         foreach (Entry e in entries)
         {
             if (e.background == null || e.label == null) continue;
-            bool canFill = crafting.CanFillFromRecipe(e.recipe);
+            bool canFill = crafting.CanCraft(e.recipe);
             if (canFill == e.canFill) continue;
             e.canFill = canFill;
             e.background.color = canFill ? CanColor : CannotColor;
@@ -198,8 +294,8 @@ public class RecipeBook : MonoBehaviour
         string resultName = string.IsNullOrEmpty(recipe.resultName) ? "(이름 없음)" : recipe.resultName;
         if (recipe.isTower) resultName += " (타워)";
         string partsText = parts.Count > 0 ? string.Join(" + ", parts) : "(재료 없음)";
-        string status = canFill ? "" : "  <color=#ff9a9a>재료 부족</color>";
-        return $"<b>{resultName}</b>{status}\n<size=24>{partsText}</size>";
+        string status = canFill ? "" : "  <color=#7a1f1f>재료 부족</color>";
+        return $"<b>{resultName}</b>{status}\n<size=19>{partsText}</size>";
     }
 
     // ===== 목록 전체 다시 만들기 (열 때 / 레시피 목록이 바뀌었을 때) =====
@@ -215,12 +311,13 @@ public class RecipeBook : MonoBehaviour
             Destroy(child);
         }
         entries.Clear();
-        if (crafting == null) crafting = FindFirstObjectByType<Crafting>();
+        if (crafting == null) crafting = FindAnyObjectByType<Crafting>();
         builtFrom = crafting != null ? crafting.recipes : null;
         if (crafting == null || crafting.recipes == null || crafting.recipes.Length == 0)
         {
-            Text empty = CreateText(listContent, "등록된 레시피가 없습니다.", 30, TextAnchor.MiddleCenter);
-            empty.gameObject.AddComponent<LayoutElement>().preferredHeight = 100f;
+            Text empty = CreateText(listContent, "등록된 레시피가 없습니다.", 24, TextAnchor.MiddleCenter);
+            empty.color = TitleColor;
+            empty.gameObject.AddComponent<LayoutElement>().preferredHeight = 80f;
             return;
         }
 
@@ -234,8 +331,8 @@ public class RecipeBook : MonoBehaviour
     private void OnEntryClicked(Recipe recipe)
     {
         if (crafting == null) return;
-        crafting.TryFillFromRecipe(recipe);
-        // 갱신은 Slot/WorkSlot 변경 이벤트로 자동 처리됨
+        crafting.TryCraft(recipe);
+        // 갱신은 Slot 변경 이벤트로 자동 처리됨
     }
 
     // ===== UI 생성 =====
@@ -256,50 +353,40 @@ public class RecipeBook : MonoBehaviour
         // 직접 만든 레시피 버튼(Canvas/recipebutton)에 열기/닫기 연결
         ConnectToggleButton();
 
-        // 창
-        panel = new GameObject("RecipeBookPanel", typeof(RectTransform), typeof(Image));
+        float inventoryWidth = contentHeight * 1.1f;
+        float windowWidth = Pad + bookWidth + Gap + inventoryWidth + Pad;
+        float windowHeight = Pad + LabelHeight + contentHeight + Pad;
+
+        // 전체 창 (화면 가운데, 회색 + 검은 테두리)
+        panel = new GameObject("CraftingWindow", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(CanvasGroup));
         panel.transform.SetParent(canvasObj.transform, false);
         panelRect = (RectTransform)panel.transform;
         panelRect.anchorMin = panelRect.anchorMax = panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = panelSize;
-        panel.GetComponent<Image>().color = new Color(0.12f, 0.10f, 0.08f, 0.95f);
+        panelRect.sizeDelta = new Vector2(windowWidth, windowHeight);
+        panel.GetComponent<Image>().color = WindowColor;
+        Outline outline = panel.GetComponent<Outline>();
+        outline.effectColor = BorderColor;
+        outline.effectDistance = new Vector2(4f, -4f);
+        panelGroup = panel.GetComponent<CanvasGroup>();
 
-        // 제목
-        Text title = CreateText(panel.transform, "레시피 북", 40, TextAnchor.MiddleCenter);
-        RectTransform titleRect = title.rectTransform;
-        titleRect.anchorMin = new Vector2(0f, 1f);
-        titleRect.anchorMax = new Vector2(1f, 1f);
-        titleRect.pivot = new Vector2(0.5f, 1f);
-        titleRect.anchoredPosition = new Vector2(0f, -10f);
-        titleRect.sizeDelta = new Vector2(0f, 70f);
+        // 칸 제목
+        CreateLabel("레시피 북", Pad, bookWidth, windowHeight);
+        CreateLabel("인벤토리", Pad + bookWidth + Gap, inventoryWidth, windowHeight);
 
         // 닫기 버튼
-        Button closeButton = CreateButton(panel.transform, "CloseButton", "X", new Color(0.6f, 0.2f, 0.2f, 1f), 34);
+        Button closeButton = CreateButton(panel.transform, "CloseButton", "X", new Color32(160, 60, 60, 255), 26);
         RectTransform closeRect = (RectTransform)closeButton.transform;
         closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(1f, 1f);
-        closeRect.anchoredPosition = new Vector2(-12f, -12f);
-        closeRect.sizeDelta = new Vector2(60f, 60f);
+        closeRect.anchoredPosition = new Vector2(-10f, -10f);
+        closeRect.sizeDelta = new Vector2(40f, 40f);
         closeButton.onClick.AddListener(Close);
 
-        // 안내 문구
-        Text hint = CreateText(panel.transform, "항목을 클릭하면 재료가 제작대에 올라갑니다", 22, TextAnchor.MiddleCenter);
-        hint.color = new Color(1f, 1f, 1f, 0.6f);
-        RectTransform hintRect = hint.rectTransform;
-        hintRect.anchorMin = new Vector2(0f, 1f);
-        hintRect.anchorMax = new Vector2(1f, 1f);
-        hintRect.pivot = new Vector2(0.5f, 1f);
-        hintRect.anchoredPosition = new Vector2(0f, -80f);
-        hintRect.sizeDelta = new Vector2(0f, 30f);
-
-        // 스크롤 목록
-        GameObject scrollObj = new GameObject("Scroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
+        // 왼쪽: 레시피 목록 (스크롤)
+        GameObject scrollObj = new GameObject("RecipeScroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
         scrollObj.transform.SetParent(panel.transform, false);
         RectTransform scrollTf = (RectTransform)scrollObj.transform;
-        scrollTf.anchorMin = new Vector2(0f, 0f);
-        scrollTf.anchorMax = new Vector2(1f, 1f);
-        scrollTf.offsetMin = new Vector2(20f, 20f);
-        scrollTf.offsetMax = new Vector2(-20f, -120f);
-        scrollObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.25f);
+        PlaceInWindow(scrollTf, Pad, bookWidth);
+        scrollObj.GetComponent<Image>().color = InsetColor;
 
         GameObject viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
         viewport.transform.SetParent(scrollObj.transform, false);
@@ -318,8 +405,8 @@ public class RecipeBook : MonoBehaviour
         listContent.sizeDelta = Vector2.zero;
 
         VerticalLayoutGroup layout = content.GetComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(10, 10, 10, 10);
-        layout.spacing = 10f;
+        layout.padding = new RectOffset(8, 8, 8, 8);
+        layout.spacing = 6f;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
         layout.childForceExpandWidth = true;
@@ -333,6 +420,31 @@ public class RecipeBook : MonoBehaviour
         scroll.vertical = true;
         scroll.movementType = ScrollRect.MovementType.Clamped;
         scroll.scrollSensitivity = 30f;
+
+        // 오른쪽: 인벤토리(Scroll View)가 들어갈 자리
+        GameObject holder = new GameObject("InventoryHolder", typeof(RectTransform));
+        holder.transform.SetParent(panel.transform, false);
+        inventoryHolder = (RectTransform)holder.transform;
+        PlaceInWindow(inventoryHolder, Pad + bookWidth + Gap, inventoryWidth);
+    }
+
+    // 창 안 아래쪽 내용 영역에 배치 (왼쪽 위 기준)
+    private void PlaceInWindow(RectTransform rt, float x, float width)
+    {
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = new Vector2(x, -(Pad + LabelHeight));
+        rt.sizeDelta = new Vector2(width, contentHeight);
+    }
+
+    private void CreateLabel(string textValue, float x, float width, float windowHeight)
+    {
+        Text label = CreateText(panel.transform, textValue, 28, TextAnchor.MiddleLeft);
+        label.color = TitleColor;
+        label.fontStyle = FontStyle.Bold;
+        RectTransform rt = label.rectTransform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = new Vector2(x + 4f, -Pad);
+        rt.sizeDelta = new Vector2(width, LabelHeight);
     }
 
     private void ConnectToggleButton()
@@ -340,7 +452,7 @@ public class RecipeBook : MonoBehaviour
         if (toggleButton == null && !string.IsNullOrEmpty(toggleButtonName))
         {
             // 비활성 오브젝트까지 포함해서 이름으로 찾기
-            foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include))
             {
                 if (b.gameObject.name == toggleButtonName)
                 {
@@ -350,11 +462,7 @@ public class RecipeBook : MonoBehaviour
             }
         }
 
-        if (toggleButton == null)
-        {
-            Debug.LogWarning($"[RecipeBook] '{toggleButtonName}' 버튼을 찾지 못했습니다. RecipeBook의 toggleButton에 직접 연결하세요.");
-            return;
-        }
+        if (toggleButton == null) return; // 버튼이 없어도 E 키로 열 수 있음
 
         toggleButtonRect = (RectTransform)toggleButton.transform;
         toggleButton.onClick.RemoveListener(Toggle);
@@ -364,11 +472,14 @@ public class RecipeBook : MonoBehaviour
     private void CreateEntry(Recipe recipe)
     {
         List<string> parts = Crafting.GetRecipeParts(recipe);
-        bool canFill = crafting.CanFillFromRecipe(recipe);
+        bool canFill = crafting.CanCraft(recipe);
 
-        GameObject entry = new GameObject("Recipe_" + recipe.resultName, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+        GameObject entry = new GameObject("Recipe_" + recipe.resultName, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement), typeof(Outline));
         entry.transform.SetParent(listContent, false);
-        entry.GetComponent<LayoutElement>().preferredHeight = 110f;
+        entry.GetComponent<LayoutElement>().preferredHeight = 84f;
+        Outline outline = entry.GetComponent<Outline>();
+        outline.effectColor = new Color32(55, 55, 55, 255);
+        outline.effectDistance = new Vector2(2f, -2f);
         Image bg = entry.GetComponent<Image>();
         bg.color = canFill ? CanColor : CannotColor;
         Button button = entry.GetComponent<Button>();
@@ -381,13 +492,24 @@ public class RecipeBook : MonoBehaviour
         Recipe captured = recipe;
         button.onClick.AddListener(() => OnEntryClicked(captured));
 
-        // 결과 아이콘
+        // 결과 아이콘 (어두운 칸 안에)
+        GameObject iconBg = new GameObject("IconSlot", typeof(RectTransform), typeof(Image));
+        iconBg.transform.SetParent(entry.transform, false);
+        RectTransform iconBgRect = (RectTransform)iconBg.transform;
+        iconBgRect.anchorMin = iconBgRect.anchorMax = iconBgRect.pivot = new Vector2(0f, 0.5f);
+        iconBgRect.anchoredPosition = new Vector2(10f, 0f);
+        iconBgRect.sizeDelta = new Vector2(66f, 66f);
+        Image iconBgImg = iconBg.GetComponent<Image>();
+        iconBgImg.color = new Color32(85, 85, 85, 255);
+        iconBgImg.raycastTarget = false;
+
         GameObject iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-        iconObj.transform.SetParent(entry.transform, false);
+        iconObj.transform.SetParent(iconBg.transform, false);
         RectTransform iconRect = (RectTransform)iconObj.transform;
-        iconRect.anchorMin = iconRect.anchorMax = iconRect.pivot = new Vector2(0f, 0.5f);
-        iconRect.anchoredPosition = new Vector2(15f, 0f);
-        iconRect.sizeDelta = new Vector2(85f, 85f);
+        iconRect.anchorMin = Vector2.zero;
+        iconRect.anchorMax = Vector2.one;
+        iconRect.offsetMin = new Vector2(6f, 6f);
+        iconRect.offsetMax = new Vector2(-6f, -6f);
         Image icon = iconObj.GetComponent<Image>();
         icon.raycastTarget = false;
         icon.preserveAspect = true;
@@ -395,13 +517,14 @@ public class RecipeBook : MonoBehaviour
         icon.enabled = recipe.resultSprite != null;
 
         // 이름 + 재료
-        Text label = CreateText(entry.transform, BuildLabel(recipe, parts, canFill), 30, TextAnchor.MiddleLeft);
+        Text label = CreateText(entry.transform, BuildLabel(recipe, parts, canFill), 24, TextAnchor.MiddleLeft);
+        label.color = new Color32(30, 30, 30, 255);
         entries.Add(new Entry { recipe = recipe, background = bg, label = label, canFill = canFill });
         RectTransform labelRect = label.rectTransform;
         labelRect.anchorMin = new Vector2(0f, 0f);
         labelRect.anchorMax = new Vector2(1f, 1f);
-        labelRect.offsetMin = new Vector2(115f, 5f);
-        labelRect.offsetMax = new Vector2(-10f, -5f);
+        labelRect.offsetMin = new Vector2(88f, 4f);
+        labelRect.offsetMax = new Vector2(-8f, -4f);
     }
 
     private Button CreateButton(Transform parent, string name, string label, Color color, int fontSize)
