@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class InventoryManager : MonoBehaviour
+{
+    public static InventoryManager Instance;
+
+    public int maxSlots = 30;
+
+    public List<InventorySlot> slots = new List<InventorySlot>();
+
+    public event Action OnInventoryChanged;
+
+    void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+    }
+
+    public int AddItem(ItemData item, int amount)
+    {
+        if (item == null || amount <= 0)
+            return 0;
+
+        int remaining = amount;
+        int maxStack = Mathf.Max(1, item.maxStack);
+
+        // ±âÁ¸ ½½·Ô¿¡ Ãß°¡
+        foreach (InventorySlot slot in slots)
+        {
+            if (slot.item != item)
+                continue;
+
+            int space = maxStack - slot.count;
+
+            if (space <= 0)
+                continue;
+
+            int add = Mathf.Min(space, remaining);
+
+            slot.count += add;
+            remaining -= add;
+
+            if (remaining == 0)
+                break;
+        }
+
+        // ºó ½½·ÔÀÌ ÀÖÀ¸¸é »õ ½½·Ô »ý¼º
+        while (remaining > 0 && slots.Count < maxSlots)
+        {
+            int add = Mathf.Min(maxStack, remaining);
+
+            slots.Add(new InventorySlot(item, add));
+
+            remaining -= add;
+        }
+
+        int added = amount - remaining;
+
+        if (added > 0)
+            OnInventoryChanged?.Invoke();
+
+        return added;
+    }
+
+    public bool RemoveItem(ItemData item, int amount)
+    {
+        if (item == null || amount <= 0)
+            return false;
+
+        if (GetItemCount(item) < amount)
+            return false;
+
+        for (int i = slots.Count - 1; i >= 0; i--)
+        {
+            if (slots[i].item != item)
+                continue;
+
+            int remove = Mathf.Min(slots[i].count, amount);
+
+            slots[i].count -= remove;
+            amount -= remove;
+
+            if (slots[i].count == 0)
+                slots.RemoveAt(i);
+
+            if (amount == 0)
+                break;
+        }
+
+        OnInventoryChanged?.Invoke();
+
+        return true;
+    }
+
+    public int GetItemCount(ItemData item)
+    {
+        int total = 0;
+
+        foreach (InventorySlot slot in slots)
+        {
+            if (slot.item == item)
+                total += slot.count;
+        }
+
+        return total;
+    }
+}
