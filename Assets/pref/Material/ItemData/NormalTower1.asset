@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
+  m_Name: NormalTower1
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: "\uAE30\uBCF8\uD0C0\uC6CC"
+  itemType: 0
+  icon: {fileID: -8487398565568305079, guid: 0d1003bbebfeac840afed03192ec878b, type: 3}
+  maxStack: 1
+  description: 
+  requiredMaterials: []
+  towerPrefab: {fileID: 3779017822643770734, guid: 62cc70f03f8c6fa438f2dc3348bc17c4, type: 3}
+  previewPrefab: {fileID: 6803872292840039315, guid: e0b2a5e53342be14697cf60abed09cbb, type: 3}

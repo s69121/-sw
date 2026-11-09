@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 public class InventoryUI : MonoBehaviour
 {
     public GameObject inventoryPanel;
-
+    public TowerCraftUI towerCraftUI;
     public Transform slotParent;
     public InventorySlotUI slotPrefab;
 
@@ -19,6 +19,8 @@ public class InventoryUI : MonoBehaviour
         for (int i = 0; i < slotUIs.Length; i++)
         {
             slotUIs[i] = Instantiate(slotPrefab, slotParent);
+
+            slotUIs[i].onClick = OnSlotClicked;
         }
 
         InventoryManager.Instance.OnInventoryChanged += RefreshUI;
@@ -26,7 +28,13 @@ public class InventoryUI : MonoBehaviour
         RefreshUI();
         inventoryPanel.SetActive(false);
     }
-
+    void OnSlotClicked(ItemData item)
+    {
+        if (currentType == ItemType.Tower)
+        {
+            towerCraftUI.SelectBlueprint(item);
+        }
+    }
     void OnDestroy()
     {
         if (InventoryManager.Instance != null)
