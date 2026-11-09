@@ -242,8 +242,8 @@ public static class CityMapGenerator
         lightObj.transform.SetParent(root.transform, false);
         Light2D light = lightObj.AddComponent<Light2D>();
         light.lightType = Light2D.LightType.Global;
-        light.color = new Color(0.86f, 0.80f, 0.70f);
-        light.intensity = 0.78f;
+        light.color = new Color(0.80f, 0.78f, 0.92f); // 차가운 달빛 톤
+        light.intensity = 0.9f;
 
         // 모든 Sorting Layer에 적용
         SerializedObject so = new SerializedObject(light);
@@ -880,12 +880,15 @@ public static class CityMapGenerator
             list.Add((n + "_h", p.Rotate(), WidePivot, false));
         }
 
-        // 1) PNG 저장
+        // 1) 색감 보정 후 PNG 저장
         AssetDatabase.StartAssetEditing();
         try
         {
             foreach (var item in list)
+            {
+                Stylize(item.px, item.collide);
                 File.WriteAllBytes($"{TexDir}/{item.name}.png", item.px.ToPng());
+            }
         }
         finally { AssetDatabase.StopAssetEditing(); }
         AssetDatabase.Refresh();
@@ -935,6 +938,31 @@ public static class CityMapGenerator
             tile.colliderType = item.collide ? Tile.ColliderType.Grid : Tile.ColliderType.None;
             EditorUtility.SetDirty(tile);
             T[item.name] = tile;
+        }
+    }
+
+    // ===================== 색감 (어둡고 대비 강한 톤 + 진한 외곽선) =====================
+    private static readonly Color32 InkOutline = new Color32(8, 6, 12, 255);
+
+    private static void Stylize(Px px, bool collide)
+    {
+        bool opaque = px.IsOpaque();
+        if (opaque && !collide)
+        {
+            // 바닥: 어둡게 깔아서 소품/캐릭터가 튀어 보이게
+            px.Grade(1.3f, 0.62f, 1.05f);
+        }
+        else if (opaque)
+        {
+            // 벽/문: 바닥보다 밝게 + 검은 테두리
+            px.Grade(1.35f, 0.85f, 1.2f);
+            px.Frame(0, 0, px.W - 1, px.H - 1, InkOutline);
+        }
+        else
+        {
+            // 소품/울타리/창살: 대비·채도 올리고 검은 외곽선
+            px.Grade(1.4f, 0.95f, 1.3f);
+            px.Outline(InkOutline);
         }
     }
 
@@ -1046,6 +1074,52 @@ public static class CityMapGenerator
             }
             return this;
         }
+        public bool IsOpaque()
+        {
+            foreach (Color32 p in c) if (p.a < 255) return false;
+            return true;
+        }
+
+        // 색 보정: 채도 → 대비 → 밝기, 어두운 곳은 푸른 보랏빛으로 (어두운 고딕 톤)
+        public Px Grade(float contrast, float bright, float sat)
+        {
+            for (int i = 0; i < c.Length; i++)
+            {
+                Color32 p = c[i];
+                if (p.a == 0) continue;
+                float r = p.r / 255f, g = p.g / 255f, b = p.b / 255f;
+                float l = 0.299f * r + 0.587f * g + 0.114f * b;
+                r = l + (r - l) * sat; g = l + (g - l) * sat; b = l + (b - l) * sat;
+                r = ((r - 0.5f) * contrast + 0.5f) * bright;
+                g = ((g - 0.5f) * contrast + 0.5f) * bright;
+                b = ((b - 0.5f) * contrast + 0.5f) * bright;
+                float t = Mathf.Clamp01(1f - l * 1.6f); // 어두운 픽셀일수록 강하게
+                r -= 0.02f * t; g -= 0.025f * t; b += 0.045f * t;
+                c[i] = new Color32((byte)(Mathf.Clamp01(r) * 255f), (byte)(Mathf.Clamp01(g) * 255f), (byte)(Mathf.Clamp01(b) * 255f), p.a);
+            }
+            return this;
+        }
+
+        // 진한 외곽선: 불투명 픽셀(a≥200) 옆의 투명/반투명 픽셀(a<128)을 검게 칠함
+        public Px Outline(Color32 col)
+        {
+            Color32[] src = (Color32[])c.Clone();
+            for (int x = 0; x < W; x++)
+            {
+                for (int y = 0; y < H; y++)
+                {
+                    if (src[y * W + x].a >= 128) continue;
+                    bool edge = false;
+                    if (x > 0 && src[y * W + x - 1].a >= 200) edge = true;
+                    else if (x < W - 1 && src[y * W + x + 1].a >= 200) edge = true;
+                    else if (y > 0 && src[(y - 1) * W + x].a >= 200) edge = true;
+                    else if (y < H - 1 && src[(y + 1) * W + x].a >= 200) edge = true;
+                    if (edge) c[y * W + x] = col;
+                }
+            }
+            return this;
+        }
+
         // 시계 방향 90도 회전 (세로 → 가로)
         public Px Rotate()
         {
