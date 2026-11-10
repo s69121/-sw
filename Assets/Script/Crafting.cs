@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+ï»¿using System.Collections.Generic;
 using UnityEngine;
 
 [System.Serializable]
@@ -7,58 +7,44 @@ public class Recipe
     public string part1;
     public string part2;
     public string part3;
-    public string resultName;   // ÀÎº¥Åä¸®¿¡ µé¾î°¥ ¾ÆÀÌÅÛ ÀÌ¸§ (¿¹: "Ã¶ÆÇ")
-    public Sprite resultSprite; // ÀÎº¥Åä¸®/°á°úÄ­¿¡ º¸¿©ÁÙ ¾ÆÀÌÄÜ ÀÌ¹ÌÁö
+    public string resultName;   // ì¸ë²¤í† ë¦¬ì— ë“¤ì–´ê°ˆ ì•„ì´í…œ ì´ë¦„ (ì˜ˆ: "ì² íŒ")
+    public Sprite resultSprite; // ì¸ë²¤í† ë¦¬/ë ˆì‹œí”¼ ë¶ì— ë³´ì—¬ì¤„ ì•„ì´ì½˜ ì´ë¯¸ì§€
     public bool isTower;
     public int towerIndex;
     public GameObject resultPrefab;
+    [Tooltip("isTowerì¼ ë•Œ ë§µì— ë°°ì¹˜ë  íƒ€ì›Œ í”„ë¦¬íŒ¹")]
+    public GameObject towerPrefab;
 }
 
+// ë ˆì‹œí”¼ ëª©ë¡ ê´€ë¦¬ + ì œì‘ (SlotManager ì˜¤ë¸Œì íŠ¸ì— ë¶™ì„)
+// ì œì‘ëŒ€ ìŠ¬ë¡¯/ê²°ê³¼ì¹¸ ì—†ì´, ë ˆì‹œí”¼ ë¶ì—ì„œ í•­ëª©ì„ í´ë¦­í•˜ë©´ ì¸ë²¤í† ë¦¬ ì¬ë£Œë¥¼ ë°”ë¡œ ì†Œëª¨í•´ì„œ ì œì‘í•¨.
 public class Crafting : MonoBehaviour
 {
-    [Header("Á¦ÀÛ´ë ½½·Ô (WorkSlot)")]
-    public WorkSlot slot1;
-    public WorkSlot slot2;
-    public WorkSlot slot3;
+    [Header("ì¸ë²¤í† ë¦¬ ë¶€ëª¨ ì˜¤ë¸Œì íŠ¸ (Scroll View/Viewport/Content)")]
+    public Transform inventoryParent; // ë¹„ì›Œë‘ë©´ "Content" ì˜¤ë¸Œì íŠ¸ë¥¼ ìë™ìœ¼ë¡œ ì°¾ìŒ
 
-    [Header("°á°ú Ç¥½Ã (Plate/Result)")]
-    public SpriteRenderer resultRenderer; // ºñ¿öµÎ¸é "Result" ¿ÀºêÁ§Æ®¸¦ ÀÚµ¿À¸·Î Ã£À½
-
-    [Header("ÀÎº¥Åä¸® ºÎ¸ğ ¿ÀºêÁ§Æ® (Scroll View/Viewport/Content)")]
-    public Transform inventoryParent; // ºñ¿öµÎ¸é "Content" ¿ÀºêÁ§Æ®¸¦ ÀÚµ¿À¸·Î Ã£À½
+    [Header("íƒ€ì›Œ ì¸ë²¤í† ë¦¬ (ë¹„ì›Œë‘ë©´ RecipeBookì´ ì¸ë²¤í† ë¦¬ ì•„ë˜ì— ìë™ ìƒì„±)")]
+    public Transform towerInventoryParent;
 
     public Recipe[] recipes;
     public Transform spawnPoint;
     public Transform[] towerPoint;
     public int invenCount = 0;
 
-    [Header("·¹½ÃÇÇ ºÏ (¾À¿¡ RecipeBookÀÌ ¾øÀ¸¸é ÀÚµ¿ »ı¼º)")]
+    [Header("ë ˆì‹œí”¼ ë¶ (ì”¬ì— RecipeBookì´ ì—†ìœ¼ë©´ ìë™ ìƒì„±)")]
     public bool autoCreateRecipeBook = true;
 
-    [Header("Å¸¿ö ÀÎº¥Åä¸® (ºñ¿öµÎ¸é ¾À¿¡¼­ InvenSlotÀ» ÀÚµ¿À¸·Î Ã£À½)")]
+    [Header("íƒ€ì›Œ ì¸ë²¤í† ë¦¬")]
     public Inventory[] towerInventory;
     public int invenNumb = 0;
 
     private void Awake()
     {
-        if (resultRenderer == null)
-        {
-            GameObject resultObj = GameObject.Find("Result");
-            if (resultObj != null) resultRenderer = resultObj.GetComponent<SpriteRenderer>();
-        }
-
         if (inventoryParent == null)
         {
-            CreateGear gear = FindFirstObjectByType<CreateGear>();
-            if (gear != null && gear.contentTransform != null) inventoryParent = gear.contentTransform;
-            else
-            {
-                GameObject content = GameObject.Find("Content");
-                if (content != null) inventoryParent = content.transform;
-            }
+            GameObject content = GameObject.Find("Content");
+            if (content != null) inventoryParent = content.transform;
         }
-
-        ClearResult();
     }
 
     private void Start()
@@ -66,48 +52,9 @@ public class Crafting : MonoBehaviour
         RecipeBook.EnsureExists();
     }
 
-    // ÀÎº¥Åä¸® ½½·ÔÀ» Å¬¸¯ÇßÀ» ¶§ È£ÃâµÇ´Â ÇÔ¼ö (slot1 ¡æ slot2 ¡æ slot3 ¼ø¼­·Î Ã¤¿ò)
-    public bool TryPlaceToCraftSlot(Slot clickedSlot)
-    {
-        if (clickedSlot == null || string.IsNullOrEmpty(clickedSlot.itemName)) return false;
+    // ===== ë ˆì‹œí”¼ =====
 
-        WorkSlot targetWorkSlot = null;
-
-        if (slot1 != null && string.IsNullOrEmpty(slot1.itemName)) targetWorkSlot = slot1;
-        else if (slot2 != null && string.IsNullOrEmpty(slot2.itemName)) targetWorkSlot = slot2;
-        else if (slot3 != null && string.IsNullOrEmpty(slot3.itemName)) targetWorkSlot = slot3;
-
-        if (targetWorkSlot == null)
-        {
-            Debug.LogWarning("Á¦ÀÛ´ë ½½·ÔÀÌ °¡µæ Ã¡½À´Ï´Ù!");
-            return false;
-        }
-
-        targetWorkSlot.AssignItem(clickedSlot.itemName, clickedSlot.itemSprite);
-        clickedSlot.UseItem(1);
-        ClearResult(); // »õ Àç·á¸¦ ¿Ã¸®¸é ÀÌÀü °á°ú Ç¥½Ã´Â Áö¿ò
-        return true;
-    }
-
-    // Á¦ÀÛ´ë ½½·Ô(WorkSlot)À» Å¬¸¯ÇßÀ» ¶§ È£Ãâ: ¿Ã¶ó°£ ¾ÆÀÌÅÛÀ» ÀÎº¥Åä¸®·Î µÇµ¹¸²
-    public bool ReturnFromCraftSlot(WorkSlot workSlot)
-    {
-        if (workSlot == null || string.IsNullOrEmpty(workSlot.itemName)) return false;
-
-        if (!AddToInventory(workSlot.itemName, workSlot.itemSprite))
-        {
-            Debug.LogWarning("ÀÎº¥Åä¸®°¡ °¡µæ Â÷¼­ ¾ÆÀÌÅÛÀ» µÇµ¹¸± ¼ö ¾ø½À´Ï´Ù!");
-            return false;
-        }
-
-        workSlot.ClearSlot();
-        ClearResult();
-        return true;
-    }
-
-    // ===== ·¹½ÃÇÇ ºÏ =====
-
-    // ·¹½ÃÇÇÀÇ Àç·á ÀÌ¸§ ¸ñ·Ï (ºó Ä­ Á¦¿Ü)
+    // ë ˆì‹œí”¼ì˜ ì¬ë£Œ ì´ë¦„ ëª©ë¡ (ë¹ˆ ì¹¸ ì œì™¸)
     public static List<string> GetRecipeParts(Recipe recipe)
     {
         List<string> parts = new List<string>();
@@ -118,22 +65,13 @@ public class Crafting : MonoBehaviour
         return parts;
     }
 
-    private WorkSlot[] GetWorkSlots()
-    {
-        List<WorkSlot> list = new List<WorkSlot>();
-        if (slot1 != null) list.Add(slot1);
-        if (slot2 != null) list.Add(slot2);
-        if (slot3 != null) list.Add(slot3);
-        return list.ToArray();
-    }
-
     private Slot[] GetInventorySlots()
     {
         if (inventoryParent == null) return new Slot[0];
         return inventoryParent.GetComponentsInChildren<Slot>(true);
     }
 
-    // »ç¿ë °¡´ÉÇÑ Àç·á °³¼ö = ÀÎº¥Åä¸® + Áö±İ Á¦ÀÛ´ë¿¡ ¿Ã¶ó°¡ ÀÖ´Â °Í (Á¦ÀÛ´ë °ÍÀº µÇµ¹¸° µÚ ´Ù½Ã ¾²¹Ç·Î)
+    // ì¸ë²¤í† ë¦¬ì— ìˆëŠ” ì¬ë£Œ ê°œìˆ˜
     private Dictionary<string, int> CountAvailable()
     {
         Dictionary<string, int> counts = new Dictionary<string, int>();
@@ -144,18 +82,11 @@ public class Crafting : MonoBehaviour
             counts.TryGetValue(key, out int c);
             counts[key] = c + s.itemCount;
         }
-        foreach (WorkSlot ws in GetWorkSlots())
-        {
-            if (string.IsNullOrEmpty(ws.itemName)) continue;
-            string key = ws.itemName.Trim();
-            counts.TryGetValue(key, out int c);
-            counts[key] = c + 1;
-        }
         return counts;
     }
 
-    // ºÎÁ·ÇÑ Àç·á ¸ñ·Ï (ºñ¾î ÀÖÀ¸¸é Ã¤¿ï ¼ö ÀÖÀ½)
-    private List<string> GetMissingParts(Recipe recipe)
+    // ë¶€ì¡±í•œ ì¬ë£Œ ëª©ë¡
+    public List<string> GetMissingParts(Recipe recipe)
     {
         List<string> missing = new List<string>();
         Dictionary<string, int> available = CountAvailable();
@@ -168,209 +99,87 @@ public class Crafting : MonoBehaviour
         return missing;
     }
 
-    public bool CanFillFromRecipe(Recipe recipe)
+    public bool CanCraft(Recipe recipe)
     {
-        List<string> parts = GetRecipeParts(recipe);
-        return parts.Count > 0 && parts.Count <= GetWorkSlots().Length && GetMissingParts(recipe).Count == 0;
+        return GetRecipeParts(recipe).Count > 0 && GetMissingParts(recipe).Count == 0;
     }
 
-    // ·¹½ÃÇÇ ºÏ Ç×¸ñ Å¬¸¯: ÀÎº¥Åä¸®¿¡¼­ Àç·á¸¦ Â÷°¨ÇØ Á¦ÀÛ´ë ½½·Ô(slot1 ¡æ slot2 ¡æ slot3)¿¡ Ã¤¿ò
-    public bool TryFillFromRecipe(Recipe recipe)
+    // ì¸ë²¤í† ë¦¬ ì•„ì´í…œ ì´ë¦„ìœ¼ë¡œ íƒ€ì›Œ ë ˆì‹œí”¼ ì°¾ê¸° (íƒ€ì›Œê°€ ì•„ë‹ˆë©´ null)
+    public Recipe FindTowerRecipe(string itemName)
+    {
+        if (recipes == null || string.IsNullOrEmpty(itemName)) return null;
+        string key = itemName.Trim();
+        foreach (Recipe r in recipes)
+        {
+            if (r != null && r.isTower && !string.IsNullOrEmpty(r.resultName) && r.resultName.Trim() == key) return r;
+        }
+        return null;
+    }
+
+    // ë ˆì‹œí”¼ ë¶ í•­ëª© í´ë¦­: ì¸ë²¤í† ë¦¬ ì¬ë£Œë¥¼ ì†Œëª¨í•´ì„œ ë°”ë¡œ ì œì‘
+    public bool TryCraft(Recipe recipe)
     {
         List<string> parts = GetRecipeParts(recipe);
-        WorkSlot[] workSlots = GetWorkSlots();
-
         if (parts.Count == 0)
         {
-            Debug.LogWarning("·¹½ÃÇÇ¿¡ Àç·á°¡ ¾ø½À´Ï´Ù!");
-            return false;
-        }
-        if (parts.Count > workSlots.Length)
-        {
-            Debug.LogWarning("Á¦ÀÛ´ë ½½·ÔÀÌ ºÎÁ·ÇÕ´Ï´Ù!");
+            Debug.LogWarning("ë ˆì‹œí”¼ì— ì¬ë£Œê°€ ì—†ìŠµë‹ˆë‹¤!");
             return false;
         }
 
         List<string> missing = GetMissingParts(recipe);
         if (missing.Count > 0)
         {
-            Debug.LogWarning($"[{recipe.resultName}] Àç·á°¡ ºÎÁ·ÇÕ´Ï´Ù: {string.Join(", ", missing)}");
+            Debug.LogWarning($"[{recipe.resultName}] ì¬ë£Œê°€ ë¶€ì¡±í•©ë‹ˆë‹¤: {string.Join(", ", missing)}");
             return false;
         }
 
-        // Á¦ÀÛ´ë¿¡ ÀÌ¹Ì ¿Ã¶ó°£ ¾ÆÀÌÅÛÀº ¸ÕÀú ÀÎº¥Åä¸®·Î µÇµ¹¸²
-        foreach (WorkSlot ws in workSlots)
+        if (string.IsNullOrEmpty(recipe.resultName))
         {
-            if (string.IsNullOrEmpty(ws.itemName)) continue;
-            if (!ReturnFromCraftSlot(ws))
-            {
-                Debug.LogWarning("Á¦ÀÛ´ëÀÇ ¾ÆÀÌÅÛÀ» ÀÎº¥Åä¸®·Î µÇµ¹¸± ¼ö ¾ø¾î ·¹½ÃÇÇ¸¦ Ã¤¿ìÁö ¸øÇß½À´Ï´Ù!");
-                return false;
-            }
+            Debug.LogError($"ë ˆì‹œí”¼({string.Join(", ", parts)})ì˜ resultNameì´ ë¹„ì–´ ìˆìŠµë‹ˆë‹¤! ì¸ìŠ¤í™í„°ì—ì„œ ê²°ê³¼ ì´ë¦„ì„ ì…ë ¥í•˜ì„¸ìš”.");
+            return false;
         }
 
-        // ÀÎº¥Åä¸®¿¡¼­ ÇÏ³ª¾¿ Â÷°¨ÇØ¼­ Á¦ÀÛ´ë¿¡ ¹èÄ¡
-        Slot[] inventorySlots = GetInventorySlots();
-        int slotIndex = 0;
+        // ì¬ë£Œ ì†Œëª¨ (ì‹¤íŒ¨ ì‹œ ë˜ëŒë¦¬ê¸° ìœ„í•´ ê¸°ë¡)
+        List<(string name, Sprite sprite)> consumed = new List<(string, Sprite)>();
         foreach (string part in parts)
         {
-            Slot source = null;
-            foreach (Slot s in inventorySlots)
+            foreach (Slot s in GetInventorySlots())
             {
                 if (!string.IsNullOrEmpty(s.itemName) && s.itemCount > 0 && s.itemName.Trim() == part)
                 {
-                    source = s;
+                    consumed.Add((s.itemName, s.itemSprite));
+                    s.UseItem(1);
                     break;
                 }
             }
-            if (source == null)
-            {
-                Debug.LogWarning($"ÀÎº¥Åä¸®¿¡¼­ [{part}]À»(¸¦) Ã£Áö ¸øÇß½À´Ï´Ù!");
-                return false;
-            }
-
-            workSlots[slotIndex].AssignItem(source.itemName, source.itemSprite);
-            source.UseItem(1);
-            slotIndex++;
         }
 
-        ClearResult();
-        Debug.Log($"[{recipe.resultName}] Àç·á¸¦ Á¦ÀÛ´ë¿¡ ¿Ã·È½À´Ï´Ù. Á¦ÀÛ ¹öÆ°À» ´©¸£¼¼¿ä.");
+        // íƒ€ì›ŒëŠ” íƒ€ì›Œ ì¸ë²¤í† ë¦¬ì—, ë‚˜ë¨¸ì§€ëŠ” ì¼ë°˜ ì¸ë²¤í† ë¦¬ì— ë„£ìŒ (íƒ€ì›ŒëŠ” í´ë¦­í•˜ë©´ ë§µì— ë°°ì¹˜)
+        bool toTowerInventory = recipe.isTower && towerInventoryParent != null;
+        bool added = toTowerInventory
+            ? InventoryHelper.AddItem(towerInventoryParent, recipe.resultName, recipe.resultSprite, 1)
+            : AddToInventory(recipe.resultName, recipe.resultSprite);
+        if (!added)
+        {
+            // ê°€ë“ ì°¨ì„œ ê²°ê³¼ë¬¼ì„ ëª» ë„£ìœ¼ë©´ ì¬ë£Œë¥¼ ëŒë ¤ì¤Œ
+            foreach (var c in consumed) AddToInventory(c.name, c.sprite);
+            Debug.LogWarning(toTowerInventory ? "íƒ€ì›Œ ì¸ë²¤í† ë¦¬ê°€ ê°€ë“ ì°¼ìŠµë‹ˆë‹¤!" : "ì¸ë²¤í† ë¦¬ê°€ ê°€ë“ ì°¨ì„œ ê²°ê³¼ë¬¼ì„ ë„£ì„ ìˆ˜ ì—†ìŠµë‹ˆë‹¤!");
+            return false;
+        }
+
+        Debug.Log($"[{recipe.resultName}] ì œì‘ ì™„ë£Œ!");
         return true;
     }
 
-    // Á¦ÀÛ ¹öÆ° OnClick()¿¡ ¿¬°áµÇ´Â ÇÔ¼ö
-    public void OnCraftButtonClicked()
-    {
-        List<string> currentIngredients = new List<string>();
-        if (slot1 != null && !string.IsNullOrEmpty(slot1.itemName)) currentIngredients.Add(slot1.itemName.Trim());
-        if (slot2 != null && !string.IsNullOrEmpty(slot2.itemName)) currentIngredients.Add(slot2.itemName.Trim());
-        if (slot3 != null && !string.IsNullOrEmpty(slot3.itemName)) currentIngredients.Add(slot3.itemName.Trim());
-
-        if (currentIngredients.Count == 0)
-        {
-            Debug.Log("Àç·á°¡ ºÎÁ·ÇÕ´Ï´Ù!");
-            return;
-        }
-
-        foreach (var recipe in recipes)
-        {
-            List<string> recipeParts = new List<string>();
-            if (!string.IsNullOrEmpty(recipe.part1)) recipeParts.Add(recipe.part1.Trim());
-            if (!string.IsNullOrEmpty(recipe.part2)) recipeParts.Add(recipe.part2.Trim());
-            if (!string.IsNullOrEmpty(recipe.part3)) recipeParts.Add(recipe.part3.Trim());
-
-            if (currentIngredients.Count != recipeParts.Count) continue;
-            if (!MatchIngredients(currentIngredients, recipeParts)) continue;
-
-            if (recipe.isTower)
-            {
-                if (invenNumb >= towerInventory.Length) return;
-                for(int i  = 0; i < towerInventory.Length; i++)
-                {
-                    if(towerInventory[i].selectedIndex == -1)
-                    {
-                        towerInventory[i].selectedIndex = recipe.towerIndex;
-                        invenNumb++;
-                        break;
-                    }
-                }
-                
-            }
-            else
-            {
-                if (string.IsNullOrEmpty(recipe.resultName))
-                {
-                    Debug.LogError($"·¹½ÃÇÇ({string.Join(", ", recipeParts)})ÀÇ resultNameÀÌ ºñ¾î ÀÖ½À´Ï´Ù! ÀÎ½ºÆåÅÍ¿¡¼­ °á°ú ÀÌ¸§À» ÀÔ·ÂÇÏ¼¼¿ä.");
-                    return;
-                }
-
-                // ÀÎº¥Åä¸®¿¡ ³Ö±â (½ÇÆĞÇÏ¸é Àç·á¸¦ ¼Ò¸ğÇÏÁö ¾ÊÀ½)
-                if (!AddToInventory(recipe.resultName, recipe.resultSprite))
-                {
-                    Debug.LogWarning("ÀÎº¥Åä¸®°¡ °¡µæ Â÷¼­ °á°ú¹°À» ³ÖÀ» ¼ö ¾ø½À´Ï´Ù!");
-                    return;
-                }
-            }
-
-            // Á¦ÀÛ´ë Àç·á ½½·Ô ºñ¿ì±â
-            if (slot1 != null) slot1.ClearSlot();
-            if (slot2 != null) slot2.ClearSlot();
-            if (slot3 != null) slot3.ClearSlot();
-
-            // °á°úÄ­(Result)¿¡ ¸¸µé¾îÁø ¾ÆÀÌÅÛ Ç¥½Ã
-            ShowResult(recipe.resultSprite);
-            Debug.Log($"[{recipe.resultName}] Á¦ÀÛ ¿Ï·á!");
-            return;
-        }
-
-        Debug.Log("ÀÏÄ¡ÇÏ´Â Á¶ÇÕ¹ıÀÌ ¾ø½À´Ï´Ù!");
-        Debug.Log($"[Crafting] no recipe match. ingredients: [{string.Join(", ", currentIngredients)}], recipes: {(recipes == null ? 0 : recipes.Length)}");
-    }
-
-    // ÀÎº¥Åä¸® °İÀÚ(Content ÇÏÀ§ Slot)¿¡ ¾ÆÀÌÅÛ Ãß°¡: °°Àº ¾ÆÀÌÅÛÀÌ ÀÖÀ¸¸é °³¼ö +1, ¾øÀ¸¸é Ã¹ ºóÄ­¿¡ ³ÖÀ½
+    // ì¸ë²¤í† ë¦¬ ìŠ¬ë¡¯(Content í•˜ìœ„ Slot)ì— ì•„ì´í…œ ì¶”ê°€: ê°™ì€ ì•„ì´í…œì´ ìˆìœ¼ë©´ ê°œìˆ˜ +1, ì—†ìœ¼ë©´ ì²« ë¹ˆì¹¸ì— ë„£ìŒ
     public bool AddToInventory(string itemName, Sprite itemSprite)
     {
         if (inventoryParent == null)
         {
-            Debug.LogError("CraftingÀÇ inventoryParent(Content)°¡ ¿¬°áµÇÁö ¾Ê¾Ò½À´Ï´Ù!");
+            Debug.LogError("Craftingì˜ inventoryParent(Content)ê°€ ì—°ê²°ë˜ì§€ ì•Šì•˜ìŠµë‹ˆë‹¤!");
             return false;
         }
-
-        // ÇÏÀÌ¾î¶óÅ° ¼ø¼­´ë·Î(Slot1 (1), Slot1 (2), ...) °¡Á®¿È
-        Slot[] slots = inventoryParent.GetComponentsInChildren<Slot>(true);
-
-        foreach (Slot s in slots)
-        {
-            if (!string.IsNullOrEmpty(s.itemName) && s.itemName == itemName)
-            {
-                s.AddCount(1);
-                return true;
-            }
-        }
-
-        foreach (Slot s in slots)
-        {
-            if (string.IsNullOrEmpty(s.itemName))
-            {
-                s.SetItem(itemName, itemSprite, 1);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void ShowResult(Sprite sprite)
-    {
-        if (resultRenderer == null) return;
-        resultRenderer.sprite = sprite;
-        resultRenderer.color = Color.white;
-        resultRenderer.enabled = sprite != null;
-    }
-
-    private void ClearResult()
-    {
-        if (resultRenderer == null) return;
-        resultRenderer.sprite = null;
-        resultRenderer.enabled = false;
-    }
-
-    private bool MatchIngredients(List<string> current, List<string> required)
-    {
-        List<string> currentCopy = new List<string>(current);
-        foreach (string req in required)
-        {
-            if (currentCopy.Contains(req))
-            {
-                currentCopy.Remove(req);
-            }
-            else
-            {
-                return false;
-            }
-        }
-        return currentCopy.Count == 0;
+        return InventoryHelper.AddItem(inventoryParent, itemName, itemSprite, 1);
     }
 
     public void selectTower()
