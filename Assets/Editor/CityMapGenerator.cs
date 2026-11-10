@@ -12,7 +12,7 @@ using UnityEngine.Tilemaps;
 //   - 금 간 도로 / 무너진 건물 잔해 / 불탄 자동차 / 말라 죽은 나무 + 어두운 조명
 //   - 공장 / 공원(울타리) / 경찰서(감옥 포함) 각 1개
 //   - 공장 벽, 공원 울타리, 경찰서 벽/감옥 창살은 BuildingWall 레이어 충돌체
-//     → 적(Enemy)은 막히고 플레이어(Player)는 통과해서 들어갈 수 있음
+//     → 플레이어(Player)와 적(Enemy) 모두 막힘
 //   - 레이어: Player / Enemy / BuildingWall / MapBounds 를 만들고 충돌 규칙 설정
 //   - 다시 실행하면 기존 CityMap을 지우고 새로 만듦
 public static class CityMapGenerator
@@ -102,7 +102,7 @@ public static class CityMapGenerator
                 EditorUtility.DisplayDialog("City Map", "빈 레이어 슬롯이 부족해서 레이어를 만들 수 없습니다.", "확인");
                 return;
             }
-            Physics2D.IgnoreLayerCollision(playerLayer, wallLayer, true);
+            Physics2D.IgnoreLayerCollision(playerLayer, wallLayer, false);
             Physics2D.IgnoreLayerCollision(enemyLayer, wallLayer, false);
             Physics2D.IgnoreLayerCollision(playerLayer, boundsLayer, false);
             Physics2D.IgnoreLayerCollision(enemyLayer, boundsLayer, false);
@@ -153,7 +153,7 @@ public static class CityMapGenerator
         walls = CreateTilemap(gridObj.transform, "BuildingWalls", -50);
         border = CreateTilemap(gridObj.transform, "Border", -50);
 
-        // 벽/울타리/창살: 적만 막는 충돌체 (레이어 BuildingWall, 플레이어는 이 레이어와 충돌 안 함)
+        // 벽/울타리/창살: 플레이어와 적 모두 막는 충돌체 (레이어 BuildingWall)
         walls.gameObject.layer = wallLayer;
         Rigidbody2D wallBody = walls.gameObject.AddComponent<Rigidbody2D>();
         wallBody.bodyType = RigidbodyType2D.Static;
@@ -532,7 +532,7 @@ public static class CityMapGenerator
             }
         }
 
-        // 울타리 (BuildingWall 충돌) + 네 방향 문
+        // 울타리 (BuildingWall 충돌) + 네 방향 문 (문은 통과 가능)
         for (int i = 0; i < LotSize; i++)
         {
             bool gate = i == 11 || i == 12;
@@ -784,6 +784,13 @@ public static class CityMapGenerator
     private static readonly Vector2 TallPivot = new Vector2(0.5f, 0.25f);  // 32x64: 아래 칸 + 위 칸
     private static readonly Vector2 WidePivot = new Vector2(0.25f, 0.5f);  // 64x32: 왼쪽 칸 + 오른쪽 칸
 
+    // 출입구: 벽 타일맵에 그려지지만 충돌체가 없어서 플레이어/적 모두 지나갈 수 있음
+    //   공원 문(gate), 공장 정문 셔터 + 옆문, 경찰서 정문. 감옥 창살문(jail_door)은 닫힌 채로 둠
+    public static readonly HashSet<string> Passable = new HashSet<string>
+    {
+        "gate_h", "gate_v", "door_shutter", "door_steel",
+    };
+
     private static void BuildTiles()
     {
         T = new Dictionary<string, Tile>();
@@ -935,7 +942,8 @@ public static class CityMapGenerator
             }
             tile.sprite = sprite;
             tile.color = Color.white;
-            tile.colliderType = item.collide ? Tile.ColliderType.Grid : Tile.ColliderType.None;
+            bool blocks = item.collide && !Passable.Contains(item.name);
+            tile.colliderType = blocks ? Tile.ColliderType.Grid : Tile.ColliderType.None;
             EditorUtility.SetDirty(tile);
             T[item.name] = tile;
         }

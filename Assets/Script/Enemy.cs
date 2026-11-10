@@ -97,6 +97,8 @@ public class Enemy : MonoBehaviour
     [Header("Movement and combat")]
     public RandomMapGenerator mapGenerator;
     [Min(0f)] public float moveSpeed = 2f;
+    [Tooltip("벽(BuildingWall)/맵 경계에 막히는지 검사할 때 쓰는 몸 반지름")]
+    [Min(0.01f)] public float wallCheckRadius = 0.3f;
     [Min(1)] public float health = 100f;
     [Min(0f)] public float attackDamage = 1f;
     [Min(0.05f)] public float attackInterval = 1f;
@@ -341,6 +343,26 @@ public class Enemy : MonoBehaviour
         hitFlashRoutine = null;
     }
 
+    // 공장 벽 / 공원 울타리 / 경찰서 벽(BuildingWall)과 맵 경계(MapBounds)에 막힘.
+    // 적은 transform으로 움직여서 물리 충돌이 안 되므로 직접 검사함. 막히면 벽을 따라 미끄러짐.
+    private static int wallMask = -1;
+
+    private Vector3 StepBlockedByWalls(Vector3 from, Vector3 to)
+    {
+        if (wallMask < 0)
+            wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
+        if (wallMask == 0 || from == to) return to;
+        // 이미 벽 안에 끼어 있으면 빠져나올 수 있게 그냥 이동
+        if (Physics2D.OverlapCircle(from, wallCheckRadius, wallMask) != null) return to;
+
+        if (Physics2D.OverlapCircle(to, wallCheckRadius, wallMask) == null) return to;
+        Vector3 slideX = new Vector3(to.x, from.y, to.z);
+        if (Physics2D.OverlapCircle(slideX, wallCheckRadius, wallMask) == null) return slideX;
+        Vector3 slideY = new Vector3(from.x, to.y, to.z);
+        if (Physics2D.OverlapCircle(slideY, wallCheckRadius, wallMask) == null) return slideY;
+        return from;
+    }
+
     private IEnumerator Start()
     {
         bool chasePlayer = chaseTarget != null;
@@ -403,7 +425,7 @@ public class Enemy : MonoBehaviour
             Vector3 previousPosition = transform.position;
             if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
                 spriteRenderer.flipX = target.x < transform.position.x;
-            transform.position = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
+            transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime));
             if (!chasePlayer && Vector3.Distance(transform.position, target) < 0.001f) pathIndex++;
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0)
             {
