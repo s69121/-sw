@@ -8,7 +8,6 @@ public class BossEntranceSequence : MonoBehaviour
 {
     public static bool IsPlaying { get; private set; }
     private bool ownsPause;
-    private float previousTimeScale;
     private GameObject overlay;
     private static BossEntranceSequence pauseOwner;
 
@@ -23,11 +22,10 @@ public class BossEntranceSequence : MonoBehaviour
     {
         if (ownsPause) return true;
         if (IsPlaying) return false;
-        previousTimeScale = Time.timeScale;
         ownsPause = true;
         pauseOwner = this;
         IsPlaying = true;
-        Time.timeScale = 0f;
+        PauseManager.Request(this);
         return true;
     }
 
@@ -130,7 +128,7 @@ public class BossEntranceSequence : MonoBehaviour
         // A cancelled older sequence must not release another sequence's pause.
         if (pauseOwner == this)
         {
-            Time.timeScale = previousTimeScale;
+            PauseManager.Release(this);
             pauseOwner = null;
             IsPlaying = false;
         }

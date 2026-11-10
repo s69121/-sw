@@ -157,7 +157,7 @@ public class TowerPlacer : MonoBehaviour
 
     private void Update()
     {
-        if (!IsPlacing) return;
+        if (!IsPlacing || PauseManager.IsPaused) return;
 
         // 아이템이 다른 이유로 사라졌으면 취소
         if (sourceSlot == null || sourceSlot.itemName != recipe.resultName || sourceSlot.itemCount <= 0)

@@ -146,10 +146,12 @@ public class RecipeBook : MonoBehaviour
     private void OnDisable()
     {
         Slot.Changed -= MarkDirty;
+        PauseManager.Release(this);
     }
 
     private void OnDestroy()
     {
+        PauseManager.Release(this);
         if (Instance == this) Instance = null;
     }
 
@@ -171,6 +173,7 @@ public class RecipeBook : MonoBehaviour
     public void Open()
     {
         if (panel == null) return;
+        if (BossEntranceSequence.IsPlaying) return; // 보스 등장 연출 중에는 열 수 없음
         AttachInventory();
         SetOpen(true);
         Refresh();
@@ -186,6 +189,9 @@ public class RecipeBook : MonoBehaviour
     private void SetOpen(bool open)
     {
         isOpen = open;
+        // 인벤토리(레시피 북)가 열려 있는 동안 게임 일시정지
+        if (open) PauseManager.Request(this);
+        else PauseManager.Release(this);
         if (panelGroup == null) return;
         panelGroup.alpha = open ? 1f : 0f;
         panelGroup.interactable = open;

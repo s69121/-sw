@@ -7,7 +7,7 @@ public class DragObject : MonoBehaviour
 
     void Update()
     {
-        if (BossEntranceSequence.IsPlaying) { dragging = false; return; }
+        if (PauseManager.IsPaused) { dragging = false; return; }
         if (fixedObject)
             return;
 

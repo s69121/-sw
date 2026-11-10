@@ -26,7 +26,7 @@ public class Tower : MonoBehaviour
 
     void Update()
     {
-        if (BossEntranceSequence.IsPlaying || !dragging)
+        if (PauseManager.IsPaused || !dragging)
             return;
 
         Vector3 mousePos = Mouse.current.position.ReadValue();
@@ -40,7 +40,7 @@ public class Tower : MonoBehaviour
 
     void OnMouseDown()
     {
-        if (combatEnded || BossEntranceSequence.IsPlaying) return;
+        if (combatEnded || PauseManager.IsPaused) return;
         dragging = !dragging;
         range.SetActive(dragging);
     }

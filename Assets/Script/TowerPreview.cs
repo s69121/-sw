@@ -18,6 +18,8 @@ public class TowerPreview : MonoBehaviour
 
     void Update()
     {
+        if (PauseManager.IsPaused) return;
+
         Vector3 mousePos = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
         mousePos.z = 0;
 
