@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-
+using UnityEngine.UI;
 public class InventoryUI : MonoBehaviour
 {
     public GameObject inventoryPanel;
@@ -12,8 +12,11 @@ public class InventoryUI : MonoBehaviour
 
     private InventorySlotUI[] slotUIs;
 
+    [Header("선택한 아이템 이미지")]
+    public Image selectedItemImage;
     void Start()
     {
+        selectedItemImage.enabled = false;
         slotUIs = new InventorySlotUI[InventoryManager.Instance.maxSlots];
 
         for (int i = 0; i < slotUIs.Length; i++)
@@ -33,8 +36,20 @@ public class InventoryUI : MonoBehaviour
     {
         inventoryPanel.SetActive(true);
     }
+    public void PanelOff()
+    {
+        inventoryPanel.SetActive(false);
+    }
     void OnSlotClicked(ItemData item)
     {
+        if (item == null)
+            return;
+
+        // 선택한 아이템 이미지 표시
+        selectedItemImage.sprite = item.icon;
+        selectedItemImage.enabled = item.icon != null;
+
+        // 타워 설계도라면 제작 정보 표시
         if (currentType == ItemType.Tower)
         {
             towerCraftUI.SelectBlueprint(item);
@@ -59,12 +74,18 @@ public class InventoryUI : MonoBehaviour
     public void ShowTower()
     {
         currentType = ItemType.Tower;
+
+        selectedItemImage.enabled = false;
+
         RefreshUI();
     }
 
     public void ShowMaterial()
     {
         currentType = ItemType.Material;
+
+        selectedItemImage.enabled = false;
+
         RefreshUI();
     }
 
