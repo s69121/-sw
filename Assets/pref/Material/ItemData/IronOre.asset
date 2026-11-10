@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
+  m_Name: IronOre
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: "\uCCA0\uAD11\uC11D"
+  itemType: 1
+  icon: {fileID: 6393494597868139826, guid: 375cfee077268864d8167e84ab1f4b03, type: 3}
+  maxStack: 99
+  description: 
