@@ -28,6 +28,11 @@ public class InventoryUI : MonoBehaviour
         RefreshUI();
         inventoryPanel.SetActive(false);
     }
+
+    public void PanelOn()
+    {
+        inventoryPanel.SetActive(true);
+    }
     void OnSlotClicked(ItemData item)
     {
         if (currentType == ItemType.Tower)
