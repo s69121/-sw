@@ -116,17 +116,29 @@ MonoBehaviour:
     ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
+    arrowSpeed: 18
     effectDuration: 0
+    invisibilityInterval: 6
+    invisibleOpacity: 0.18
     healPerAttack: 0
     summonPrefab: {fileID: 0}
+    summonPrefabs: []
+    maxLivingSummons: 6
+    summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
+    gazeRange: 4
+    gazeMinInterval: 5
+    gazeMaxInterval: 8
+    gazeSpeed: 12
+    gazeOriginOffset: {x: 0.15, y: 0.85}
   mapGenerator: {fileID: 0}
   moveSpeed: 0.5
   health: 100
   attackDamage: 1
   attackInterval: 1
-  maxHealth: 100
+  playerAttackRange: 0.8
+  maxHealth: 5
   healthBar: {fileID: 1516481578776273220}
   baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
@@ -192,14 +204,14 @@ BoxCollider2D:
   m_Offset: {x: -0.00781, y: 0.46875}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0}
+    pivot: {x: 0.5, y: 0.046875}
     oldSize: {x: 1, y: 1}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.38750, y: 0.84375}
+  m_Size: {x: 0.3875, y: 0.84375}
   m_EdgeRadius: 0
 --- !u!1 &8668132986737549599
 GameObject:
@@ -228,7 +240,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 1.09313, z: 0}
-  m_LocalScale: {x: 0.95000, y: 0.06500, z: 1}
+  m_LocalScale: {x: 0.95, y: 0.065, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1715895934311386633}
