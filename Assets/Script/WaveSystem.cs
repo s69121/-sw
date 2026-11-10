@@ -57,17 +57,19 @@ public class WaveSystem : MonoBehaviour
         StartCoroutine(WaveRoutine());
     }
 
+    // 플레이어 추적 모드(playerTarget 지정)면 경로용 맵 생성기를 기다리지 않음
+    private bool MapReady =>
+        playerTarget != null ||
+        (mapGenerator != null && mapGenerator.isGenerated && !mapGenerator.isGenerating &&
+         mapGenerator.enemyPath != null && mapGenerator.enemyPath.Count > 0);
+
     IEnumerator WaveRoutine()
     {
         if (waves == null || waves.Length == 0)
             yield break;
 
         // 최초 맵 생성 대기
-        while (mapGenerator == null ||
-               !mapGenerator.isGenerated ||
-               mapGenerator.isGenerating ||
-               mapGenerator.enemyPath == null ||
-               mapGenerator.enemyPath.Count == 0)
+        while (!MapReady)
         {
             yield return null;
         }
@@ -82,9 +84,7 @@ public class WaveSystem : MonoBehaviour
             int spawnIndex = 0;
             while (Time.time < spawnEndsAt)
             {
-                while (Time.time < spawnEndsAt &&
-                       (mapGenerator == null || !mapGenerator.isGenerated || mapGenerator.isGenerating ||
-                        mapGenerator.enemyPath == null || mapGenerator.enemyPath.Count == 0))
+                while (Time.time < spawnEndsAt && !MapReady)
                 {
                     yield return null;
                 }
@@ -169,8 +169,7 @@ public class WaveSystem : MonoBehaviour
 
     private IEnumerator SpawnBoss(int index)
     {
-        while (mapGenerator == null || !mapGenerator.isGenerated || mapGenerator.isGenerating ||
-               mapGenerator.enemyPath == null || mapGenerator.enemyPath.Count == 0)
+        while (!MapReady)
             yield return null;
 
         Enemy boss = SpawnEnemy(w, index);
