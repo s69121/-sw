@@ -85,6 +85,9 @@ TagManager:
   - name: damageTake
     uniqueID: 3707012999
     locked: 0
+  - name: MapItem
+    uniqueID: 826891135
+    locked: 0
   m_RenderingLayers:
   - Default
   m_MigratedRenderPipelines: []
