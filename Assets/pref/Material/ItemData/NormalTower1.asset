@@ -12,11 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
   m_Name: NormalTower1
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "\uAE30\uBCF8\uD0C0\uC6CC"
+  itemName: NormalTower
   itemType: 0
   icon: {fileID: -8487398565568305079, guid: 0d1003bbebfeac840afed03192ec878b, type: 3}
   maxStack: 1
   description: 
-  requiredMaterials: []
+  requiredMaterials:
+  - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
+    amount: 2
   towerPrefab: {fileID: 3779017822643770734, guid: 62cc70f03f8c6fa438f2dc3348bc17c4, type: 3}
   previewPrefab: {fileID: 6803872292840039315, guid: e0b2a5e53342be14697cf60abed09cbb, type: 3}

@@ -7,26 +7,33 @@ public class TowerCraftUI : MonoBehaviour
     public GameObject craftPanel;
     public TMP_Text towerName;
     public Transform materialListParent;
-    public TMP_Text materialTextPrefab;
+    public GameObject materialTextPrefab;
     public Button craftButton;
 
     private ItemData selectedBlueprint;
 
+
+    [Header("제작 버튼 이미지")]
+    public Image craftButtonImage;
+    public Sprite craftOnSprite;
+    public Sprite craftOffSprite;
+
+    [Header("프리뷰 생성")]
+    public GameObject inventoryPanel;
+    public Transform previewSpawnPoint;
     void Start()
     {
         craftPanel.SetActive(false);
 
         craftButton.onClick.AddListener(CraftTower);
 
-        InventoryManager.Instance.OnInventoryChanged
-            += Refresh;
+        InventoryManager.Instance.OnInventoryChanged += Refresh;
     }
 
     void OnDestroy()
     {
-        if (InventoryManager.Instance != null)
-            InventoryManager.Instance.OnInventoryChanged
-                -= Refresh;
+        if (InventoryManager.Instance != null) 
+            InventoryManager.Instance.OnInventoryChanged -= Refresh;
     }
 
     public void SelectBlueprint(ItemData blueprint)
@@ -47,6 +54,7 @@ public class TowerCraftUI : MonoBehaviour
 
         towerName.text = selectedBlueprint.itemName;
 
+        // 기존 재료 UI 삭제
         foreach (Transform child in materialListParent)
         {
             Destroy(child.gameObject);
@@ -54,33 +62,42 @@ public class TowerCraftUI : MonoBehaviour
 
         bool canCraft = true;
 
-        foreach (CraftMaterial material
-                 in selectedBlueprint.requiredMaterials)
+        foreach (CraftMaterial material in selectedBlueprint.requiredMaterials)
         {
-            int owned = InventoryManager.Instance
-                .GetItemCount(material.item);
+            int owned = InventoryManager.Instance.GetItemCount(material.item);
 
-            TMP_Text text = Instantiate(
-                materialTextPrefab,
-                materialListParent
-            );
+            // GameObject 프리팹 생성
+            GameObject materialObj = Instantiate(materialTextPrefab,materialListParent);
+            Transform iconTransform = materialObj.transform.Find("MaterialIcon");
 
-            text.text =
-                $"{material.item.itemName} : " +
-                $"{owned} / {material.amount}";
+            if (iconTransform != null && iconTransform.TryGetComponent(out Image icon))
+            {
+                icon.sprite = material.item.icon;
+            }
+            // 자식에 있는 TMP_Text 가져오기
+            TMP_Text materialText = materialObj.GetComponentInChildren<TMP_Text>(true);
+
+            if (materialText != null)
+            {
+                materialText.text = $"{owned} / {material.amount}";
+
+                // 재료 부족 여부에 따라 색상 변경
+                materialText.color = owned < material.amount ? Color.red: Color.green;
+            }
+            else
+            {
+                Debug.LogWarning("MaterialPrefab에 TMP_Text가 없습니다.");
+            }
 
             if (owned < material.amount)
             {
                 canCraft = false;
-                text.color = Color.red;
-            }
-            else
-            {
-                text.color = Color.green;
             }
         }
 
         craftButton.interactable = canCraft;
+
+        craftButtonImage.sprite = canCraft ? craftOnSprite : craftOffSprite;
     }
 
     public void CraftTower()
@@ -88,32 +105,33 @@ public class TowerCraftUI : MonoBehaviour
         if (selectedBlueprint == null)
             return;
 
-        // 제작 가능 여부 재검사
-        foreach (CraftMaterial material
-                 in selectedBlueprint.requiredMaterials)
+        if (selectedBlueprint.previewPrefab == null)
         {
-            int owned = InventoryManager.Instance
-                .GetItemCount(material.item);
+            Debug.LogWarning("프리뷰 프리팹이 지정되지 않았습니다.");
+            return;
+        }
 
-            if (owned < material.amount)
+        // 재료 확인
+        foreach (CraftMaterial material in selectedBlueprint.requiredMaterials)
+        {
+            if (InventoryManager.Instance.GetItemCount(material.item) < material.amount)
                 return;
         }
 
         // 재료 소비
-        foreach (CraftMaterial material
-                 in selectedBlueprint.requiredMaterials)
+        foreach (CraftMaterial material in selectedBlueprint.requiredMaterials)
         {
-            InventoryManager.Instance.RemoveItem(
-                material.item,
-                material.amount
-            );
+            InventoryManager.Instance.RemoveItem(material.item, material.amount);
         }
 
-        Debug.Log(
-            selectedBlueprint.itemName + " 제작 완료!"
-        );
+        // 인벤토리 닫기
+        inventoryPanel.SetActive(false);
 
-        // TODO: 제작된 타워를 지급하는 코드 추가
+        // 선택한 설계도의 프리뷰 프리팹 생성
+        Vector3 spawnPosition = previewSpawnPoint != null ? previewSpawnPoint.position : Vector3.zero;
+
+        Instantiate(selectedBlueprint.previewPrefab, spawnPosition,Quaternion. identity);
+
         Refresh();
     }
 }
