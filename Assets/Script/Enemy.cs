@@ -368,12 +368,23 @@ public class Enemy : MonoBehaviour
     private Vector3 navWaypoint;
     private float nextNavTime;
 
+    // 포위 조: 생성 순서대로 왼쪽, 오른쪽, 왼쪽, 오른쪽, 정면 반복 (보스는 항상 정면)
+    private static readonly int[] FlankPattern = { -1, 1, -1, 1, 0 };
+    private static int flankCounter;
+    private int flankSide;
+    private bool flankAssigned;
+
     private Vector3 ChaseWaypoint(Vector3 playerPosition)
     {
+        if (!flankAssigned)
+        {
+            flankAssigned = true;
+            flankSide = role == EnemyRole.Normal ? FlankPattern[flankCounter++ % FlankPattern.Length] : 0;
+        }
         if (Time.time >= nextNavTime)
         {
             nextNavTime = Time.time + NavRefreshInterval;
-            navWaypoint = EnemyNavigator.NextWaypoint(transform.position, playerPosition, wallCheckRadius);
+            navWaypoint = EnemyNavigator.NextWaypoint(transform.position, playerPosition, wallCheckRadius, flankSide);
         }
         navWaypoint.z = transform.position.z;
         return navWaypoint;
