@@ -214,7 +214,7 @@ MonoBehaviour:
     summonCount: 0
     summonInterval: 0
   mapGenerator: {fileID: 0}
-  moveSpeed: 2
+  moveSpeed: 2.8
   health: 100
   attackDamage: 1
   attackInterval: 1

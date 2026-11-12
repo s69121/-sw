@@ -78,6 +78,29 @@ public static class EnemyNavigator
         return Follow(from, playerCell, playerField.dist, target, radius);
     }
 
+    // 적 생성 위치 보정: pos 주변 searchCells칸 안에서 target까지 걸어갈 수 있는 가장 가까운 열린 칸.
+    // 벽/장애물 안, 닫힌 감옥 안, 맵 밖에서 생성되는 걸 막음. 길찾기를 못 쓰면 pos 그대로 true.
+    public static bool TryGetSpawnCell(Vector3 pos, Vector3 target, int searchCells, out Vector3 result)
+    {
+        result = pos;
+        if (!EnsureGrid()) return true;
+        UpdatePlayerField(target);
+        int px = Mathf.FloorToInt((pos.x - origin.x) / CellSize);
+        int py = Mathf.FloorToInt((pos.y - origin.y) / CellSize);
+        int best = -1, bestD2 = int.MaxValue;
+        for (int dy = -searchCells; dy <= searchCells; dy++)
+            for (int dx = -searchCells; dx <= searchCells; dx++)
+            {
+                int n = Index(px + dx, py + dy);
+                if (n < 0 || blocked[n] || playerField.dist[n] < 0) continue;
+                int d2 = dx * dx + dy * dy;
+                if (d2 < bestD2) { bestD2 = d2; best = n; }
+            }
+        if (best < 0) return false;
+        result = Center(best, pos.z);
+        return true;
+    }
+
     // 흐름장을 따라 내려가며 직선으로 보이는 가장 먼 칸을 고름
     private static Vector3 Follow(Vector3 from, int cell, int[] dist, Vector3 goal, float radius)
     {

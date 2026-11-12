@@ -207,7 +207,22 @@ public class WaveSystem : MonoBehaviour
         return enemy;
     }
 
+    // 화면 밖 랜덤 위치를 고르되, 추적 모드에서는 벽/장애물 안이나 갇힌 곳이 아닌
+    // "플레이어까지 걸어갈 수 있는 칸"으로 보정함 (못 찾으면 다른 위치로 최대 12번 재시도)
     private Vector3 GetSpawnPosition()
+    {
+        Vector3 fallback = RandomOffscreenPosition();
+        if (playerTarget == null) return fallback;
+        for (int i = 0; i < 12; i++)
+        {
+            Vector3 candidate = i == 0 ? fallback : RandomOffscreenPosition();
+            if (EnemyNavigator.TryGetSpawnCell(candidate, playerTarget.position, 4, out Vector3 cell))
+                return cell;
+        }
+        return fallback;
+    }
+
+    private Vector3 RandomOffscreenPosition()
     {
         Camera cam = Camera.main;
         float depth = Mathf.Abs(cam.transform.position.z);
