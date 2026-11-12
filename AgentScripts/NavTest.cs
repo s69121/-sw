@@ -19,6 +19,9 @@ public static class NavTest
             case 0: return BuildingLayout.CenterOf(BuildingLayout.Get("연구소").cellsByDepth[0]);
             case 1: return BuildingLayout.CenterOf(BuildingLayout.Get("공장").cellsByDepth[0]);
             case 2: return BuildingLayout.CenterOf(BuildingLayout.Get("경찰서").cellsByDepth[0]);
+            case 5: return new Vector2(-14.5f, 19.5f);  // 벙커 안쪽 (모래주머니 뒤)
+            case 6: return new Vector2(15.5f, -16.5f);  // 관문 요새 마당
+            case 7: return new Vector2(47.5f, 15.5f);   // 병목 골목 마당
             case 3: return new Vector2(-55.5f, 58f);   // 폐허 방 안쪽 (왼쪽 위 폐허 구역)
             default: return new Vector2(-40.5f, 44.5f); // 폐허 방 안쪽
         }
