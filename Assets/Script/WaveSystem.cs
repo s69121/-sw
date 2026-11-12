@@ -82,9 +82,111 @@ public class WaveSystem : MonoBehaviour
 
     public bool IsCleared { get; private set; }
     public int CurrentWave => w + 1;                 // 1부터
+    public int TotalWaves => waves != null ? waves.Length : 0;
     public float WaveElapsed => Time.time - waveStartTime;
     public int AliveCount { get { livingEnemies.RemoveAll(e => e == null); return livingEnemies.Count; } }
     public bool InBreak { get; private set; }
+
+    // ===== UI용 진행 상황 =====
+    public enum WavePhase { NotStarted, Prepare, Announcing, Wave, Break, Cleared }
+    public WavePhase Phase { get; private set; } = WavePhase.NotStarted;
+    public bool FinalBossSpawned { get; private set; }
+    private float phaseEndTime;
+
+    public Wave CurrentWaveData => waves != null && w >= 0 && w < waves.Length ? waves[w] : null;
+    public Wave NextWaveData => waves != null && w + 1 < waves.Length ? waves[w + 1] : null;
+
+    // 현재 단계(준비 / 쉬는 시간 / 웨이브 제한 시간)의 남은 시간. 제한이 없으면 -1
+    public float PhaseRemaining
+    {
+        get
+        {
+            if (Phase == WavePhase.Wave)
+            {
+                Wave cur = CurrentWaveData;
+                if (cur == null) return -1f;
+                if (w == waves.Length - 1) return -1f;                 // 마지막 웨이브는 마왕을 잡을 때까지
+                return cur.maxDuration > 0f ? Mathf.Max(0f, waveStartTime + cur.maxDuration - Time.time) : -1f;
+            }
+            if (Phase == WavePhase.Prepare || Phase == WavePhase.Break) return Mathf.Max(0f, phaseEndTime - Time.time);
+            return -1f;
+        }
+    }
+
+    // 마지막 웨이브에서 최종 보스가 나오는 시각(웨이브 시작 후 초). 없으면 0
+    public float FinalBossStartTime
+    {
+        get
+        {
+            if (waves == null || waves.Length == 0) return 0f;
+            Wave last = waves[waves.Length - 1];
+            if (last.monster != null)
+                foreach (Monster m in last.monster)
+                {
+                    if (m == null || m.enemyPrefab == null || m.EnemyCount <= 0) continue;
+                    Enemy e = m.enemyPrefab.GetComponent<Enemy>();
+                    if (e != null && e.IsFinalBoss) return m.startTime;
+                }
+            return 0f;
+        }
+    }
+
+    // 웨이브 i가 타임라인에서 차지하는 최대 시간 (제한 시간 + 쉬는 시간). 마지막 웨이브는 마왕 등장까지
+    public float PlannedWaveLength(int i)
+    {
+        if (waves == null || i < 0 || i >= waves.Length) return 0f;
+        if (i == waves.Length - 1) return FinalBossStartTime;
+        return waves[i].maxDuration + waves[i].waveDelay;
+    }
+
+    // 마왕 등장까지 남은 시간 (최대 기준. 웨이브를 빨리 정리하면 앞당겨짐). 이미 나왔거나 알 수 없으면 -1
+    public float FinalBossCountdown
+    {
+        get
+        {
+            if (waves == null || waves.Length == 0 || FinalBossSpawned || IsCleared) return -1f;
+            int last = waves.Length - 1;
+            float t;
+            switch (Phase)
+            {
+                case WavePhase.NotStarted:
+                    t = firstWaveDelay + SumPlanned(0, last); break;
+                case WavePhase.Prepare:
+                    t = PhaseRemaining + SumPlanned(0, last); break;
+                case WavePhase.Announcing:
+                    t = SumPlanned(w, last); break;
+                case WavePhase.Wave:
+                    if (w == last) t = FinalBossStartTime - WaveElapsed;
+                    else t = PhaseRemaining + waves[w].waveDelay + SumPlanned(w + 1, last);
+                    break;
+                case WavePhase.Break:
+                    t = PhaseRemaining + SumPlanned(w + 1, last); break;
+                default: return -1f;
+            }
+            return Mathf.Max(0f, t);
+        }
+    }
+
+    // 웨이브 [from, lastIndex] 의 계획 시간 합 (마지막 웨이브는 마왕 등장 시각까지)
+    private float SumPlanned(int from, int lastIndex)
+    {
+        float s = 0f;
+        for (int i = Mathf.Max(0, from); i <= lastIndex; i++) s += PlannedWaveLength(i);
+        return s;
+    }
+
+    // 전체 타임라인(준비 시간 ~ 마왕 등장)에서 지금까지 진행된 비율 0~1
+    public float TimelineProgress
+    {
+        get
+        {
+            if (waves == null || waves.Length == 0) return 0f;
+            float total = firstWaveDelay + SumPlanned(0, waves.Length - 1);
+            if (FinalBossSpawned || IsCleared || total <= 0f) return 1f;
+            float left = FinalBossCountdown;
+            return left < 0f ? 1f : Mathf.Clamp01(1f - left / total);
+        }
+    }
 
     private readonly List<Enemy> livingEnemies = new List<Enemy>();
     private int w = 0;
@@ -131,14 +233,18 @@ public class WaveSystem : MonoBehaviour
     {
         if (waves == null || waves.Length == 0) yield break;
         while (!MapReady) yield return null;
+        Phase = WavePhase.Prepare;
+        phaseEndTime = Time.time + firstWaveDelay;
         if (firstWaveDelay > 0f) yield return new WaitForSeconds(firstWaveDelay);
 
         for (w = 0; w < waves.Length; w++)
         {
             Wave wave = waves[w];
             InBreak = false;
+            Phase = WavePhase.Announcing;
             if (wave.announcement != null) yield return wave.announcement.Show(w + 1);
 
+            Phase = WavePhase.Wave;
             waveStartTime = Time.time;
             List<SpawnEvent> events = BuildSchedule(wave);
             int next = 0;
@@ -166,6 +272,8 @@ public class WaveSystem : MonoBehaviour
 
             if (w >= waves.Length - 1) break;
             InBreak = true;
+            Phase = WavePhase.Break;
+            phaseEndTime = Time.time + wave.waveDelay;
             if (wave.waveDelay > 0f) yield return new WaitForSeconds(wave.waveDelay);
         }
     }
@@ -344,6 +452,7 @@ public class WaveSystem : MonoBehaviour
         if (enemy == null || livingEnemies.Contains(enemy)) return;
         livingEnemies.Add(enemy);
         enemy.SetWaveSystem(this);
+        if (enemy.IsFinalBoss) FinalBossSpawned = true;
         if (enemy.IsFinalBoss && showFinalBossHealthBar)
         {
             if (bossPresentation == null) bossPresentation = gameObject.AddComponent<FinalBossPresentation>();
@@ -365,6 +474,7 @@ public class WaveSystem : MonoBehaviour
         if (IsCleared) return;
         if (baseHealth != null && baseHealth.currentHealth <= 0f) return;
         IsCleared = true;
+        Phase = WavePhase.Cleared;
         StopAllCoroutines();
         if (baseHealth != null) baseHealth.EndCombat();
         foreach (Enemy living in livingEnemies)
