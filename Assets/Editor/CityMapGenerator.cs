@@ -123,6 +123,8 @@ public static class CityMapGenerator
             EditorUtility.DisplayProgressBar("City Map", "맵 배치 중...", 0.6f);
             BuildScene(wallLayer, boundsLayer);
             SetupPlayer(playerLayer);
+            // 장애물(자동차/통/나무/가구 등)도 벽처럼 막기 (길을 끊는 장애물은 제외)
+            Debug.Log("[CityMap] " + PropColliderBuilder.Build(decor, walls, wallLayer, PlazaStart()));
             SetupAtmosphere();
             DisableOldMap();
 

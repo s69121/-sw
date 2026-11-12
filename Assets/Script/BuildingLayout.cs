@@ -83,12 +83,16 @@ public static class BuildingLayout
         wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
         int wallLayer = LayerMask.NameToLayer(CityMap.BuildingWallLayer);
         wallTilemap = null;
-        foreach (Tilemap tm in Object.FindObjectsByType<Tilemap>())
-            if (tm.gameObject.layer == wallLayer && tm.GetComponent<TilemapCollider2D>() != null)
-            {
-                wallTilemap = tm;
-                break;
-            }
+        // 문 타일이 있는 건물 벽 타일맵 (장애물 충돌용 PropColliders 타일맵은 제외)
+        GameObject wallsGo = GameObject.Find("BuildingWalls");
+        if (wallsGo != null) wallTilemap = wallsGo.GetComponent<Tilemap>();
+        if (wallTilemap == null)
+            foreach (Tilemap tm in Object.FindObjectsByType<Tilemap>())
+                if (tm.gameObject.layer == wallLayer && tm.GetComponent<TilemapCollider2D>() != null && tm.name != "PropColliders")
+                {
+                    wallTilemap = tm;
+                    break;
+                }
         return wallTilemap != null;
     }
 
