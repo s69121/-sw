@@ -8,7 +8,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
 
 // 메뉴: Tools > City Map > Generate City Map
-// 폐허 도시 테마의 고정 크기 맵(100x100 칸)을 현재 씬에 생성함.
+// 폐허 도시 테마의 고정 크기 맵(132x132 칸, 4x4 블록)을 현재 씬에 생성함.
 //   - 금 간 도로 / 무너진 건물 잔해 / 불탄 자동차 / 말라 죽은 나무 + 어두운 조명
 //   - 공장 / 공원(울타리) / 경찰서(감옥 포함) / 연구소(유리벽 격리실 포함) 각 1개
 //   - 공장 벽, 공원 울타리, 경찰서 벽/감옥 창살은 BuildingWall 레이어 충돌체
@@ -22,23 +22,30 @@ public static class CityMapGenerator
     private const string TileDir = Root + "/Tiles";
     private const int PPU = 32;
 
-    private const int MapSize = 100;     // 칸 수 (1칸 = 1유닛)
     private const int Period = 32;       // 도로 간격
+    private const int Lots = 4;          // 블록 수 (가로/세로)
+    private const int MapSize = Lots * Period + 4; // 칸 수 132 (1칸 = 1유닛, 마지막 +4는 오른쪽/위쪽 끝 도로)
     private const int RoadW = 4;         // 도로 폭
     private const int WalkW = 2;         // 인도 폭
     private const int LotOffset = RoadW + WalkW; // 블록(부지) 시작 위치
     private const int LotSize = Period - RoadW - WalkW * 2; // 24
     private const int Seed = 20261109;
 
-    private enum Lot { Ruins, Plaza, Park, Factory, Police, Lab }
+    private enum Lot { Ruins, Plaza, Park, Factory, Police, Lab, Parking, Yard }
 
-    // 3x3 블록 배치 [bx, by]  (bx: 왼→오, by: 아래→위)
+    // 4x4 블록 배치 [bx, by]  (bx: 왼→오, by: 아래→위). 폐허 7/16 (3x3 때와 비슷한 비율)
+    //        x=0      x=1      x=2      x=3
+    //   y=3  폐허     주차장   공원     연구소
+    //   y=2  공장     폐허     야적장   폐허
+    //   y=1  폐허     광장     폐허     주차장
+    //   y=0  야적장   폐허     폐허     경찰서
     private static readonly Lot[,] Layout =
     {
-        // by = 0         1            2
-        { Lot.Ruins,   Lot.Factory, Lot.Ruins }, // bx = 0 (왼쪽)
-        { Lot.Ruins,   Lot.Plaza,   Lot.Park  }, // bx = 1 (가운데)
-        { Lot.Police,  Lot.Ruins,   Lot.Lab   }, // bx = 2 (오른쪽)
+        // by = 0         1            2            3
+        { Lot.Yard,    Lot.Ruins,   Lot.Factory, Lot.Ruins   }, // bx = 0 (왼쪽)
+        { Lot.Ruins,   Lot.Plaza,   Lot.Ruins,   Lot.Parking }, // bx = 1
+        { Lot.Ruins,   Lot.Ruins,   Lot.Yard,    Lot.Park    }, // bx = 2
+        { Lot.Police,  Lot.Parking, Lot.Ruins,   Lot.Lab     }, // bx = 3 (오른쪽)
     };
 
     private static Dictionary<string, Tile> T;
@@ -166,8 +173,8 @@ public static class CityMapGenerator
         rng = new System.Random(Seed);
 
         PaintStreets();
-        for (int bx = 0; bx < 3; bx++)
-            for (int by = 0; by < 3; by++)
+        for (int bx = 0; bx < Lots; bx++)
+            for (int by = 0; by < Lots; by++)
                 PaintLot(bx, by, Layout[bx, by]);
         PaintBorder();
 
@@ -214,8 +221,8 @@ public static class CityMapGenerator
 
         Undo.RecordObject(player, "Setup Player");
         player.layer = playerLayer;
-        // 광장 아래쪽(부서진 분수대 앞)에서 시작
-        player.transform.position = new Vector3(0.5f, -5.5f, 0f);
+        // 광장 아래쪽(부서진 분수대 앞, 부지 좌표 ix 12, iy 6)에서 시작
+        player.transform.position = PlazaStart();
 
         Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
         if (rb == null) rb = Undo.AddComponent<Rigidbody2D>(player);
@@ -232,6 +239,16 @@ public static class CityMapGenerator
         }
         if (player.GetComponent<PlayerMovement>() == null) Undo.AddComponent<PlayerMovement>(player);
         EditorUtility.SetDirty(player);
+    }
+
+    private static Vector3 PlazaStart()
+    {
+        float half = MapSize / 2f;
+        for (int bx = 0; bx < Lots; bx++)
+            for (int by = 0; by < Lots; by++)
+                if (Layout[bx, by] == Lot.Plaza)
+                    return new Vector3(LX(bx, 12) + 0.5f - half, LY(by, 6) + 0.5f - half, 0f);
+        return Vector3.zero;
     }
 
     // 폐허 분위기: 어둡고 누런 전역 조명 + 어두운 배경색
@@ -370,6 +387,8 @@ public static class CityMapGenerator
             case Lot.Factory: Factory(bx, by); break;
             case Lot.Police: Police(bx, by); break;
             case Lot.Lab: Lab(bx, by); break;
+            case Lot.Parking: Parking(bx, by); break;
+            case Lot.Yard: Yard(bx, by); break;
         }
     }
 
@@ -786,6 +805,91 @@ public static class CityMapGenerator
         PlaceDecor(LX(bx, 7), LY(by, 0), "toxic_puddle");
         PlaceDecor(LX(bx, 22), LY(by, 12), "toxic_puddle");
         Scatter(bx, by, 8, "weeds", "debris", "trash", "toxic_puddle", "papers");
+    }
+
+    // ----- 주차장: 아스팔트 + 주차 칸 4줄 + 차량. 좌우는 울타리(막힘), 위아래로 드나듦. 구석에 관리 부스 -----
+    private static void Parking(int bx, int by)
+    {
+        for (int ix = 0; ix < LotSize; ix++)
+            for (int iy = 0; iy < LotSize; iy++)
+                Set(ground, LX(bx, ix), LY(by, iy), Asphalt());
+
+        // 좌우 울타리 (가운데 2칸은 사람용 쪽문)
+        for (int iy = 0; iy < LotSize; iy++)
+        {
+            bool gate = iy == 11 || iy == 12;
+            WallTile(bx, by, 0, iy, gate ? "gate_v" : "fence_v");
+            WallTile(bx, by, LotSize - 1, iy, gate ? "gate_v" : "fence_v");
+        }
+
+        // 관리 부스 (3x3 벽, 위쪽에 문) — 왼쪽 아래 또는 오른쪽 아래
+        int boothX = rng.NextDouble() < 0.5 ? 2 : LotSize - 5;
+        for (int ix = boothX; ix <= boothX + 2; ix++)
+            for (int iy = 1; iy <= 3; iy++)
+            {
+                bool edge = ix == boothX || ix == boothX + 2 || iy == 1 || iy == 3;
+                if (!edge) { Set(ground, LX(bx, ix), LY(by, iy), "floor_police"); continue; }
+                WallTile(bx, by, ix, iy, ix == boothX + 1 && iy == 3 ? "door_steel" : "wall_police");
+            }
+
+        // 주차 칸 4줄 (각 2칸 높이, 칸마다 흰 선) + 통로
+        string[] cars = { "car_burnt", "car_rust_red", "car_rust_blue", "car_burnt", "police_car" };
+        foreach (int row in new[] { 5, 10, 15, 20 })
+        {
+            for (int ix = 2; ix <= LotSize - 3; ix++)
+            {
+                if (row == 5 && ix >= boothX - 1 && ix <= boothX + 3) continue; // 부스 옆은 비움
+                Set(ground, LX(bx, ix), LY(by, row), "lane_v");
+                Set(ground, LX(bx, ix), LY(by, row + 1), "lane_v");
+                if (ix % 2 == 0 && rng.NextDouble() < 0.55)
+                    PlaceCar(LX(bx, ix), LY(by, row), cars[rng.Next(cars.Length)], vertical: true);
+            }
+        }
+        Scatter(bx, by, 10, "debris", "debris", "rubble", "trash", "weeds", "crater");
+        AddZone(bx, by, "주차장", 0, 0, LotSize - 1, LotSize - 1, false);
+    }
+
+    // ----- 컨테이너 야적장: 울타리 + 문 2개, 안에 철판 벽 컨테이너 더미(막힘)가 미로처럼 쌓임 -----
+    private static void Yard(int bx, int by)
+    {
+        FillLot(bx, by, ("concrete", 0.45f), ("concrete_crack", 0.35f), ("oil_concrete", 0.2f));
+
+        // 울타리 + 문 2개 (네 방향 중 랜덤 2곳, 각 2칸)
+        var sides = new List<int> { 0, 1, 2, 3 };
+        int first = sides[rng.Next(4)];
+        sides.Remove(first);
+        int second = sides[rng.Next(3)];
+        for (int i = 0; i < LotSize; i++)
+        {
+            bool mid = i == 11 || i == 12;
+            WallTile(bx, by, i, 0, mid && (first == 0 || second == 0) ? "gate_h" : "fence_h");
+            WallTile(bx, by, i, LotSize - 1, mid && (first == 1 || second == 1) ? "gate_h" : "fence_h");
+            if (i == 0 || i == LotSize - 1) continue;
+            WallTile(bx, by, 0, i, mid && (first == 2 || second == 2) ? "gate_v" : "fence_v");
+            WallTile(bx, by, LotSize - 1, i, mid && (first == 3 || second == 3) ? "gate_v" : "fence_v");
+        }
+
+        // 컨테이너 더미: 2칸 폭 기둥 4열 x 2단. 일부는 빠지거나 짧아져서 통로(3칸)가 갈라짐
+        foreach (int cx in new[] { 3, 8, 14, 19 })
+        {
+            foreach (var (y0, y1) in new[] { (3, 9), (13, 20) })
+            {
+                if (rng.NextDouble() < 0.2) continue;
+                int top = y1 - rng.Next(0, 3);
+                for (int ix = cx; ix <= cx + 1; ix++)
+                    for (int iy = y0; iy <= top; iy++)
+                        WallTile(bx, by, ix, iy, "wall_factory");
+            }
+        }
+
+        // 바닥에 놓인 컨테이너/상자/드럼통 (통과)
+        for (int n = 0; n < 4; n++)
+        {
+            int ix = new[] { 6, 11, 17 }[rng.Next(3)], iy = rng.Next(2, LotSize - 3);
+            PlaceCar(LX(bx, ix), LY(by, iy), rng.NextDouble() < 0.5 ? "container_red" : "container_blue", vertical: true);
+        }
+        Scatter(bx, by, 14, "crate", "crate", "crate_broken", "barrel", "barrel_rust", "debris", "trash");
+        AddZone(bx, by, "야적장", 0, 0, LotSize - 1, LotSize - 1, false);
     }
 
     // 지붕 없는 건물: 바닥 + 외벽(BuildingWall 충돌)
