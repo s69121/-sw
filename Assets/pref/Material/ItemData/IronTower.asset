@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
+  m_Name: IronTower
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: IronTower
+  itemType: 0
+  icon: {fileID: -4706746621755632612, guid: 0d1003bbebfeac840afed03192ec878b, type: 3}
+  maxStack: 99
+  description: 
+  requiredMaterials:
+  - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
+    amount: 4
+  - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
+    amount: 4
+  - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
+    amount: 4
+  towerPrefab: {fileID: 5181625318192311561, guid: d2eea21ce646ce74b953dfb67bea48db, type: 3}
+  previewPrefab: {fileID: 2261650989560093107, guid: 80beb92a3e49e8041af9f62235984abd, type: 3}

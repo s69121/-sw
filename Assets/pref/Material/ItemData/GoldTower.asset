@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
+  m_Name: GoldTower
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: GoldTower
+  itemType: 0
+  icon: {fileID: 4677592374802939126, guid: 0d1003bbebfeac840afed03192ec878b, type: 3}
+  maxStack: 99
+  description: 
+  requiredMaterials:
+  - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
+    amount: 8
+  - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
+    amount: 8
+  - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
+    amount: 8
+  towerPrefab: {fileID: 8448443332406786550, guid: 8d01698978e8fe24797b12a3b6a92864, type: 3}
+  previewPrefab: {fileID: 4855704508793348252, guid: 0626ac525e69c2340a69d531a9141b6a, type: 3}

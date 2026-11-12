@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
+  m_Name: BladeTower
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: BladeTower
+  itemType: 0
+  icon: {fileID: -8175230540487783525, guid: c510cdc1f30762e4cb0facc194aee6ba, type: 3}
+  maxStack: 99
+  description: 
+  requiredMaterials:
+  - item: {fileID: 11400000, guid: a6928b947fe9008459e3407ef394ce75, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
+    amount: 7
+  - item: {fileID: 11400000, guid: e13f8613b0f66a040b3d7a31c55fa66a, type: 2}
+    amount: 3
+  towerPrefab: {fileID: 5769286301158108721, guid: 554a08b33f0834a48a7141e7fd3cdf48, type: 3}
+  previewPrefab: {fileID: 1748856753554414315, guid: fb5da9b542e115141ba439684e38be92, type: 3}

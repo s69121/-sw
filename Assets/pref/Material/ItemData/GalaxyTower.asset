@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
+  m_Name: GalaxyTower
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: GalaxyTower
+  itemType: 0
+  icon: {fileID: 3585014941289166974, guid: 0d1003bbebfeac840afed03192ec878b, type: 3}
+  maxStack: 99
+  description: 
+  requiredMaterials:
+  - item: {fileID: 11400000, guid: 4918d652600878744840b402b8e60618, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 7c864ae8243a4a94e98c263478c33701, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: 4eedc39f0af83094db05a7b2c639ead9, type: 2}
+    amount: 5
+  towerPrefab: {fileID: 5855642715264036504, guid: 742c371336170214892d0c766c54fc58, type: 3}
+  previewPrefab: {fileID: 8591514830730969744, guid: 62b18cd12a660b447b59a0cbe4f65bd9, type: 3}
