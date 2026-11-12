@@ -164,10 +164,10 @@ public static class CityMapGenerator
         walls.gameObject.layer = wallLayer;
         Rigidbody2D wallBody = walls.gameObject.AddComponent<Rigidbody2D>();
         wallBody.bodyType = RigidbodyType2D.Static;
+        // CompositeCollider2D(Merge)를 쓰면 이 맵에서 경로가 0개로 생성되어 벽 충돌이 통째로 사라짐
+        // → 타일 콜라이더를 그대로 사용 (타일당 박스 1개, Static이라 성능 문제 없음)
         TilemapCollider2D wallCol = walls.gameObject.AddComponent<TilemapCollider2D>();
-        wallCol.compositeOperation = Collider2D.CompositeOperation.Merge;
-        CompositeCollider2D composite = walls.gameObject.AddComponent<CompositeCollider2D>();
-        composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
+        wallCol.compositeOperation = Collider2D.CompositeOperation.None;
 
         occupied = new HashSet<Vector2Int>();
         rng = new System.Random(Seed);
