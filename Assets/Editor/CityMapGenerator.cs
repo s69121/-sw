@@ -13,12 +13,6 @@ using UnityEngine.Tilemaps;
 //   - 공장 / 공원(울타리) / 경찰서(감옥 포함) 각 1개
 //   - 공장 벽, 공원 울타리, 경찰서 벽/감옥 창살은 BuildingWall 레이어 충돌체
 //     → 플레이어(Player)와 적(Enemy) 모두 막힘
-//   - 장애물 규칙: "높고 큰 건 막고, 납작한 건 통과"
-//     막힘: 폐허 벽/잔해 더미/자동차/컨테이너/나무/드럼통/상자/기계/책상/분수/모래주머니 (Solid 목록)
-//     통과: 파편/잡초/쓰레기/웅덩이/벤치/가로등
-//     막히는 소품은 장식 타일맵에 그리고, 같은 칸에 투명 blocker 타일을 벽 타일맵에 깔아 충돌시킴
-//   - 폐허 건물은 2칸 폭 출입구 1~3개 (30%는 막다른 방), 도로 일부는 틈 2칸짜리 바리케이드
-//   - 랜덤 장애물은 다른 장애물과 2칸 이상 띄움 (1칸 틈에 적이 끼지 않게)
 //   - 레이어: Player / Enemy / BuildingWall / MapBounds 를 만들고 충돌 규칙 설정
 //   - 다시 실행하면 기존 CityMap을 지우고 새로 만듦
 public static class CityMapGenerator
@@ -48,7 +42,7 @@ public static class CityMapGenerator
     };
 
     private static Dictionary<string, Tile> T;
-    private static Tilemap ground, decor, vehicles, walls, border;
+    private static Tilemap ground, decor, walls, border;
     private static HashSet<Vector2Int> occupied;
     private static System.Random rng;
     private static CityMap mapInfo;
@@ -154,12 +148,10 @@ public static class CityMapGenerator
         gridObj.transform.SetParent(root.transform, false);
         gridObj.transform.position = new Vector3(-half, -half, 0f);
 
-        // Chunk: 32x32칸씩 묶어 그림 (빠름). 2칸짜리 자동차/컨테이너만 Individual로 따로 그려 잘리지 않게 함
-        ground = CreateTilemap(gridObj.transform, "Ground", -100, TilemapRenderer.Mode.Chunk);
-        decor = CreateTilemap(gridObj.transform, "Decor", -60, TilemapRenderer.Mode.Chunk);
-        vehicles = CreateTilemap(gridObj.transform, "Vehicles", -58, TilemapRenderer.Mode.Individual);
-        walls = CreateTilemap(gridObj.transform, "BuildingWalls", -50, TilemapRenderer.Mode.Chunk);
-        border = CreateTilemap(gridObj.transform, "Border", -50, TilemapRenderer.Mode.Chunk);
+        ground = CreateTilemap(gridObj.transform, "Ground", -100);
+        decor = CreateTilemap(gridObj.transform, "Decor", -60);
+        walls = CreateTilemap(gridObj.transform, "BuildingWalls", -50);
+        border = CreateTilemap(gridObj.transform, "Border", -50);
 
         // 벽/울타리/창살: 플레이어와 적 모두 막는 충돌체 (레이어 BuildingWall)
         walls.gameObject.layer = wallLayer;
@@ -174,7 +166,6 @@ public static class CityMapGenerator
         rng = new System.Random(Seed);
 
         PaintStreets();
-        RoadBarricades();
         for (int bx = 0; bx < 3; bx++)
             for (int by = 0; by < 3; by++)
                 PaintLot(bx, by, Layout[bx, by]);
@@ -191,18 +182,17 @@ public static class CityMapGenerator
 
         ground.CompressBounds();
         decor.CompressBounds();
-        vehicles.CompressBounds();
         walls.CompressBounds();
         border.CompressBounds();
     }
 
-    private static Tilemap CreateTilemap(Transform parent, string name, int order, TilemapRenderer.Mode mode)
+    private static Tilemap CreateTilemap(Transform parent, string name, int order)
     {
         GameObject obj = new GameObject(name, typeof(Tilemap), typeof(TilemapRenderer));
         obj.transform.SetParent(parent, false);
         TilemapRenderer r = obj.GetComponent<TilemapRenderer>();
         r.sortingOrder = order;
-        r.mode = mode;
+        r.mode = TilemapRenderer.Mode.Individual; // 2칸짜리 스프라이트(자동차/컨테이너)가 잘리지 않게
         return obj.GetComponent<Tilemap>();
     }
 
@@ -347,65 +337,10 @@ public static class CityMapGenerator
                         if (roadX && (ux == 0 || ux == 3) && uy < Period - WalkW - 1) PlaceCar(x, y, c, vertical: true);
                         if (roadY && (uy == 0 || uy == 3) && ux < Period - WalkW - 1) PlaceCar(x, y, c, vertical: false);
                     }
-                    else if (r < 0.02) PlaceDecor(x, y, "rubble", spaced: true);
+                    else if (r < 0.02) PlaceDecor(x, y, "rubble");
                     else if (r < 0.045) PlaceDecor(x, y, "debris");
                 }
             }
-        }
-    }
-
-    // 도로 바리케이드: 안쪽 도로 구간 절반에 모래주머니를 가로로 쌓고 2칸 틈만 남김
-    // (도로가 맵 전체를 가로지르는 안전한 고속도로가 되지 않게)
-    private static void RoadBarricades()
-    {
-        foreach (int road in new[] { Period, Period * 2 })
-        {
-            for (int seg = 0; seg < 3; seg++)
-            {
-                int mid = seg * Period + RoadW + (Period - RoadW) / 2; // 교차로 사이 구간 가운데
-                if (rng.NextDouble() < 0.5) Barricade(road, mid, vertical: true);   // 세로 도로를 가로막음
-                if (rng.NextDouble() < 0.5) Barricade(mid, road, vertical: false);  // 가로 도로를 가로막음
-            }
-        }
-    }
-
-    // vertical=true: x=road~road+3 세로 도로를 y=at 줄에서 가로막음 (양쪽 인도 2칸 포함 8칸)
-    private static void Barricade(int a, int b, bool vertical)
-    {
-        int roadStart = vertical ? a : b;
-        int from = roadStart - WalkW, to = roadStart + RoadW + WalkW - 1;
-        Vector3Int CellAt(int i) => vertical ? new Vector3Int(i, b, 0) : new Vector3Int(a, i, 0);
-
-        // 틈 2칸(gap, gap+1)은 이미 막힌 칸(자동차 등)이 아닌 곳으로 고름. 못 찾으면 바리케이드 생략
-        int gap = -1;
-        for (int tries = 0; tries < 10 && gap < 0; tries++)
-        {
-            int g = rng.Next(from, to);
-            if (walls.GetTile(CellAt(g)) == null && walls.GetTile(CellAt(g + 1)) == null) gap = g;
-        }
-        if (gap < 0) return;
-
-        bool wreck = rng.NextDouble() < 0.5;
-        for (int i = from; i <= to; i++)
-        {
-            if (i == gap || i == gap + 1) continue;
-            Vector3Int cell = CellAt(i);
-            if (walls.GetTile(cell) != null) continue; // 이미 막힘 (자동차 등)
-            decor.SetTile(cell, null);
-            // 도로 위 두 칸은 가끔 불탄 차로 막음
-            bool roadCell = i >= roadStart && i + 1 < roadStart + RoadW;
-            if (wreck && roadCell && i + 1 != gap && walls.GetTile(CellAt(i + 1)) == null)
-            {
-                decor.SetTile(CellAt(i + 1), null);
-                occupied.Remove((Vector2Int)cell);
-                occupied.Remove((Vector2Int)CellAt(i + 1));
-                PlaceCar(cell.x, cell.y, "car_burnt", vertical: !vertical);
-                wreck = false;
-                i++;
-                continue;
-            }
-            Deco(cell.x, cell.y, "sandbags");
-            occupied.Add((Vector2Int)cell);
         }
     }
 
@@ -478,7 +413,7 @@ public static class CityMapGenerator
     private static void Scatter(int bx, int by, int count, params string[] tiles)
     {
         for (int n = 0; n < count; n++)
-            PlaceDecor(LX(bx, rng.Next(LotSize)), LY(by, rng.Next(LotSize)), tiles[rng.Next(tiles.Length)], spaced: true);
+            PlaceDecor(LX(bx, rng.Next(LotSize)), LY(by, rng.Next(LotSize)), tiles[rng.Next(tiles.Length)]);
     }
 
     // 구역 등록 (부지 내부 좌표 ix0~ix1, iy0~iy1 포함)
@@ -502,97 +437,24 @@ public static class CityMapGenerator
         {
             foreach (int qy in new[] { 1, 13 })
             {
-                if (rng.NextDouble() < 0.1) continue;
+                if (rng.NextDouble() < 0.25) continue;
                 int w = rng.Next(6, 11), h = rng.Next(6, 11);
                 int x0 = qx + rng.Next(0, 10 - w + 1), y0 = qy + rng.Next(0, 10 - h + 1);
                 RuinShell(bx, by, x0, y0, x0 + w - 1, y0 + h - 1);
             }
         }
-        WallFragments(bx, by, rng.Next(3, 6));
 
         if (rng.NextDouble() < 0.5)
         {
             int ix = rng.Next(1, LotSize - 2), iy = rng.Next(1, LotSize - 2);
-            if (!SolidNear(LX(bx, ix), LY(by, iy), 2) && !SolidNear(LX(bx, ix) + 1, LY(by, iy) + 1, 2))
-                PlaceCar(LX(bx, ix), LY(by, iy), "car_burnt", vertical: rng.NextDouble() < 0.5);
+            PlaceCar(LX(bx, ix), LY(by, iy), "car_burnt", vertical: rng.NextDouble() < 0.5);
         }
         Scatter(bx, by, 22, "rubble", "rubble", "debris", "debris", "crater", "dead_tree", "weeds", "weeds", "bush_dead", "barrel_rust", "trash");
     }
 
-    // 빈 땅에 무너진 벽 조각 (길이 4~7, 40%는 ㄱ자). 엄폐물 + 짧은 막다른 길 역할.
-    // 다른 장애물과 2칸 이상 떨어진 곳에만 놓아서 1칸 틈이 생기지 않게 함
-    private static void WallFragments(int bx, int by, int count)
-    {
-        for (int n = 0; n < count; n++)
-        {
-            for (int attempt = 0; attempt < 25; attempt++)
-            {
-                var cells = new List<Vector2Int>();
-                int ix = rng.Next(1, LotSize - 1), iy = rng.Next(1, LotSize - 1);
-                bool horizontal = rng.NextDouble() < 0.5;
-                int len = rng.Next(4, 8);
-                for (int k = 0; k < len; k++)
-                    cells.Add(horizontal ? new Vector2Int(ix + k, iy) : new Vector2Int(ix, iy + k));
-                if (rng.NextDouble() < 0.4)
-                {
-                    Vector2Int end = cells[cells.Count - 1];
-                    int arm = rng.Next(3, 6), dir = rng.NextDouble() < 0.5 ? 1 : -1;
-                    for (int k = 1; k <= arm; k++)
-                        cells.Add(horizontal ? new Vector2Int(end.x, end.y + k * dir) : new Vector2Int(end.x + k * dir, end.y));
-                }
-
-                bool ok = true;
-                foreach (Vector2Int c in cells)
-                {
-                    if (c.x < 1 || c.y < 1 || c.x > LotSize - 2 || c.y > LotSize - 2) { ok = false; break; }
-                    int x = LX(bx, c.x), y = LY(by, c.y);
-                    if (occupied.Contains(new Vector2Int(x, y)) || SolidNear(x, y, 2)) { ok = false; break; }
-                }
-                if (!ok) continue;
-
-                foreach (Vector2Int c in cells)
-                {
-                    int x = LX(bx, c.x), y = LY(by, c.y);
-                    Deco(x, y, rng.NextDouble() < 0.8 ? "wall_ruin" : "rubble");
-                    occupied.Add(new Vector2Int(x, y));
-                }
-                break;
-            }
-        }
-    }
-
-    // 무너진 건물: 무너진 벽으로 둘러싸인 방 (막힘). 2칸 폭 출입구 1~3개, 30%는 입구 하나뿐인 막다른 방
+    // 무너진 건물: 벽이 군데군데 끊긴 콘크리트 뼈대 (장식 타일이라 적도 지나갈 수 있음)
     private static void RuinShell(int bx, int by, int ix0, int iy0, int ix1, int iy1)
     {
-        var openings = new HashSet<Vector2Int>();
-        int count = rng.NextDouble() < 0.3 ? 1 : rng.Next(2, 4);
-        var sides = new List<int> { 0, 1, 2, 3 };
-        for (int i = sides.Count - 1; i > 0; i--)
-        {
-            int j = rng.Next(i + 1);
-            (sides[i], sides[j]) = (sides[j], sides[i]);
-        }
-        for (int n = 0; n < count; n++)
-        {
-            int side = sides[n];
-            bool horizontal = side < 2; // 0: 아래, 1: 위, 2: 왼쪽, 3: 오른쪽
-            int length = horizontal ? ix1 - ix0 + 1 : iy1 - iy0 + 1;
-            int start = rng.Next(1, length - 2); // 모서리는 피함
-            for (int k = 0; k < 2; k++)
-            {
-                int ix = horizontal ? ix0 + start + k : (side == 2 ? ix0 : ix1);
-                int iy = horizontal ? (side == 0 ? iy0 : iy1) : iy0 + start + k;
-                openings.Add(new Vector2Int(ix, iy));
-            }
-        }
-
-        // 방 안 장애물: 벽에서 3칸 이상, 다른 장애물과 2칸 이상 떨어진 곳만 (1칸 틈 방지)
-        bool InnerSolidOk(int ix, int iy)
-        {
-            int toEdge = Mathf.Min(Mathf.Min(ix - ix0, ix1 - ix), Mathf.Min(iy - iy0, iy1 - iy));
-            return toEdge >= 3 && !SolidNear(LX(bx, ix), LY(by, iy), 2);
-        }
-
         for (int ix = ix0; ix <= ix1; ix++)
         {
             for (int iy = iy0; iy <= iy1; iy++)
@@ -602,17 +464,19 @@ public static class CityMapGenerator
                 if (occupied.Contains(p)) continue;
                 Set(ground, x, y, rng.NextDouble() < 0.6 ? "concrete_crack" : "rubble_floor");
                 bool edge = ix == ix0 || ix == ix1 || iy == iy0 || iy == iy1;
-                double r = rng.NextDouble();
-                if (edge && openings.Contains(new Vector2Int(ix, iy)))
+                if (edge)
                 {
-                    if (r < 0.3) Deco(x, y, "debris"); // 출입구: 납작한 파편만
+                    double r = rng.NextDouble();
+                    if (r < 0.65) decor.SetTile(new Vector3Int(x, y, 0), T["wall_ruin"]);
+                    else if (r < 0.85) decor.SetTile(new Vector3Int(x, y, 0), T["rubble"]);
                 }
-                else if (edge)
+                else
                 {
-                    Deco(x, y, r < 0.8 ? "wall_ruin" : "rubble");
+                    double r = rng.NextDouble();
+                    if (r < 0.08) decor.SetTile(new Vector3Int(x, y, 0), T["debris"]);
+                    else if (r < 0.12) decor.SetTile(new Vector3Int(x, y, 0), T["rubble"]);
+                    else if (r < 0.14) decor.SetTile(new Vector3Int(x, y, 0), T["crate_broken"]);
                 }
-                else if (r < 0.08) Deco(x, y, "debris");
-                else if (r < 0.16 && InnerSolidOk(ix, iy)) Deco(x, y, r < 0.12 ? "rubble" : "crate_broken");
                 occupied.Add(p);
             }
         }
@@ -693,7 +557,7 @@ public static class CityMapGenerator
             if (ix >= 9 && ix <= 14) continue;
             if (iy >= 9 && iy <= 14) continue;
             double r = rng.NextDouble();
-            PlaceDecor(LX(bx, ix), LY(by, iy), r < 0.45 ? "dead_tree" : r < 0.8 ? "tree_sick" : "bush_dead", spaced: true);
+            PlaceDecor(LX(bx, ix), LY(by, iy), r < 0.45 ? "dead_tree" : r < 0.8 ? "tree_sick" : "bush_dead");
         }
         // 놀이터 (모래) + 녹슨 놀이기구
         for (int ix = 16; ix <= 21; ix++)
@@ -848,41 +712,7 @@ public static class CityMapGenerator
 
     private static void Inside(int bx, int by, int ix, int iy, string tile)
     {
-        Deco(LX(bx, ix), LY(by, iy), tile);
-    }
-
-    // ===================== 장애물 =====================
-
-    // 높고 큰 소품 = 막힘. 나머지(파편/잡초/쓰레기/웅덩이/벤치/가로등/바닥 무늬)는 통과
-    private static readonly HashSet<string> Solid = new HashSet<string>
-    {
-        "wall_ruin", "rubble", "dead_tree", "tree_sick", "barrel", "barrel_rust", "barrel_fire",
-        "crate", "crate_broken", "sandbags", "fountain_broken", "machine", "cabinet", "police_desk", "chimney",
-    };
-
-    // 장식 타일을 그리고, 막히는 소품이면 같은 칸에 투명 blocker를 벽 타일맵에 깔아 충돌시킴
-    private static void Deco(int x, int y, string tile)
-    {
-        decor.SetTile(new Vector3Int(x, y, 0), T[tile]);
-        if (Solid.Contains(tile)) Block(x, y);
-    }
-
-    private static void Block(int x, int y)
-    {
-        Vector3Int cell = new Vector3Int(x, y, 0);
-        if (walls.GetTile(cell) == null) walls.SetTile(cell, T["blocker"]);
-    }
-
-    // (x, y) 주변 radius칸 안에 막힌 칸(벽/장애물)이 있는지
-    private static bool SolidNear(int x, int y, int radius)
-    {
-        for (int dx = -radius; dx <= radius; dx++)
-            for (int dy = -radius; dy <= radius; dy++)
-            {
-                TileBase t = walls.GetTile(new Vector3Int(x + dx, y + dy, 0));
-                if (t is Tile tile && tile.colliderType != Tile.ColliderType.None) return true;
-            }
-        return false;
+        decor.SetTile(new Vector3Int(LX(bx, ix), LY(by, iy), 0), T[tile]);
     }
 
     // ===================== 배치 도우미 =====================
@@ -896,27 +726,23 @@ public static class CityMapGenerator
 
     private const int Variants = 3;
 
-    // spaced: 랜덤 배치용. 막히는 소품이 다른 장애물과 2칸 안에 붙으면 생략 (1칸 틈 방지)
-    private static void PlaceDecor(int x, int y, string tile, int reserveRadius = 0, bool spaced = false)
+    private static void PlaceDecor(int x, int y, string tile, int reserveRadius = 0)
     {
         Vector2Int p = new Vector2Int(x, y);
         if (occupied.Contains(p)) return;
-        if (spaced && Solid.Contains(tile) && SolidNear(x, y, 2)) return;
-        Deco(x, y, tile);
+        decor.SetTile(new Vector3Int(x, y, 0), T[tile]);
         for (int dx = -reserveRadius; dx <= reserveRadius; dx++)
             for (int dy = -reserveRadius; dy <= reserveRadius; dy++)
                 occupied.Add(new Vector2Int(x + dx, y + dy));
     }
 
-    // 자동차/컨테이너는 2칸짜리 (세로: 위쪽 칸까지, 가로: 오른쪽 칸까지). 두 칸 모두 막힘
+    // 자동차/컨테이너는 2칸짜리 (세로: 위쪽 칸까지, 가로: 오른쪽 칸까지)
     private static void PlaceCar(int x, int y, string tile, bool vertical)
     {
         Vector2Int a = new Vector2Int(x, y);
         Vector2Int b = vertical ? new Vector2Int(x, y + 1) : new Vector2Int(x + 1, y);
         if (occupied.Contains(a) || occupied.Contains(b)) return;
-        vehicles.SetTile(new Vector3Int(x, y, 0), T[vertical ? tile : tile + "_h"]);
-        Block(a.x, a.y);
-        Block(b.x, b.y);
+        decor.SetTile(new Vector3Int(x, y, 0), T[vertical ? tile : tile + "_h"]);
         occupied.Add(a);
         occupied.Add(b);
     }
@@ -1007,8 +833,6 @@ public static class CityMapGenerator
         Add("jail_bars", Art.JailBars(false), true);
         Add("jail_door", Art.JailBars(true), true);
         Add("barrier", Art.Barrier());
-        // 투명 충돌 타일: 막히는 소품(장식 타일맵) 밑 칸을 벽 타일맵에서 막음
-        Add("blocker", new Px(), true);
 
         // 폐허 소품 (충돌 없음)
         Add("wall_ruin", Art.RuinWall());
