@@ -8,11 +8,11 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
 
 // 메뉴: Tools > City Map > Generate City Map
-// 폐허 도시 테마의 고정 크기 맵(100x100 칸)을 현재 씬에 생성함.
+// 폐허 도시 테마의 고정 크기 맵(132x132 칸, 4x4 블록)을 현재 씬에 생성함.
 //   - 금 간 도로 / 무너진 건물 잔해 / 불탄 자동차 / 말라 죽은 나무 + 어두운 조명
-//   - 공장 / 공원(울타리) / 경찰서(감옥 포함) 각 1개
+//   - 공장 / 공원(울타리) / 경찰서(감옥 포함) / 연구소(유리벽 격리실 포함) 각 1개
 //   - 공장 벽, 공원 울타리, 경찰서 벽/감옥 창살은 BuildingWall 레이어 충돌체
-//     → 적(Enemy)은 막히고 플레이어(Player)는 통과해서 들어갈 수 있음
+//     → 플레이어(Player)와 적(Enemy) 모두 막힘
 //   - 레이어: Player / Enemy / BuildingWall / MapBounds 를 만들고 충돌 규칙 설정
 //   - 다시 실행하면 기존 CityMap을 지우고 새로 만듦
 public static class CityMapGenerator
@@ -22,23 +22,30 @@ public static class CityMapGenerator
     private const string TileDir = Root + "/Tiles";
     private const int PPU = 32;
 
-    private const int MapSize = 100;     // 칸 수 (1칸 = 1유닛)
     private const int Period = 32;       // 도로 간격
+    private const int Lots = 4;          // 블록 수 (가로/세로)
+    private const int MapSize = Lots * Period + 4; // 칸 수 132 (1칸 = 1유닛, 마지막 +4는 오른쪽/위쪽 끝 도로)
     private const int RoadW = 4;         // 도로 폭
     private const int WalkW = 2;         // 인도 폭
     private const int LotOffset = RoadW + WalkW; // 블록(부지) 시작 위치
     private const int LotSize = Period - RoadW - WalkW * 2; // 24
     private const int Seed = 20261109;
 
-    private enum Lot { Ruins, Plaza, Park, Factory, Police }
+    private enum Lot { Ruins, Plaza, Park, Factory, Police, Lab, Parking, Yard }
 
-    // 3x3 블록 배치 [bx, by]  (bx: 왼→오, by: 아래→위)
+    // 4x4 블록 배치 [bx, by]  (bx: 왼→오, by: 아래→위). 폐허 7/16 (3x3 때와 비슷한 비율)
+    //        x=0      x=1      x=2      x=3
+    //   y=3  폐허     주차장   공원     연구소
+    //   y=2  공장     폐허     야적장   폐허
+    //   y=1  폐허     광장     폐허     주차장
+    //   y=0  야적장   폐허     폐허     경찰서
     private static readonly Lot[,] Layout =
     {
-        // by = 0         1            2
-        { Lot.Ruins,   Lot.Factory, Lot.Ruins }, // bx = 0 (왼쪽)
-        { Lot.Ruins,   Lot.Plaza,   Lot.Park  }, // bx = 1 (가운데)
-        { Lot.Police,  Lot.Ruins,   Lot.Ruins }, // bx = 2 (오른쪽)
+        // by = 0         1            2            3
+        { Lot.Yard,    Lot.Ruins,   Lot.Factory, Lot.Ruins   }, // bx = 0 (왼쪽)
+        { Lot.Ruins,   Lot.Plaza,   Lot.Ruins,   Lot.Parking }, // bx = 1
+        { Lot.Ruins,   Lot.Ruins,   Lot.Yard,    Lot.Park    }, // bx = 2
+        { Lot.Police,  Lot.Parking, Lot.Ruins,   Lot.Lab     }, // bx = 3 (오른쪽)
     };
 
     private static Dictionary<string, Tile> T;
@@ -102,7 +109,7 @@ public static class CityMapGenerator
                 EditorUtility.DisplayDialog("City Map", "빈 레이어 슬롯이 부족해서 레이어를 만들 수 없습니다.", "확인");
                 return;
             }
-            Physics2D.IgnoreLayerCollision(playerLayer, wallLayer, true);
+            Physics2D.IgnoreLayerCollision(playerLayer, wallLayer, false);
             Physics2D.IgnoreLayerCollision(enemyLayer, wallLayer, false);
             Physics2D.IgnoreLayerCollision(playerLayer, boundsLayer, false);
             Physics2D.IgnoreLayerCollision(enemyLayer, boundsLayer, false);
@@ -153,7 +160,7 @@ public static class CityMapGenerator
         walls = CreateTilemap(gridObj.transform, "BuildingWalls", -50);
         border = CreateTilemap(gridObj.transform, "Border", -50);
 
-        // 벽/울타리/창살: 적만 막는 충돌체 (레이어 BuildingWall, 플레이어는 이 레이어와 충돌 안 함)
+        // 벽/울타리/창살: 플레이어와 적 모두 막는 충돌체 (레이어 BuildingWall)
         walls.gameObject.layer = wallLayer;
         Rigidbody2D wallBody = walls.gameObject.AddComponent<Rigidbody2D>();
         wallBody.bodyType = RigidbodyType2D.Static;
@@ -166,8 +173,8 @@ public static class CityMapGenerator
         rng = new System.Random(Seed);
 
         PaintStreets();
-        for (int bx = 0; bx < 3; bx++)
-            for (int by = 0; by < 3; by++)
+        for (int bx = 0; bx < Lots; bx++)
+            for (int by = 0; by < Lots; by++)
                 PaintLot(bx, by, Layout[bx, by]);
         PaintBorder();
 
@@ -214,8 +221,8 @@ public static class CityMapGenerator
 
         Undo.RecordObject(player, "Setup Player");
         player.layer = playerLayer;
-        // 광장 아래쪽(부서진 분수대 앞)에서 시작
-        player.transform.position = new Vector3(0.5f, -5.5f, 0f);
+        // 광장 아래쪽(부서진 분수대 앞, 부지 좌표 ix 12, iy 6)에서 시작
+        player.transform.position = PlazaStart();
 
         Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
         if (rb == null) rb = Undo.AddComponent<Rigidbody2D>(player);
@@ -232,6 +239,16 @@ public static class CityMapGenerator
         }
         if (player.GetComponent<PlayerMovement>() == null) Undo.AddComponent<PlayerMovement>(player);
         EditorUtility.SetDirty(player);
+    }
+
+    private static Vector3 PlazaStart()
+    {
+        float half = MapSize / 2f;
+        for (int bx = 0; bx < Lots; bx++)
+            for (int by = 0; by < Lots; by++)
+                if (Layout[bx, by] == Lot.Plaza)
+                    return new Vector3(LX(bx, 12) + 0.5f - half, LY(by, 6) + 0.5f - half, 0f);
+        return Vector3.zero;
     }
 
     // 폐허 분위기: 어둡고 누런 전역 조명 + 어두운 배경색
@@ -369,6 +386,9 @@ public static class CityMapGenerator
             case Lot.Park: Park(bx, by); break;
             case Lot.Factory: Factory(bx, by); break;
             case Lot.Police: Police(bx, by); break;
+            case Lot.Lab: Lab(bx, by); break;
+            case Lot.Parking: Parking(bx, by); break;
+            case Lot.Yard: Yard(bx, by); break;
         }
     }
 
@@ -532,7 +552,7 @@ public static class CityMapGenerator
             }
         }
 
-        // 울타리 (BuildingWall 충돌) + 네 방향 문
+        // 울타리 (BuildingWall 충돌) + 네 방향 문 (문은 통과 가능)
         for (int i = 0; i < LotSize; i++)
         {
             bool gate = i == 11 || i == 12;
@@ -624,11 +644,18 @@ public static class CityMapGenerator
     {
         FillLot(bx, by, ("concrete", 0.55f), ("concrete_crack", 0.4f), ("rubble_floor", 0.05f));
         Building(bx, by, "floor_police", "wall_police", FX0, FY0, FX1, FY1);
+        // 출입구 2개: 정문(아래 가운데) + 뒷문(위쪽 벽, 사무실 쪽) → 건물을 관통하는 길
         WallTile(bx, by, 11, FY0, "door_steel");
         WallTile(bx, by, 12, FY0, "door_steel");
+        WallTile(bx, by, 15, FY1, "door_steel");
+        WallTile(bx, by, 16, FY1, "door_steel");
         // 정문에서 인도까지 길
         for (int iy = 0; iy < FY0; iy++)
             for (int ix = 10; ix <= 13; ix++)
+                Set(ground, LX(bx, ix), LY(by, iy), "concrete");
+        // 뒷문에서 인도까지 길
+        for (int iy = FY1 + 1; iy < LotSize; iy++)
+            for (int ix = 15; ix <= 16; ix++)
                 Set(ground, LX(bx, ix), LY(by, iy), "concrete");
 
         // 가운데 벽 (왼쪽: 감옥 | 오른쪽: 사무실), 아래쪽 복도 iy 5~7
@@ -685,6 +712,184 @@ public static class CityMapGenerator
         PlaceCar(LX(bx, 18), LY(by, 1), "police_car", vertical: true);
         foreach (int ix in new[] { 8, 9, 14, 15 }) PlaceDecor(LX(bx, ix), LY(by, 2), "sandbags");
         Scatter(bx, by, 8, "debris", "rubble", "weeds");
+    }
+
+    // ----- 연구소: 흰 벽 건물. 출입구 2개(아래 정문 + 오른쪽 비상구), 가운데 복도 + 방 5개 -----
+    //   아래층: 창고 | 로비 | 서버실      위층: 실험실 A | 유리벽 격리실(깨진 틈 하나 = 막다른 방) | 실험실 B
+    //   실험실 B는 비상구로 이어져서 "정문 → 복도 → 실험실 B → 비상구" 탈출 루트가 됨
+    private const int RX0 = 2, RX1 = 21, RY0 = 3, RY1 = 20;
+
+    private static void Lab(int bx, int by)
+    {
+        FillLot(bx, by, ("concrete", 0.5f), ("concrete_crack", 0.35f), ("grass_dead", 0.15f));
+        Building(bx, by, "floor_lab", "wall_lab", RX0, RY0, RX1, RY1);
+
+        // 출입구: 정문(아래 가운데) + 비상구(오른쪽 벽 위쪽)
+        WallTile(bx, by, 11, RY0, "door_lab");
+        WallTile(bx, by, 12, RY0, "door_lab");
+        WallTile(bx, by, RX1, 16, "door_lab");
+        WallTile(bx, by, RX1, 17, "door_lab");
+        for (int iy = 0; iy < RY0; iy++)
+            for (int ix = 10; ix <= 13; ix++)
+                Set(ground, LX(bx, ix), LY(by, iy), "concrete");
+
+        // 아래층 칸막이 (로비 ix 10~13)
+        for (int iy = RY0 + 1; iy <= 7; iy++)
+        {
+            WallTile(bx, by, 9, iy, "wall_lab");
+            WallTile(bx, by, 14, iy, "wall_lab");
+        }
+        // 복도(iy 9~10) 아래 벽: 창고 문 5~6, 로비는 10~13 트임, 서버실 문 17~18
+        for (int ix = RX0 + 1; ix <= RX1 - 1; ix++)
+        {
+            bool open = (ix >= 5 && ix <= 6) || (ix >= 10 && ix <= 13) || (ix >= 17 && ix <= 18);
+            if (!open) WallTile(bx, by, ix, 8, "wall_lab");
+        }
+        // 복도 위 벽(iy 11): 실험실 A 문 5~6, 격리실은 유리벽(11~12만 깨짐), 실험실 B 문 17~18
+        for (int ix = RX0 + 1; ix <= RX1 - 1; ix++)
+        {
+            if (ix == 5 || ix == 6 || ix == 17 || ix == 18) continue;
+            if (ix == 11 || ix == 12) { Inside(bx, by, ix, 11, "glass_shards"); continue; }
+            bool tank = ix >= 10 && ix <= 14;
+            WallTile(bx, by, ix, 11, tank ? "glass_wall" : "wall_lab");
+        }
+        // 위층 칸막이: 격리실 양옆 유리벽
+        for (int iy = 12; iy <= RY1 - 1; iy++)
+        {
+            WallTile(bx, by, 9, iy, "glass_wall");
+            WallTile(bx, by, 15, iy, "glass_wall");
+        }
+        AddZone(bx, by, "연구소", RX0, RY0, RX1, RY1, true);
+
+        // 창고: 위험물 드럼통 + 상자
+        Inside(bx, by, 3, 4, "barrel_hazard");
+        Inside(bx, by, 4, 4, "barrel_hazard");
+        Inside(bx, by, 3, 5, "barrel_hazard");
+        Inside(bx, by, 8, 4, "crate");
+        Inside(bx, by, 8, 5, "crate_broken");
+        // 로비: 흩어진 서류, 깨진 유리
+        Inside(bx, by, 11, 6, "papers");
+        Inside(bx, by, 12, 5, "glass_shards");
+        // 서버실: 서버 랙 두 줄
+        foreach (int ix in new[] { 16, 19 })
+            for (int iy = 5; iy <= 6; iy++)
+                Inside(bx, by, ix, iy, "server_rack");
+        // 복도
+        Inside(bx, by, 4, 9, "papers");
+        Inside(bx, by, 15, 10, "papers");
+        Inside(bx, by, 8, 10, "toxic_puddle");
+        // 실험실 A: 실험대 두 줄 + 콘솔 + 보관함
+        for (int ix = 4; ix <= 6; ix++)
+        {
+            Inside(bx, by, ix, 14, "lab_bench");
+            Inside(bx, by, ix, 17, "lab_bench");
+        }
+        Inside(bx, by, 3, 19, "lab_console");
+        Inside(bx, by, 8, 19, "cabinet");
+        // 격리실: 깨진 표본 수조 + 가운데 콘솔 + 새어 나온 약품
+        foreach (int ix in new[] { 10, 12, 14 }) Inside(bx, by, ix, 18, "specimen_tank");
+        Inside(bx, by, 12, 15, "lab_console");
+        Inside(bx, by, 11, 13, "toxic_puddle");
+        Inside(bx, by, 13, 16, "glass_shards");
+        // 실험실 B: 실험대 + 콘솔 + 보관함 (비상구 앞 ix 20, iy 16~17은 비움)
+        Inside(bx, by, 17, 14, "lab_bench");
+        Inside(bx, by, 18, 14, "lab_bench");
+        Inside(bx, by, 16, 19, "cabinet");
+        Inside(bx, by, 19, 19, "lab_console");
+        Inside(bx, by, 18, 17, "papers");
+
+        // 앞마당: 위험물 드럼통, 버려진 승합차, 독성 웅덩이
+        PlaceDecor(LX(bx, 2), LY(by, 1), "barrel_hazard");
+        PlaceDecor(LX(bx, 5), LY(by, 1), "barrel_hazard");
+        PlaceCar(LX(bx, 17), LY(by, 1), "car_rust_blue", vertical: false);
+        PlaceDecor(LX(bx, 7), LY(by, 0), "toxic_puddle");
+        PlaceDecor(LX(bx, 22), LY(by, 12), "toxic_puddle");
+        Scatter(bx, by, 8, "weeds", "debris", "trash", "toxic_puddle", "papers");
+    }
+
+    // ----- 주차장: 아스팔트 + 주차 칸 4줄 + 차량. 좌우는 울타리(막힘), 위아래로 드나듦. 구석에 관리 부스 -----
+    private static void Parking(int bx, int by)
+    {
+        for (int ix = 0; ix < LotSize; ix++)
+            for (int iy = 0; iy < LotSize; iy++)
+                Set(ground, LX(bx, ix), LY(by, iy), Asphalt());
+
+        // 좌우 울타리 (가운데 2칸은 사람용 쪽문)
+        for (int iy = 0; iy < LotSize; iy++)
+        {
+            bool gate = iy == 11 || iy == 12;
+            WallTile(bx, by, 0, iy, gate ? "gate_v" : "fence_v");
+            WallTile(bx, by, LotSize - 1, iy, gate ? "gate_v" : "fence_v");
+        }
+
+        // 관리 부스 (3x3 벽, 위쪽에 문) — 왼쪽 아래 또는 오른쪽 아래
+        int boothX = rng.NextDouble() < 0.5 ? 2 : LotSize - 5;
+        for (int ix = boothX; ix <= boothX + 2; ix++)
+            for (int iy = 1; iy <= 3; iy++)
+            {
+                bool edge = ix == boothX || ix == boothX + 2 || iy == 1 || iy == 3;
+                if (!edge) { Set(ground, LX(bx, ix), LY(by, iy), "floor_police"); continue; }
+                WallTile(bx, by, ix, iy, ix == boothX + 1 && iy == 3 ? "door_steel" : "wall_police");
+            }
+
+        // 주차 칸 4줄 (각 2칸 높이, 칸마다 흰 선) + 통로
+        string[] cars = { "car_burnt", "car_rust_red", "car_rust_blue", "car_burnt", "police_car" };
+        foreach (int row in new[] { 5, 10, 15, 20 })
+        {
+            for (int ix = 2; ix <= LotSize - 3; ix++)
+            {
+                if (row == 5 && ix >= boothX - 1 && ix <= boothX + 3) continue; // 부스 옆은 비움
+                Set(ground, LX(bx, ix), LY(by, row), "lane_v");
+                Set(ground, LX(bx, ix), LY(by, row + 1), "lane_v");
+                if (ix % 2 == 0 && rng.NextDouble() < 0.55)
+                    PlaceCar(LX(bx, ix), LY(by, row), cars[rng.Next(cars.Length)], vertical: true);
+            }
+        }
+        Scatter(bx, by, 10, "debris", "debris", "rubble", "trash", "weeds", "crater");
+        AddZone(bx, by, "주차장", 0, 0, LotSize - 1, LotSize - 1, false);
+    }
+
+    // ----- 컨테이너 야적장: 울타리 + 문 2개, 안에 철판 벽 컨테이너 더미(막힘)가 미로처럼 쌓임 -----
+    private static void Yard(int bx, int by)
+    {
+        FillLot(bx, by, ("concrete", 0.45f), ("concrete_crack", 0.35f), ("oil_concrete", 0.2f));
+
+        // 울타리 + 문 2개 (네 방향 중 랜덤 2곳, 각 2칸)
+        var sides = new List<int> { 0, 1, 2, 3 };
+        int first = sides[rng.Next(4)];
+        sides.Remove(first);
+        int second = sides[rng.Next(3)];
+        for (int i = 0; i < LotSize; i++)
+        {
+            bool mid = i == 11 || i == 12;
+            WallTile(bx, by, i, 0, mid && (first == 0 || second == 0) ? "gate_h" : "fence_h");
+            WallTile(bx, by, i, LotSize - 1, mid && (first == 1 || second == 1) ? "gate_h" : "fence_h");
+            if (i == 0 || i == LotSize - 1) continue;
+            WallTile(bx, by, 0, i, mid && (first == 2 || second == 2) ? "gate_v" : "fence_v");
+            WallTile(bx, by, LotSize - 1, i, mid && (first == 3 || second == 3) ? "gate_v" : "fence_v");
+        }
+
+        // 컨테이너 더미: 2칸 폭 기둥 4열 x 2단. 일부는 빠지거나 짧아져서 통로(3칸)가 갈라짐
+        foreach (int cx in new[] { 3, 8, 14, 19 })
+        {
+            foreach (var (y0, y1) in new[] { (3, 9), (13, 20) })
+            {
+                if (rng.NextDouble() < 0.2) continue;
+                int top = y1 - rng.Next(0, 3);
+                for (int ix = cx; ix <= cx + 1; ix++)
+                    for (int iy = y0; iy <= top; iy++)
+                        WallTile(bx, by, ix, iy, "wall_factory");
+            }
+        }
+
+        // 바닥에 놓인 컨테이너/상자/드럼통 (통과)
+        for (int n = 0; n < 4; n++)
+        {
+            int ix = new[] { 6, 11, 17 }[rng.Next(3)], iy = rng.Next(2, LotSize - 3);
+            PlaceCar(LX(bx, ix), LY(by, iy), rng.NextDouble() < 0.5 ? "container_red" : "container_blue", vertical: true);
+        }
+        Scatter(bx, by, 14, "crate", "crate", "crate_broken", "barrel", "barrel_rust", "debris", "trash");
+        AddZone(bx, by, "야적장", 0, 0, LotSize - 1, LotSize - 1, false);
     }
 
     // 지붕 없는 건물: 바닥 + 외벽(BuildingWall 충돌)
@@ -784,6 +989,14 @@ public static class CityMapGenerator
     private static readonly Vector2 TallPivot = new Vector2(0.5f, 0.25f);  // 32x64: 아래 칸 + 위 칸
     private static readonly Vector2 WidePivot = new Vector2(0.25f, 0.5f);  // 64x32: 왼쪽 칸 + 오른쪽 칸
 
+    // 출입구: 벽 타일맵에 그려지지만 충돌체가 없어서 플레이어/적 모두 지나갈 수 있음
+    //   공원 문(gate, 동서남북 4개), 공장 정문 셔터 + 옆문, 경찰서 정문 + 뒷문, 연구소 정문 + 비상구.
+    //   감옥 창살문(jail_door)은 닫힌 채로 둠
+    public static readonly HashSet<string> Passable = new HashSet<string>
+    {
+        "gate_h", "gate_v", "door_shutter", "door_steel", "door_lab",
+    };
+
     private static void BuildTiles()
     {
         T = new Dictionary<string, Tile>();
@@ -813,6 +1026,7 @@ public static class CityMapGenerator
         Add("floor_police", Art.PoliceFloor());
         Add("floor_jail", Art.JailFloor());
         Add("floor_factory", Art.FactoryFloor());
+        Add("floor_lab", Art.LabFloor());
 
         // 벽 / 문 / 울타리 / 창살 (충돌 → 적만 막힘)
         Add("wall_police", Art.Wall(new Color32(50, 60, 84, 255), new Color32(28, 34, 50, 255), new Color32(150, 128, 52, 255)), true);
@@ -825,6 +1039,9 @@ public static class CityMapGenerator
         Add("gate_v", Art.Fence(true).Rotate(), true);
         Add("jail_bars", Art.JailBars(false), true);
         Add("jail_door", Art.JailBars(true), true);
+        Add("wall_lab", Art.Wall(new Color32(150, 156, 160, 255), new Color32(86, 92, 100, 255), new Color32(56, 150, 138, 255)), true);
+        Add("door_lab", Art.Door(new Color32(150, 160, 166, 255), new Color32(76, 82, 90, 255)), true);
+        Add("glass_wall", Art.GlassWall(), true);
         Add("barrier", Art.Barrier());
 
         // 폐허 소품 (충돌 없음)
@@ -863,6 +1080,16 @@ public static class CityMapGenerator
         Add("chair_metal", Art.Chair(new Color32(100, 104, 112, 255)));
         Add("police_desk", Art.PoliceDesk());
         Add("badge", Art.Badge());
+
+        // 연구소 내부
+        Add("lab_bench", Art.LabBench());
+        Add("server_rack", Art.ServerRack());
+        Add("specimen_tank", Art.SpecimenTank());
+        Add("barrel_hazard", Art.HazardBarrel());
+        Add("lab_console", Art.LabConsole());
+        Add("glass_shards", Art.GlassShards());
+        Add("papers", Art.Papers());
+        Add("toxic_puddle", Art.ToxicPuddle());
 
         // 자동차 / 컨테이너 (세로 32x64 / 가로 64x32)
         var cars = new (string, Px)[]
@@ -935,7 +1162,8 @@ public static class CityMapGenerator
             }
             tile.sprite = sprite;
             tile.color = Color.white;
-            tile.colliderType = item.collide ? Tile.ColliderType.Grid : Tile.ColliderType.None;
+            bool blocks = item.collide && !Passable.Contains(item.name);
+            tile.colliderType = blocks ? Tile.ColliderType.Grid : Tile.ColliderType.None;
             EditorUtility.SetDirty(tile);
             T[item.name] = tile;
         }
@@ -1707,6 +1935,124 @@ public static class CityMapGenerator
             p.Disc(16, 16, 11, C(40, 54, 96));
             p.Disc(16, 16, 5, C(160, 134, 50));
             p.Crack(62, 3, C(24, 24, 28), 14);
+            return p;
+        }
+
+        // ----- 연구소 -----
+        public static Px LabFloor()
+        {
+            Px p = new Px().Fill(C(150, 154, 156));
+            for (int x = 0; x < 32; x++)
+                for (int y = 0; y < 32; y++)
+                    if (x % 16 == 0 || y % 16 == 0) p.Set(x, y, C(118, 122, 126)); // 타일 줄눈
+            p.Speckle(70, 0.05f, C(136, 140, 142));
+            p.Speckle(71, 0.02f, C(110, 140, 110, 150)); // 약품 얼룩
+            p.Crack(72, 1, C(96, 100, 104), 10);
+            return p;
+        }
+
+        public static Px GlassWall()
+        {
+            Px p = new Px();
+            p.Rect(0, 0, 31, 31, C(120, 190, 200, 110));
+            p.Frame(0, 0, 31, 31, C(96, 104, 112), 2);
+            p.Line(6, 26, 14, 18, C(220, 245, 250, 200));  // 반사광
+            p.Line(10, 28, 20, 18, C(220, 245, 250, 140));
+            p.Crack(73, 2, C(230, 250, 255, 200), 10);
+            return p;
+        }
+
+        public static Px GlassShards()
+        {
+            Px p = new Px();
+            System.Random r = new System.Random(74);
+            for (int i = 0; i < 9; i++)
+            {
+                int x = r.Next(4, 28), y = r.Next(4, 26);
+                p.Line(x, y, x + r.Next(-3, 4), y + r.Next(2, 5), C(170, 220, 230, 220));
+            }
+            return p;
+        }
+
+        public static Px LabBench()
+        {
+            Px p = new Px();
+            p.Rect(2, 8, 29, 25, C(170, 174, 176));
+            p.Frame(2, 8, 29, 25, C(90, 94, 100));
+            p.Disc(9, 15, 3, C(80, 200, 120)); p.Rect(8, 18, 10, 21, C(200, 210, 215));   // 초록 플라스크
+            p.Disc(16, 14, 3, C(170, 90, 200)); p.Rect(15, 17, 17, 21, C(200, 210, 215)); // 보라 플라스크
+            p.Rect(21, 11, 26, 21, C(60, 64, 70)); p.Rect(22, 19, 25, 21, C(90, 94, 100)); // 현미경
+            p.Speckle(75, 0.05f, C(60, 120, 80, 150), (x, y) => x > 2 && x < 29 && y > 8 && y < 25);
+            return p;
+        }
+
+        public static Px ServerRack()
+        {
+            Px p = new Px();
+            p.Rect(6, 2, 25, 29, C(40, 42, 48));
+            p.Frame(6, 2, 25, 29, C(20, 20, 24));
+            for (int y = 5; y < 27; y += 4)
+            {
+                p.Rect(8, y, 23, y + 2, C(56, 58, 66));
+                p.Set(10, y + 1, (y / 4) % 3 == 0 ? C(220, 60, 50) : C(70, 220, 90)); // 깜빡이는 LED
+                p.Set(12, y + 1, C(70, 220, 90));
+            }
+            return p;
+        }
+
+        public static Px SpecimenTank()
+        {
+            Px p = new Px();
+            p.Disc(16, 16, 13, C(60, 64, 70));            // 받침
+            p.Disc(16, 16, 11, C(90, 200, 170, 170));     // 배양액
+            p.Disc(16, 18, 6, C(40, 70, 60, 220));        // 표본 실루엣
+            p.Disc(15, 12, 3, C(40, 70, 60, 220));
+            p.Line(9, 21, 12, 25, C(220, 250, 240, 200)); // 반사광
+            p.Crack(76, 2, C(230, 255, 250, 220), 9);     // 금 간 유리
+            return p;
+        }
+
+        public static Px HazardBarrel()
+        {
+            Px p = Barrel(C(190, 160, 40), false);
+            p.Disc(16, 16, 2.5f, C(30, 30, 30));
+            for (int a = 90; a < 450; a += 120)
+                p.Disc(16 + Mathf.Cos(a * Mathf.Deg2Rad) * 5, 16 + Mathf.Sin(a * Mathf.Deg2Rad) * 5, 2, C(30, 30, 30)); // 위험 표시
+            return p;
+        }
+
+        public static Px LabConsole()
+        {
+            Px p = new Px();
+            p.Rect(3, 4, 28, 27, C(70, 76, 84));
+            p.Frame(3, 4, 28, 27, Outline);
+            p.Rect(6, 14, 25, 24, C(20, 40, 36));
+            p.Speckle(77, 0.2f, C(80, 220, 160), (x, y) => x >= 6 && x <= 25 && y >= 14 && y <= 24); // 꺼져가는 화면
+            p.Line(7, 23, 24, 15, C(150, 170, 170));
+            for (int x = 6; x <= 22; x += 4) p.Rect(x, 7, x + 2, 9, C(120, 126, 134)); // 버튼
+            return p;
+        }
+
+        public static Px Papers()
+        {
+            Px p = new Px();
+            System.Random r = new System.Random(78);
+            for (int i = 0; i < 5; i++)
+            {
+                int x = r.Next(3, 22), y = r.Next(3, 21);
+                p.Rect(x, y, x + 6, y + 7, C(200, 198, 186));
+                p.Rect(x + 1, y + 5, x + 5, y + 5, C(120, 120, 120));
+                p.Rect(x + 1, y + 3, x + 4, y + 3, C(120, 120, 120));
+            }
+            return p;
+        }
+
+        public static Px ToxicPuddle()
+        {
+            Px p = new Px();
+            p.Disc(16, 15, 10, C(70, 150, 60, 170));
+            p.Disc(13, 18, 5, C(110, 200, 80, 190));
+            p.Disc(20, 12, 3, C(150, 230, 110, 170));
             return p;
         }
 

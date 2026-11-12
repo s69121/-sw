@@ -67,8 +67,33 @@ public class InventoryUI : MonoBehaviour
     {
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
         {
-            inventoryPanel.SetActive(!inventoryPanel.activeSelf);
+            SetOpen(!inventoryPanel.activeSelf);
         }
+
+        // 다른 스크립트가 창을 직접 껐을 때(예: TowerCraftUI가 제작 후 닫음)도 일시정지 해제
+        if (pausing && !inventoryPanel.activeSelf) SetPause(false);
+    }
+
+    private bool pausing;
+
+    void SetPause(bool pause)
+    {
+        pausing = pause;
+        if (pause) PauseManager.Request(this);
+        else PauseManager.Release(this);
+    }
+
+    // 인벤토리가 열려 있는 동안 게임 일시정지
+    void SetOpen(bool open)
+    {
+        if (open && BossEntranceSequence.IsPlaying) return; // 보스 등장 연출 중에는 열 수 없음
+        inventoryPanel.SetActive(open);
+        SetPause(open);
+    }
+
+    void OnDisable()
+    {
+        SetPause(false);
     }
 
     public void ShowTower()

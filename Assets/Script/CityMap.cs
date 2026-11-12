@@ -4,11 +4,9 @@ using UnityEngine;
 // 도시 맵 정보 + 충돌 레이어 규칙 (Tools > City Map > Generate City Map 으로 생성된 CityMap 오브젝트에 붙음)
 //
 // 레이어 충돌 규칙
-//   Player       ↔ BuildingWall : 충돌 안 함 (플레이어는 공장/공원 울타리/경찰서 벽을 통과해서 들어갈 수 있음)
-//   Enemy        ↔ BuildingWall : 충돌함     (적은 벽/울타리/문/감옥 창살에 막힘)
-//   Player/Enemy ↔ MapBounds    : 충돌함     (맵 바깥으로 못 나감)
-// 적 오브젝트는 Layer를 "Enemy"로, Rigidbody2D(Dynamic, Gravity 0) + Collider2D를 붙이면 막힙니다.
-// 물리 없이 transform으로 움직이는 적은 CityMap.Instance.IsEnemyBlocked(다음 위치)로 확인하세요.
+//   Player/Enemy ↔ BuildingWall : 충돌함 (공장 벽 / 공원 울타리 / 경찰서 벽 / 문 / 감옥 창살에 둘 다 막힘)
+//   Player/Enemy ↔ MapBounds    : 충돌함 (맵 바깥으로 못 나감)
+// Enemy.cs는 transform으로 움직이므로 StepBlockedByWalls()에서 BuildingWall/MapBounds 충돌체를 직접 검사합니다.
 public class CityMap : MonoBehaviour
 {
     public const string PlayerLayer = "Player";
@@ -87,7 +85,7 @@ public class CityMap : MonoBehaviour
         int wall = LayerMask.NameToLayer(BuildingWallLayer);
         int bounds = LayerMask.NameToLayer(MapBoundsLayer);
 
-        if (player >= 0 && wall >= 0) Physics2D.IgnoreLayerCollision(player, wall, true);
+        if (player >= 0 && wall >= 0) Physics2D.IgnoreLayerCollision(player, wall, false);
         if (enemy >= 0 && wall >= 0) Physics2D.IgnoreLayerCollision(enemy, wall, false);
         if (player >= 0 && bounds >= 0) Physics2D.IgnoreLayerCollision(player, bounds, false);
         if (enemy >= 0 && bounds >= 0) Physics2D.IgnoreLayerCollision(enemy, bounds, false);
