@@ -363,6 +363,22 @@ public class Enemy : MonoBehaviour
         return from;
     }
 
+    // 플레이어 추적: 벽에 막히면 EnemyNavigator 흐름장을 따라 입구로 돌아감 (0.1초마다 갱신)
+    private const float NavRefreshInterval = 0.1f;
+    private Vector3 navWaypoint;
+    private float nextNavTime;
+
+    private Vector3 ChaseWaypoint(Vector3 playerPosition)
+    {
+        if (Time.time >= nextNavTime)
+        {
+            nextNavTime = Time.time + NavRefreshInterval;
+            navWaypoint = EnemyNavigator.NextWaypoint(transform.position, playerPosition, wallCheckRadius);
+        }
+        navWaypoint.z = transform.position.z;
+        return navWaypoint;
+    }
+
     private IEnumerator Start()
     {
         bool chasePlayer = chaseTarget != null;
@@ -423,9 +439,10 @@ public class Enemy : MonoBehaviour
                 continue;
             }
             Vector3 previousPosition = transform.position;
-            if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
-                spriteRenderer.flipX = target.x < transform.position.x;
-            transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime));
+            Vector3 moveTarget = chasePlayer ? ChaseWaypoint(target) : target;
+            if (spriteRenderer != null && Mathf.Abs(moveTarget.x - transform.position.x) > 0.001f)
+                spriteRenderer.flipX = moveTarget.x < transform.position.x;
+            transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, moveTarget, moveSpeed * Time.deltaTime));
             if (!chasePlayer && Vector3.Distance(transform.position, target) < 0.001f) pathIndex++;
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0)
             {
