@@ -22,6 +22,9 @@ public class MaterialSpawner : MonoBehaviour
         [Tooltip("CityMap 구역 이름 (공장 / 공원 / 경찰서 / 연구소). 비우면 맵 전체(공통)")]
         public string zoneName;
 
+        [Tooltip("체크하면 건물 안에서 출입구로부터 가장 먼 안쪽(위험한 곳)에만 스폰")]
+        public bool dangerousOnly = true;
+
         [Tooltip("체크하면 아래 쿨타임/개수를 이 재료에만 사용 (해제 시 매니저 공통값 사용)")]
         public bool overrideSettings;
         [Min(0.1f)] public float interval = 60f;
@@ -46,6 +49,10 @@ public class MaterialSpawner : MonoBehaviour
 
     [Header("재료별 스폰 구역")]
     public List<SpawnRule> rules = new List<SpawnRule>();
+
+    [Header("위험한 곳 스폰")]
+    [Tooltip("건물 내부 칸 중 출입구에서 먼 순서로 상위 몇 %를 '위험한 곳'으로 볼지 (0.3 = 가장 깊은 30%)")]
+    [Range(0.05f, 1f)] public float dangerTopPercent = 0.3f;
 
     [Header("위치 검사")]
     [Tooltip("이 레이어 충돌체 위에는 스폰하지 않음")]
@@ -152,7 +159,11 @@ public class MaterialSpawner : MonoBehaviour
             if (rule.maxAlive > 0 && rule.alive.Count >= rule.maxAlive) return;
             if (maxTotalMaterials > 0 && TotalAlive() >= maxTotalMaterials) return;
 
-            if (!TryFindPosition(rule.zoneName, out Vector2 pos)) continue;
+            Vector2 pos;
+            bool found = rule.dangerousOnly && !string.IsNullOrEmpty(rule.zoneName)
+                ? TryFindDangerousPosition(rule.zoneName, out pos) || TryFindPosition(rule.zoneName, out pos)
+                : TryFindPosition(rule.zoneName, out pos);
+            if (!found) continue;
             GameObject go = Instantiate(rule.prefab, new Vector3(pos.x, pos.y, 0f), Quaternion.identity);
             rule.alive.Add(go);
         }
@@ -180,6 +191,24 @@ public class MaterialSpawner : MonoBehaviour
             if (IsValidPosition(map, pos)) return true;
         }
         pos = default;
+        return false;
+    }
+
+    // 건물 내부에서 출입구로부터 가장 먼 칸들(상위 dangerTopPercent) 중 하나
+    private bool TryFindDangerousPosition(string zoneName, out Vector2 pos)
+    {
+        pos = default;
+        BuildingLayout.Building b = BuildingLayout.Get(zoneName);
+        if (b == null || b.cellsByDepth.Count == 0) return false;
+
+        int pool = Mathf.Clamp(Mathf.CeilToInt(b.cellsByDepth.Count * dangerTopPercent), 1, b.cellsByDepth.Count);
+        CityMap map = CityMap.Instance;
+        for (int t = 0; t < maxPositionTries; t++)
+        {
+            Vector2 c = BuildingLayout.CenterOf(b.cellsByDepth[Random.Range(0, pool)]);
+            pos = c + new Vector2(Random.Range(-0.3f, 0.3f), Random.Range(-0.3f, 0.3f));
+            if (IsValidPosition(map, pos)) return true;
+        }
         return false;
     }
 

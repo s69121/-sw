@@ -215,13 +215,34 @@ public class WaveSystem : MonoBehaviour
         Vector3 max = cam.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
         float margin = 1f;
 
-        switch (Random.Range(0, 4))
+        // 화면 바로 바깥에서 생성하되, 맵 밖 / 벽 속 / 플레이어에게 갈 수 없는 곳은 다시 뽑음
+        // (맵 가장자리에서 맵 밖에 생성되면 경계벽에 막혀 플레이어를 영영 못 쫓아옴)
+        CityMap map = CityMap.Instance;
+        Vector3 candidate = Vector3.zero;
+        for (int attempt = 0; attempt < 24; attempt++)
         {
-            case 0: return new Vector3(min.x - margin, Random.Range(min.y, max.y), 0f);
-            case 1: return new Vector3(max.x + margin, Random.Range(min.y, max.y), 0f);
-            case 2: return new Vector3(Random.Range(min.x, max.x), min.y - margin, 0f);
-            default: return new Vector3(Random.Range(min.x, max.x), max.y + margin, 0f);
+            switch (Random.Range(0, 4))
+            {
+                case 0: candidate = new Vector3(min.x - margin, Random.Range(min.y, max.y), 0f); break;
+                case 1: candidate = new Vector3(max.x + margin, Random.Range(min.y, max.y), 0f); break;
+                case 2: candidate = new Vector3(Random.Range(min.x, max.x), min.y - margin, 0f); break;
+                default: candidate = new Vector3(Random.Range(min.x, max.x), max.y + margin, 0f); break;
+            }
+            if (map == null) return candidate;
+            if (IsValidSpawn(map, candidate)) return candidate;
         }
+        // 화면 바깥 자리가 전부 막혔으면 맵 안쪽의 가장 가까운 걸을 수 있는 칸
+        return EnemyNavigator.NearestWalkable(candidate);
+    }
+
+    private bool IsValidSpawn(CityMap map, Vector3 pos)
+    {
+        Rect inner = map.Bounds;
+        inner.xMin += 1f; inner.yMin += 1f; inner.xMax -= 1f; inner.yMax -= 1f;
+        if (!inner.Contains(pos)) return false;
+        int wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
+        if (Physics2D.OverlapCircle(pos, 0.4f, wallMask) != null) return false;
+        return playerTarget == null || EnemyNavigator.CanReach(pos, playerTarget.position);
     }
 
     // Includes summoned enemies so a wave cannot finish while summons are still alive.

@@ -46,7 +46,19 @@ public static class EnemyNavigator
 
     // 이동할 다음 지점. 길찾기를 쓸 수 없으면 target을 그대로 돌려줍니다.
     // flankSide: -1 왼쪽조, +1 오른쪽조, 0 정면.
-    public static Vector3 NextWaypoint(Vector3 from, Vector3 target, float radius, int flankSide = 0)
+    // 플레이 시작마다 초기화 (도메인 리로드를 꺼둔 프로젝트라 이전 플레이의 격자가 남아 있으면 바뀐 벽을 모름)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        map = null;
+        blocked = null;
+        crowdSum = Vector2.zero;
+        crowdCount = 0;
+        nextFlankRefresh = 0f;
+    }
+
+    // strict: 끼인 적용. 앞을 멀리 내다보지 않고 흐름장의 다음 칸 중앙으로 한 칸씩 이동
+    public static Vector3 NextWaypoint(Vector3 from, Vector3 target, float radius, int flankSide = 0, bool strict = false)
     {
         if (!EnsureGrid()) return target;
         if (IsClear(from, target, radius)) return target;
@@ -71,15 +83,52 @@ public static class EnemyNavigator
                                    playerField.dist[playerCell] <= FlankNearPlayerCells;
                     bool tooLong = side.dist[sideCell] > playerField.dist[playerCell] * FlankMaxDetourRatio + 10;
                     if (!arrived && !tooLong)
-                        return Follow(from, sideCell, side.dist, Center(side.targetCell, from.z), radius);
+                        return Follow(from, sideCell, side.dist, Center(side.targetCell, from.z), radius, strict);
                 }
             }
         }
-        return Follow(from, playerCell, playerField.dist, target, radius);
+        return Follow(from, playerCell, playerField.dist, target, radius, strict);
+    }
+
+    // from 위치에서 target(플레이어)까지 걸어서 갈 수 있는지 (맵 밖 / 벽 / 막힌 공간이면 false)
+    public static bool CanReach(Vector3 from, Vector3 target)
+    {
+        if (!EnsureGrid()) return true;
+        int c = CellOf(from);
+        if (c < 0 || blocked[c]) return false;
+        UpdatePlayerField(target);
+        return playerField.dist[c] >= 0;
+    }
+
+    // 맵 안쪽에서 pos와 가장 가까운 걸을 수 있는 칸의 중앙 (맵 밖으로 나간 적을 되돌릴 때 사용)
+    public static Vector3 NearestWalkable(Vector3 pos)
+    {
+        if (!EnsureGrid()) return pos;
+        Vector2 clamped = new Vector2(
+            Mathf.Clamp(pos.x, map.min.x + 0.5f, map.max.x - 0.5f),
+            Mathf.Clamp(pos.y, map.min.y + 0.5f, map.max.y - 0.5f));
+        int cx = Mathf.FloorToInt((clamped.x - origin.x) / CellSize);
+        int cy = Mathf.FloorToInt((clamped.y - origin.y) / CellSize);
+        for (int r = 0; r <= 8; r++)
+        {
+            int best = -1;
+            float bestD = float.MaxValue;
+            for (int oy = -r; oy <= r; oy++)
+                for (int ox = -r; ox <= r; ox++)
+                {
+                    if (Mathf.Max(Mathf.Abs(ox), Mathf.Abs(oy)) != r) continue;
+                    int n = Index(cx + ox, cy + oy);
+                    if (n < 0 || blocked[n]) continue;
+                    float d = ((Vector2)Center(n, 0f) - clamped).sqrMagnitude;
+                    if (d < bestD) { bestD = d; best = n; }
+                }
+            if (best >= 0) return Center(best, pos.z);
+        }
+        return new Vector3(clamped.x, clamped.y, pos.z);
     }
 
     // 흐름장을 따라 내려가며 직선으로 보이는 가장 먼 칸을 고름
-    private static Vector3 Follow(Vector3 from, int cell, int[] dist, Vector3 goal, float radius)
+    private static Vector3 Follow(Vector3 from, int cell, int[] dist, Vector3 goal, float radius, bool strict = false)
     {
         if (dist[cell] == 0) return goal;
 
@@ -87,7 +136,10 @@ public static class EnemyNavigator
         int next = Downhill(cell, dist);
         if (next < 0) return goal;
         Vector3 best = Center(next, from.z);
-        if (!IsClear(from, best, radius)) return Center(cell, from.z);
+        Vector3 own = Center(cell, from.z);
+        if (!IsClear(from, best, radius))
+            return (own - from).sqrMagnitude < 0.0025f ? best : own; // 이미 칸 중앙이면 다음 칸으로
+        if (strict) return best;
 
         int c = next;
         for (int step = 1; step < LookAheadCells && dist[c] > 0; step++)
@@ -107,7 +159,8 @@ public static class EnemyNavigator
     {
         CityMap current = CityMap.Instance;
         if (current == null) return false;
-        if (current == map && blocked != null) return true;
+        // ReferenceEquals: 이전 플레이의 파괴된 CityMap과 새 CityMap은 InstanceID가 같아 == 로는 구분이 안 됨
+        if (ReferenceEquals(current, map) && blocked != null) return true;
 
         map = current;
         origin = map.min;
@@ -226,22 +279,31 @@ public static class EnemyNavigator
         }
     }
 
-    // 내 칸이 막혔거나 도달 불가면 주변 8칸 중 가장 가까운 칸을 사용
+    // 내 칸이 막혔거나 도달 불가면 주변(1칸 → 최대 3칸 반경)에서 도달 가능한 칸을 사용
+    private const int NearSearchRadius = 3;
+
     private static int ReachableCellNear(Vector3 pos, int[] dist)
     {
         int cell = CellOf(pos);
         if (cell >= 0 && !blocked[cell] && dist[cell] >= 0) return cell;
         int px = Mathf.FloorToInt((pos.x - origin.x) / CellSize);
         int py = Mathf.FloorToInt((pos.y - origin.y) / CellSize);
-        int best = -1;
-        for (int oy = -1; oy <= 1; oy++)
-            for (int ox = -1; ox <= 1; ox++)
-            {
-                int n = Index(px + ox, py + oy);
-                if (n < 0 || blocked[n] || dist[n] < 0) continue;
-                if (best < 0 || dist[n] < dist[best]) best = n;
-            }
-        return best;
+        for (int r = 1; r <= NearSearchRadius; r++)
+        {
+            int best = -1;
+            float bestScore = float.MaxValue;
+            for (int oy = -r; oy <= r; oy++)
+                for (int ox = -r; ox <= r; ox++)
+                {
+                    if (Mathf.Max(Mathf.Abs(ox), Mathf.Abs(oy)) != r) continue;
+                    int n = Index(px + ox, py + oy);
+                    if (n < 0 || blocked[n] || dist[n] < 0) continue;
+                    float score = dist[n] + (ox * ox + oy * oy) * 0.01f;
+                    if (score < bestScore) { bestScore = score; best = n; }
+                }
+            if (best >= 0) return best;
+        }
+        return -1;
     }
 
     private static int Downhill(int c, int[] dist)

@@ -160,7 +160,6 @@ public class Enemy : MonoBehaviour
 
     public void SetWaveSystem(WaveSystem wave) { owningWave = wave; }
     public void SetChaseTarget(Transform target) { chaseTarget = target; }
-
     // Called before Start: summoned units continue from their summoner's current route position.
     public void InitializeSummoned(Enemy summoner)
     {
@@ -347,10 +346,35 @@ public class Enemy : MonoBehaviour
     // 적은 transform으로 움직여서 물리 충돌이 안 되므로 직접 검사함. 막히면 벽을 따라 미끄러짐.
     private static int wallMask = -1;
 
+    private static int WallMask
+    {
+        get
+        {
+            if (wallMask < 0)
+                wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
+            return wallMask;
+        }
+    }
+
+    // 플레이 시작마다 정적 상태 초기화 (도메인 리로드를 꺼둔 프로젝트라 이전 플레이 값이 남음)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        wallMask = -1;
+        flankCounter = 0;
+    }
+
+    // 벽(BuildingWall/MapBounds)에 가리지 않고 목표가 보이는지. 벽 너머로는 공격/기절을 하지 않음
+    private bool HasLineOfSight(Vector3 target)
+    {
+        int mask = WallMask;
+        if (mask == 0) return true;
+        return Physics2D.Linecast(transform.position, target, mask).collider == null;
+    }
+
     private Vector3 StepBlockedByWalls(Vector3 from, Vector3 to)
     {
-        if (wallMask < 0)
-            wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
+        int wallMask = WallMask;
         if (wallMask == 0 || from == to) return to;
         // 이미 벽 안에 끼어 있으면 빠져나올 수 있게 그냥 이동
         if (Physics2D.OverlapCircle(from, wallCheckRadius, wallMask) != null) return to;
@@ -368,6 +392,29 @@ public class Enemy : MonoBehaviour
     private Vector3 navWaypoint;
     private float nextNavTime;
 
+    // 끼임 감지: 이동하려는데 0.5초 동안 거의 못 움직이면 1초 동안 흐름장을 한 칸씩 정확히 따라감
+    private const float StuckTime = 0.5f;
+    private const float StrictDuration = 1f;
+    private float stuckTimer;
+    private float strictUntil;
+
+    private void TrackStuck(Vector3 before, Vector3 after, Vector3 moveTarget)
+    {
+        bool wantsToMove = (moveTarget - before).sqrMagnitude > 0.0004f;
+        float moved = (after - before).magnitude;
+        if (wantsToMove && moved < moveSpeed * Time.deltaTime * 0.25f)
+        {
+            stuckTimer += Time.deltaTime;
+            if (stuckTimer >= StuckTime)
+            {
+                stuckTimer = 0f;
+                strictUntil = Time.time + StrictDuration;
+                nextNavTime = 0f;
+            }
+        }
+        else stuckTimer = Mathf.Max(0f, stuckTimer - Time.deltaTime);
+    }
+
     // 포위 조: 생성 순서대로 왼쪽, 오른쪽, 왼쪽, 오른쪽, 정면 반복 (보스는 항상 정면)
     private static readonly int[] FlankPattern = { -1, 1, -1, 1, 0 };
     private static int flankCounter;
@@ -384,7 +431,9 @@ public class Enemy : MonoBehaviour
         if (Time.time >= nextNavTime)
         {
             nextNavTime = Time.time + NavRefreshInterval;
-            navWaypoint = EnemyNavigator.NextWaypoint(transform.position, playerPosition, wallCheckRadius, flankSide);
+            bool strict = Time.time < strictUntil;
+            navWaypoint = EnemyNavigator.NextWaypoint(transform.position, playerPosition, wallCheckRadius,
+                strict ? 0 : flankSide, strict);
         }
         navWaypoint.z = transform.position.z;
         return navWaypoint;
@@ -427,7 +476,8 @@ public class Enemy : MonoBehaviour
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
             if (chasePlayer && traitType == EnemyTraitType.TowerStun && playerMovement != null &&
-                Time.time >= nextGazeTime && Vector2.Distance(transform.position, chaseTarget.position) <= traitSettings.gazeRange)
+                Time.time >= nextGazeTime && Vector2.Distance(transform.position, chaseTarget.position) <= traitSettings.gazeRange &&
+                HasLineOfSight(chaseTarget.position))
             {
                 playerMovement.Stun(traitSettings.effectDuration);
                 nextGazeTime = Time.time + UnityEngine.Random.Range(traitSettings.gazeMinInterval, traitSettings.gazeMaxInterval);
@@ -442,18 +492,23 @@ public class Enemy : MonoBehaviour
             }
             Vector3 target = chasePlayer ? chaseTarget.position : enemyPath[pathIndex];
             float attackRange = Mathf.Max(playerAttackRange, traitSettings.rangedAttackRange);
-            if (chasePlayer && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange)
+            if (chasePlayer && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange &&
+                HasLineOfSight(target))
             {
                 if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
                     spriteRenderer.flipX = target.x < transform.position.x;
                 yield return PlayAttackAndDamagePlayer(playerHealth);
                 continue;
             }
+            // 안전장치: 맵 밖에 있으면(경계벽 바깥) 길을 못 찾으므로 맵 안 가장 가까운 칸으로 옮김
+            if (chasePlayer && CityMap.Instance != null && !CityMap.Instance.Contains(transform.position))
+                transform.position = EnemyNavigator.NearestWalkable(transform.position);
             Vector3 previousPosition = transform.position;
             Vector3 moveTarget = chasePlayer ? ChaseWaypoint(target) : target;
             if (spriteRenderer != null && Mathf.Abs(moveTarget.x - transform.position.x) > 0.001f)
                 spriteRenderer.flipX = moveTarget.x < transform.position.x;
             transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, moveTarget, moveSpeed * Time.deltaTime));
+            if (chasePlayer) TrackStuck(previousPosition, transform.position, moveTarget);
             if (!chasePlayer && Vector3.Distance(transform.position, target) < 0.001f) pathIndex++;
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0)
             {
