@@ -625,11 +625,18 @@ public static class CityMapGenerator
     {
         FillLot(bx, by, ("concrete", 0.55f), ("concrete_crack", 0.4f), ("rubble_floor", 0.05f));
         Building(bx, by, "floor_police", "wall_police", FX0, FY0, FX1, FY1);
+        // 출입구 2개: 정문(아래 가운데) + 뒷문(위쪽 벽, 사무실 쪽) → 건물을 관통하는 길
         WallTile(bx, by, 11, FY0, "door_steel");
         WallTile(bx, by, 12, FY0, "door_steel");
+        WallTile(bx, by, 15, FY1, "door_steel");
+        WallTile(bx, by, 16, FY1, "door_steel");
         // 정문에서 인도까지 길
         for (int iy = 0; iy < FY0; iy++)
             for (int ix = 10; ix <= 13; ix++)
+                Set(ground, LX(bx, ix), LY(by, iy), "concrete");
+        // 뒷문에서 인도까지 길
+        for (int iy = FY1 + 1; iy < LotSize; iy++)
+            for (int ix = 15; ix <= 16; ix++)
                 Set(ground, LX(bx, ix), LY(by, iy), "concrete");
 
         // 가운데 벽 (왼쪽: 감옥 | 오른쪽: 사무실), 아래쪽 복도 iy 5~7
@@ -879,7 +886,8 @@ public static class CityMapGenerator
     private static readonly Vector2 WidePivot = new Vector2(0.25f, 0.5f);  // 64x32: 왼쪽 칸 + 오른쪽 칸
 
     // 출입구: 벽 타일맵에 그려지지만 충돌체가 없어서 플레이어/적 모두 지나갈 수 있음
-    //   공원 문(gate), 공장 정문 셔터 + 옆문, 경찰서 정문. 감옥 창살문(jail_door)은 닫힌 채로 둠
+    //   공원 문(gate, 동서남북 4개), 공장 정문 셔터 + 옆문, 경찰서 정문 + 뒷문, 연구소 정문 + 비상구.
+    //   감옥 창살문(jail_door)은 닫힌 채로 둠
     public static readonly HashSet<string> Passable = new HashSet<string>
     {
         "gate_h", "gate_v", "door_shutter", "door_steel", "door_lab",
