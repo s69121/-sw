@@ -203,6 +203,7 @@ public class TowerPlacer : MonoBehaviour
     private bool CanPlaceAt(Vector3 pos)
     {
         if (CityMap.Instance != null && !CityMap.Instance.Contains(pos)) return false; // 맵 밖 설치 불가
+        if (!TowerPlacementRules.CanPlace(pos, out _, 0f)) return false;              // 벽 / 장애물 위 설치 불가
 
         placedTowers.RemoveAll(t => t == null);
         foreach (Transform t in placedTowers)

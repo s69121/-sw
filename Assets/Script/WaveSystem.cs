@@ -61,6 +61,10 @@ public class WaveSystem : MonoBehaviour
     [Header("충돌")]
     [Tooltip("체크하면 적 몸이 플레이어를 막음 (많이 몰리면 갇혀서 빠져나올 수 없음). 해제하면 적 사이를 뚫고 지나갈 수 있고 닿으면 공격만 받음")]
     public bool enemiesBlockPlayer = false;
+    [Tooltip("체크하면 적끼리 겹치지 않고 서로 밀어냄 → 좁은 골목/문에서 한 줄로 늘어섬")]
+    public bool enemySeparation = true;
+    [Tooltip("적끼리 밀어내는 세기 (유닛/초)")]
+    [Min(0f)] public float separationStrength = 4f;
 
     [Header("제한")]
     [Tooltip("동시에 살아 있는 적 최대 수 (넘으면 생성을 잠시 멈춤). 보스는 예외")]
@@ -105,6 +109,8 @@ public class WaveSystem : MonoBehaviour
         int player = LayerMask.NameToLayer(CityMap.PlayerLayer);
         int enemy = LayerMask.NameToLayer(CityMap.EnemyLayer);
         if (player >= 0 && enemy >= 0) Physics2D.IgnoreLayerCollision(player, enemy, !enemiesBlockPlayer);
+        Enemy.SeparationEnabled = enemySeparation;
+        Enemy.SeparationStrength = separationStrength;
     }
 
     // 플레이어 추적 모드(playerTarget 지정)면 경로용 맵 생성기를 기다리지 않음

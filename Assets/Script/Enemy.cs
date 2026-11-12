@@ -235,11 +235,18 @@ public class Enemy : MonoBehaviour
         }
         RefreshHealthBar();
         nextVisibilityChange = Time.time + Mathf.Max(0.1f, traitSettings.invisibilityInterval);
+        InitBody();
     }
 
     private void Update()
     {
         if (combatEnded || BossEntranceSequence.IsPlaying) return;
+        // 적끼리 밀어내기: 이동 중이든 공격 중이든 매 프레임 적용 (공격하느라 멈춘 적도 겹치지 않게)
+        if (chaseTarget != null && health > 0)
+        {
+            Vector3 push = SeparationStep();
+            if (push != Vector3.zero) transform.position = StepBlockedByWalls(transform.position, transform.position + push);
+        }
         bool enabledTrait = traitType == EnemyTraitType.Invisibility && traitSettings.effectDuration > 0f;
         if (!enabledTrait)
         {
@@ -366,6 +373,61 @@ public class Enemy : MonoBehaviour
         wallMask = -1;
         flankCounter = 0;
         PlayerHit = null;
+        ActiveEnemies.Clear();
+        SeparationEnabled = true;
+        SeparationStrength = 4f;
+    }
+
+    // ===== 적끼리 밀어내기 (가벼운 충돌) =====
+    // 서로 겹치면 떨어지는 방향으로 밀어서 좁은 골목/문에서 한 줄로 늘어서게 함. 보스는 무거워서 잘 안 밀림.
+    public static readonly List<Enemy> ActiveEnemies = new List<Enemy>();
+    public static bool SeparationEnabled = true;
+    public static float SeparationStrength = 4f;   // 겹쳤을 때 밀어내는 속도(유닛/초)
+
+    [Header("Body (enemy separation)")]
+    [Tooltip("다른 적과 겹치지 않으려는 몸 반지름. 0 이하면 충돌체 크기로 자동 계산")]
+    [SerializeField] private float bodyRadius = -1f;
+    [Tooltip("밀리는 정도의 무게. 0 이하면 자동 (일반 1, 보스 5)")]
+    [SerializeField] private float bodyMass = -1f;
+    private float radius, mass;
+
+    private void OnEnable() { if (!ActiveEnemies.Contains(this)) ActiveEnemies.Add(this); }
+    private void OnDisable() { ActiveEnemies.Remove(this); }
+
+    private void InitBody()
+    {
+        radius = bodyRadius;
+        if (radius <= 0f)
+        {
+            Collider2D col = GetComponent<Collider2D>();
+            radius = col != null ? Mathf.Clamp(Mathf.Min(col.bounds.extents.x, col.bounds.extents.y) * 0.8f, 0.25f, 1f) : 0.35f;
+        }
+        mass = bodyMass > 0f ? bodyMass : (role == EnemyRole.Normal ? 1f : 5f);
+    }
+
+    // 겹친 적들에게서 떨어지는 이동량 (이번 프레임)
+    private Vector3 SeparationStep()
+    {
+        if (!SeparationEnabled || SeparationStrength <= 0f) return Vector3.zero;
+        Vector2 me = transform.position;
+        Vector2 push = Vector2.zero;
+        for (int i = 0; i < ActiveEnemies.Count; i++)
+        {
+            Enemy other = ActiveEnemies[i];
+            if (other == null || other == this || other.health <= 0) continue;
+            Vector2 d = me - (Vector2)other.transform.position;
+            float minDist = radius + other.radius;
+            float sq = d.sqrMagnitude;
+            if (sq >= minDist * minDist) continue;
+            float dist = Mathf.Sqrt(sq);
+            Vector2 dir = dist > 0.0001f ? d / dist : UnityEngine.Random.insideUnitCircle.normalized;
+            float overlap = (minDist - dist) / minDist;               // 0~1
+            float share = other.mass / (mass + other.mass);          // 가벼운 쪽이 더 많이 밀림
+            push += dir * overlap * share * 2f;
+        }
+        if (push == Vector2.zero) return Vector3.zero;
+        float max = SeparationStrength * Time.deltaTime;
+        return (Vector3)Vector2.ClampMagnitude(push * SeparationStrength * Time.deltaTime, max);
     }
 
     // 벽(BuildingWall/MapBounds)에 가리지 않고 목표가 보이는지. 벽 너머로는 공격/기절을 하지 않음

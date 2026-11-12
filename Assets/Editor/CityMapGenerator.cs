@@ -178,6 +178,9 @@ public static class CityMapGenerator
         for (int bx = 0; bx < Lots; bx++)
             for (int by = 0; by < Lots; by++)
                 PaintLot(bx, by, Layout[bx, by]);
+        // 거점 3곳(벙커 / 관문 요새 / 병목 골목)으로 폐허 부지 3개를 덮어씀.
+        // 폐허를 먼저 그린 뒤 덮어쓰기 때문에 난수 순서가 바뀌지 않아 나머지 부지는 그대로 유지됨
+        FortressBuilder.Apply(ground, decor, walls, mapInfo);
         PaintBorder();
 
         // 맵 경계: 플레이어/적 모두 막음 (레이어 MapBounds)
