@@ -34,12 +34,11 @@ public static class CityMapGenerator
     private enum Lot { Ruins, Plaza, Park, Factory, Police, Lab, Parking, Yard }
 
     // 4x4 블록 배치 [bx, by]  (bx: 왼→오, by: 아래→위). 폐허 7/16 (3x3 때와 비슷한 비율)
-    //        x=0      x=1      x=2        x=3
-    //   y=3  폐허     주차장   공원       연구소
-    //   y=2  공장     벙커*    야적장     병목골목*
-    //   y=1  폐허     광장     관문요새*  주차장
-    //   y=0  야적장   폐허     폐허       경찰서
-    //   * 거점: 폐허로 생성한 뒤 FortressBuilder가 덮어씀 (아래 배열에는 Ruins로 남겨 둠)
+    //        x=0      x=1      x=2      x=3
+    //   y=3  폐허     주차장   공원     연구소
+    //   y=2  공장     폐허     야적장   폐허
+    //   y=1  폐허     광장     폐허     주차장
+    //   y=0  야적장   폐허     폐허     경찰서
     private static readonly Lot[,] Layout =
     {
         // by = 0         1            2            3
@@ -179,9 +178,6 @@ public static class CityMapGenerator
         for (int bx = 0; bx < Lots; bx++)
             for (int by = 0; by < Lots; by++)
                 PaintLot(bx, by, Layout[bx, by]);
-        // 거점 3곳(벙커 / 관문 요새 / 병목 골목)으로 폐허 부지 3개를 덮어씀.
-        // 폐허를 먼저 그린 뒤 덮어쓰기 때문에 난수 순서가 바뀌지 않아 나머지 부지는 그대로 유지됨
-        FortressBuilder.Apply(ground, decor, walls, mapInfo);
         PaintBorder();
 
         // 맵 경계: 플레이어/적 모두 막음 (레이어 MapBounds)

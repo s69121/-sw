@@ -7,9 +7,6 @@ public static class MapShot
 
     public static string Run() => Shot(0f, 0f, 66f, 2048, "map_full.png");
     public static string Police() => Shot(48f, -48f, 10f, 1024, "map_police.png");
-    public static string Bunker() => Shot(-16f, 16f, 13f, 832, "fort_bunker.png");
-    public static string TwinGate() => Shot(16f, -16f, 13f, 832, "fort_twingate.png");
-    public static string Alley() => Shot(48f, 16f, 13f, 832, "fort_alley.png");
     public static string Jail() => Shot(43f, -44.5f, 5f, 768, "map_jail.png");
     public static string Ruin() => Shot(-48f, 48f, 14f, 1024, "map_ruin.png");
 
