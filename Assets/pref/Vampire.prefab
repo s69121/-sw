@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 6014271024344648214}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.19500, z: 0}
+  m_LocalPosition: {x: 0, y: 1.195, z: 0}
   m_LocalScale: {x: 0.79167, y: 0.05417, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -203,11 +203,12 @@ MonoBehaviour:
   waveNumber: 3
   role: 0
   traitType: 7
-  traitMemo: "공격이 실제로 적중하면 자신의 체력을 회복합니다. 최대 체력은 초과하지 않습니다."
+  traitMemo: "\uACF5\uACA9\uC774 \uC2E4\uC81C\uB85C \uC801\uC911\uD558\uBA74 \uC790\uC2E0\uC758 \uCCB4\uB825\uC744 \uD68C\uBCF5\uD569\uB2C8\uB2E4. \uCD5C\uB300 \uCCB4\uB825\uC740 \uCD08\uACFC\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
   traitSettings:
     ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
+    arrowSpeed: 18
     effectDuration: 0
     invisibilityInterval: 6
     invisibleOpacity: 0.18
@@ -225,9 +226,11 @@ MonoBehaviour:
     gazeOriginOffset: {x: 0.28, y: 0.85}
   mapGenerator: {fileID: 0}
   moveSpeed: 1.2
+  wallCheckRadius: 0.3
   health: 320
-  attackDamage: 8
+  attackDamage: 6
   attackInterval: 1.2
+  playerAttackRange: 0.8
   maxHealth: 320
   healthBar: {fileID: 118451239900213434}
   baseHealth: {fileID: 0}
@@ -286,15 +289,15 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.16250, y: 0.53750}
+  m_Offset: {x: -0.1625, y: 0.5375}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0}
-    oldSize: {x: 1.05, y: 1.05}
+    pivot: {x: 0.5, y: 0.07142857}
+    oldSize: {x: 1.4, y: 1.4}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.76875, y: 0.96750}
+  m_Size: {x: 0.76875, y: 0.9675}
   m_EdgeRadius: 0

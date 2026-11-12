@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 6014271024344648214}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.20000, z: 0}
+  m_LocalPosition: {x: 0, y: 1.2, z: 0}
   m_LocalScale: {x: 0.88889, y: 0.05, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -204,11 +204,12 @@ MonoBehaviour:
   waveNumber: 2
   role: 1
   traitType: 8
-  traitMemo: "Wave 2 mid-boss. Summons undead; killing the boss stops further summons."
+  traitMemo: Wave 2 mid-boss. Summons undead; killing the boss stops further summons.
   traitSettings:
     ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
+    arrowSpeed: 18
     effectDuration: 0
     invisibilityInterval: 6
     invisibleOpacity: 0.18
@@ -222,11 +223,18 @@ MonoBehaviour:
     summonSpawnDelay: 0.25
     summonCount: 2
     summonInterval: 6
+    gazeRange: 4
+    gazeMinInterval: 5
+    gazeMaxInterval: 8
+    gazeSpeed: 12
+    gazeOriginOffset: {x: 0.15, y: 0.85}
   mapGenerator: {fileID: 0}
   moveSpeed: 0.65
+  wallCheckRadius: 0.3
   health: 1200
-  attackDamage: 12
+  attackDamage: 10
   attackInterval: 1.4
+  playerAttackRange: 0.8
   maxHealth: 1200
   healthBar: {fileID: 118451239900213434}
   baseHealth: {fileID: 0}
@@ -287,17 +295,17 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.05625, y: 0.55000}
+  m_Offset: {x: -0.05625, y: 0.55}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0}
-    oldSize: {x: 1.05, y: 1.05}
+    pivot: {x: 0.5, y: 0.07142857}
+    oldSize: {x: 1.4, y: 1.4}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.84875, y: 0.99000}
+  m_Size: {x: 0.84875, y: 0.99}
   m_EdgeRadius: 0
 --- !u!114 &913570000000000001
 MonoBehaviour:
@@ -312,8 +320,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MidBossEffects
   showEntrance: 1
-  entranceTitle: "네크로맨서"
-  entranceSubtitle: "2웨이브 · 죽은 자를 부리는 소환사"
+  entranceTitle: "\uB124\uD06C\uB85C\uB9E8\uC11C"
+  entranceSubtitle: "2\uC6E8\uC774\uBE0C \xB7 \uC8FD\uC740 \uC790\uB97C \uBD80\uB9AC\uB294 \uC18C\uD658\uC0AC"
   entranceDuration: 3.4
   effectColor: {r: 0.18, g: 1, b: 0.48, a: 1}
   showAura: 1

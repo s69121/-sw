@@ -23,7 +23,8 @@ public class WaveStartAnnouncement
         Shader shader = Resources.Load<Shader>("UI/WavePixelDissolve");
         if (sprite == null || shader == null)
         {
-            Debug.LogWarning("Wave " + waveNumber + " announcement artwork or shader is missing.");
+            // 이미지가 없는 웨이브(예: 4, 5)는 글자로 대신 표시
+            yield return ShowText(waveNumber);
             yield break;
         }
 
@@ -64,6 +65,62 @@ public class WaveStartAnnouncement
             UnityEngine.Object.Destroy(overlay);
             UnityEngine.Object.Destroy(material);
         }
+    }
+
+    private IEnumerator ShowText(int waveNumber)
+    {
+        GameObject overlay = new GameObject("Wave " + waveNumber + " Announcement", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        Canvas canvas = overlay.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 30000;
+        CanvasScaler scaler = overlay.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1280f, 720f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        GameObject title = new GameObject("WAVE " + waveNumber, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text), typeof(Outline));
+        title.transform.SetParent(overlay.transform, false);
+        Text text = title.GetComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.text = "WAVE " + waveNumber;
+        text.fontSize = 140;
+        text.fontStyle = FontStyle.Bold;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.raycastTarget = false;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        Outline outline = title.GetComponent<Outline>();
+        outline.effectColor = Color.black;
+        outline.effectDistance = new Vector2(6f, -6f);
+        text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        text.rectTransform.sizeDelta = displaySize;
+
+        try
+        {
+            yield return Fade(text, 0f, 1f, appearDuration);
+            yield return new WaitForSecondsRealtime(Mathf.Max(0f, holdDuration));
+            yield return Fade(text, 1f, 0f, disappearDuration);
+        }
+        finally
+        {
+            UnityEngine.Object.Destroy(overlay);
+        }
+    }
+
+    private static IEnumerator Fade(Text text, float from, float to, float duration)
+    {
+        float elapsed = 0f;
+        duration = Mathf.Max(0.01f, duration);
+        Color c = new Color(0.86f, 0.88f, 0.92f, from);
+        while (elapsed < duration)
+        {
+            c.a = Mathf.Lerp(from, to, elapsed / duration);
+            text.color = c;
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        c.a = to;
+        text.color = c;
     }
 
     private static IEnumerator Animate(Material material, float from, float to, float duration)

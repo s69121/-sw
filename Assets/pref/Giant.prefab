@@ -27,7 +27,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 1.09171, z: 0}
-  m_LocalScale: {x: 0.64000, y: 0.02600, z: 1}
+  m_LocalScale: {x: 0.64, y: 0.026, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2804320927718658519}
@@ -209,16 +209,29 @@ MonoBehaviour:
     ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
+    arrowSpeed: 18
     effectDuration: 0
+    invisibilityInterval: 6
+    invisibleOpacity: 0.18
     healPerAttack: 0
     summonPrefab: {fileID: 0}
+    summonPrefabs: []
+    maxLivingSummons: 6
+    summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
+    gazeRange: 4
+    gazeMinInterval: 5
+    gazeMaxInterval: 8
+    gazeSpeed: 12
+    gazeOriginOffset: {x: 0.15, y: 0.85}
   mapGenerator: {fileID: 0}
   moveSpeed: 0.45
+  wallCheckRadius: 0.3
   health: 800
-  attackDamage: 20
-  attackInterval: 1.2
+  attackDamage: 12
+  attackInterval: 1.6
+  playerAttackRange: 0.8
   maxHealth: 800
   healthBar: {fileID: 7353751179570117332}
   baseHealth: {fileID: 0}
@@ -306,8 +319,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MidBossEffects
   showEntrance: 1
-  entranceTitle: "외눈박이 거인"
-  entranceSubtitle: "1웨이브 · 길을 가로막는 거대한 위협"
+  entranceTitle: "\uC678\uB208\uBC15\uC774 \uAC70\uC778"
+  entranceSubtitle: "1\uC6E8\uC774\uBE0C \xB7 \uAE38\uC744 \uAC00\uB85C\uB9C9\uB294 \uAC70\uB300\uD55C \uC704\uD611"
   entranceDuration: 3.2
   effectColor: {r: 1, g: 0.24, b: 0.055, a: 1}
   showAura: 1

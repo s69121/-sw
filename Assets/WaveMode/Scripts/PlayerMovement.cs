@@ -25,13 +25,26 @@ public sealed class PlayerMovement : MonoBehaviour
         lastSafePosition = body.position;
     }
 
-    // 직전 물리 스텝 결과, 플레이어 중심이 벽 타일을 가로질렀거나 벽 안에 들어갔으면 마지막 안전 위치로 되돌림
+    // 충돌체(발) 중심의 몸 기준 위치. 충돌체가 발에만 있으므로 벽 검사도 발 기준으로 함
+    private Vector2 FeetOffset
+    {
+        get
+        {
+            Collider2D col = GetComponent<Collider2D>();
+            if (col == null) return Vector2.zero;
+            Vector3 s = transform.lossyScale;
+            return new Vector2(col.offset.x * s.x, col.offset.y * s.y);
+        }
+    }
+
+    // 직전 물리 스텝 결과, 플레이어 발 중심이 벽 타일을 가로질렀거나 벽 안에 들어갔으면 마지막 안전 위치로 되돌림
     private void KeepInsideWalls()
     {
         Vector2 pos = body.position;
+        Vector2 feet = FeetOffset;
         bool crossed = (pos - lastSafePosition).sqrMagnitude > 0.000001f
-                       && Physics2D.Linecast(lastSafePosition, pos, wallMask).collider != null;
-        bool insideWall = Physics2D.OverlapPoint(pos, wallMask) != null;
+                       && Physics2D.Linecast(lastSafePosition + feet, pos + feet, wallMask).collider != null;
+        bool insideWall = Physics2D.OverlapPoint(pos + feet, wallMask) != null;
 
         if (crossed || insideWall)
         {

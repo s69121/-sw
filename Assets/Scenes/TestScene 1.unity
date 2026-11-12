@@ -6240,62 +6240,205 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaveSystem
   waves:
-  - monster:
-    - EnemyCount: 5
-      enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
-    - EnemyCount: 5
-      enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
-    - EnemyCount: 5
-      enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
-    - EnemyCount: 1
-      enemyPrefab: {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
-    waveDelay: 5
-  - monster:
-    - EnemyCount: 8
-      enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
-    - EnemyCount: 8
-      enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
-    - EnemyCount: 6
-      enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
-    - EnemyCount: 1
-      enemyPrefab: {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
-    waveDelay: 5
-  - monster:
-    - EnemyCount: 8
-      enemyPrefab: {fileID: 7464529381025017919, guid: 3105a330e57441a9b7a0baaf857c11d4, type: 3}
-    - EnemyCount: 6
-      enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
-    - EnemyCount: 1
-      enemyPrefab: {fileID: 7464529381025017919, guid: 75b1844e509449ccb3a4cbc78cb11def, type: 3}
-    waveDelay: 5
+  - name: "1. \uACE0\uBE14\uB9B0\uACFC \uC2AC\uB77C\uC784"
+    monster:
+    - enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+      EnemyCount: 10
+      startTime: 10
+      spawnDuration: 120
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 6
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    maxDuration: 150
+    waveDelay: 20
+    healthMultiplier: 1
+    speedMultiplier: 1
+    announcement:
+      enabled: 1
+      artwork: {fileID: 0}
+      displaySize: {x: 1120, y: 400}
+      appearDuration: 0.9
+      holdDuration: 1.2
+      disappearDuration: 0.8
+      pixelColumns: 200
+  - name: "2. \uAC70\uC778\uC758 \uBC1C\uC18C\uB9AC"
+    monster:
+    - enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+      EnemyCount: 10
+      startTime: 0
+      spawnDuration: 140
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 7475435926373326824, guid: 4584794140f4ec848a4aa46197b6a820, type: 3}
+      EnemyCount: 5
+      startTime: 10
+      spawnDuration: 130
+      groupSize: 1
+      spawnArea: 0
+    - enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
+      EnemyCount: 3
+      startTime: 60
+      spawnDuration: 80
+      groupSize: 1
+      spawnArea: 0
+    - enemyPrefab: {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+      EnemyCount: 1
+      startTime: 90
+      spawnDuration: 0
+      groupSize: 1
+      spawnArea: 1
+    maxDuration: 180
+    waveDelay: 20
+    healthMultiplier: 1
+    speedMultiplier: 1
+    announcement:
+      enabled: 1
+      artwork: {fileID: 0}
+      displaySize: {x: 1120, y: 400}
+      appearDuration: 0.9
+      holdDuration: 1.2
+      disappearDuration: 0.8
+      pixelColumns: 200
+  - name: "3. \uBF08\uC640 \uC720\uB839"
+    monster:
+    - enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+      EnemyCount: 10
+      startTime: 0
+      spawnDuration: 140
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
+      EnemyCount: 6
+      startTime: 10
+      spawnDuration: 130
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
+      EnemyCount: 3
+      startTime: 30
+      spawnDuration: 110
+      groupSize: 1
+      spawnArea: 0
+    maxDuration: 180
+    waveDelay: 20
+    healthMultiplier: 1
+    speedMultiplier: 1
+    announcement:
+      enabled: 1
+      artwork: {fileID: 0}
+      displaySize: {x: 1120, y: 400}
+      appearDuration: 0.9
+      holdDuration: 1.2
+      disappearDuration: 0.8
+      pixelColumns: 200
+  - name: "4. \uC8FD\uC740 \uC790\uC758 \uAD70\uC8FC"
+    monster:
+    - enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+      EnemyCount: 10
+      startTime: 0
+      spawnDuration: 160
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
+      EnemyCount: 5
+      startTime: 15
+      spawnDuration: 130
+      groupSize: 1
+      spawnArea: 0
+    - enemyPrefab: {fileID: 7464529381025017919, guid: 3105a330e57441a9b7a0baaf857c11d4, type: 3}
+      EnemyCount: 2
+      startTime: 40
+      spawnDuration: 110
+      groupSize: 1
+      spawnArea: 0
+    - enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
+      EnemyCount: 2
+      startTime: 60
+      spawnDuration: 100
+      groupSize: 1
+      spawnArea: 0
+    - enemyPrefab: {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+      EnemyCount: 1
+      startTime: 90
+      spawnDuration: 0
+      groupSize: 1
+      spawnArea: 1
+    maxDuration: 200
+    waveDelay: 20
+    healthMultiplier: 1
+    speedMultiplier: 1
+    announcement:
+      enabled: 1
+      artwork: {fileID: 0}
+      displaySize: {x: 1120, y: 400}
+      appearDuration: 0.9
+      holdDuration: 1.2
+      disappearDuration: 0.8
+      pixelColumns: 200
+  - name: "5. \uB9C8\uC655 \uAC15\uB9BC"
+    monster:
+    - enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+      EnemyCount: 12
+      startTime: 0
+      spawnDuration: 160
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
+      EnemyCount: 4
+      startTime: 15
+      spawnDuration: 140
+      groupSize: 1
+      spawnArea: 0
+    - enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
+      EnemyCount: 3
+      startTime: 25
+      spawnDuration: 120
+      groupSize: 1
+      spawnArea: 0
+    - enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
+      EnemyCount: 3
+      startTime: 45
+      spawnDuration: 100
+      groupSize: 1
+      spawnArea: 0
+    - enemyPrefab: {fileID: 7464529381025017919, guid: 75b1844e509449ccb3a4cbc78cb11def, type: 3}
+      EnemyCount: 1
+      startTime: 60
+      spawnDuration: 0
+      groupSize: 1
+      spawnArea: 1
+    maxDuration: 0
+    waveDelay: 0
+    healthMultiplier: 1
+    speedMultiplier: 1
+    announcement:
+      enabled: 1
+      artwork: {fileID: 0}
+      displaySize: {x: 1120, y: 400}
+      appearDuration: 0.9
+      holdDuration: 1.2
+      disappearDuration: 0.8
+      pixelColumns: 200
   waypoints: []
-  waveDelay: 5
-  waveDurationSeconds: 20
-  spawnIntervalSeconds: 1
-  firstWaveAnnouncement:
-    enabled: 1
-    artwork: {fileID: 0}
-    displaySize: {x: 1120, y: 400}
-    appearDuration: 0.9
-    holdDuration: 1.2
-    disappearDuration: 0.8
-    pixelColumns: 200
-  secondWaveAnnouncement:
-    enabled: 1
-    artwork: {fileID: 0}
-    displaySize: {x: 1120, y: 400}
-    appearDuration: 0.9
-    holdDuration: 1.2
-    disappearDuration: 0.8
-    pixelColumns: 200
-  thirdWaveAnnouncement:
-    enabled: 1
-    artwork: {fileID: 0}
-    displaySize: {x: 1120, y: 400}
-    appearDuration: 0.9
-    holdDuration: 1.2
-    disappearDuration: 0.8
-    pixelColumns: 200
+  spawnPoints:
+  - {fileID: 615734981}
+  - {fileID: 408667816}
+  - {fileID: 1798404073}
+  - {fileID: 927185999}
+  - {fileID: 1466791720}
+  - {fileID: 2100417821}
+  - {fileID: 1693911854}
+  - {fileID: 1459017484}
+  spawnPointMinDistance: 30
+  farSpawnDistance: {x: 18, y: 30}
+  enemiesBlockPlayer: 0
+  maxAliveEnemies: 30
+  firstWaveDelay: 30
   showFinalBossHealthBar: 1
   showGameClearScreen: 1
   mapGenerator: {fileID: 0}
@@ -19710,6 +19853,37 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RectMask2D
   m_Padding: {x: 0, y: -150, z: -500, w: 0}
   m_Softness: {x: 0, y: 0}
+--- !u!1 &408667815
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 408667816}
+  m_Layer: 0
+  m_Name: SpawnPoint_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &408667816
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 408667815}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -64, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1294789447}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &425055319
 GameObject:
   m_ObjectHideFlags: 0
@@ -36254,6 +36428,7 @@ GameObject:
   - component: {fileID: 465117681}
   - component: {fileID: 465117680}
   - component: {fileID: 465117684}
+  - component: {fileID: 465117685}
   m_Layer: 8
   m_Name: Player
   m_TagString: Player
@@ -36302,7 +36477,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2a17adf715584dddb70717f4a970a104, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  moveSpeed: 3.5
+  moveSpeed: 4
 --- !u!212 &465117682
 SpriteRenderer:
   serializedVersion: 3
@@ -36424,7 +36599,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: -0.2}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -36434,8 +36609,23 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.4, y: 0.8}
+  m_Size: {x: 0.4, y: 0.4}
   m_EdgeRadius: 0
+--- !u!114 &465117685
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465117678}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 752ee1796c36469bb170ef40c0c30e86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  maxHealth: 200
+  regenPerSecond: 2
+  regenDelay: 4
 --- !u!1 &466187665
 GameObject:
   m_ObjectHideFlags: 0
@@ -36758,6 +36948,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &615734980
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 615734981}
+  m_Layer: 0
+  m_Name: SpawnPoint_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &615734981
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 615734980}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -64, y: -64, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1294789447}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &629091952
 PrefabInstance:
@@ -37484,6 +37705,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 919390822}
   m_CullTransparentMesh: 1
+--- !u!1 &927185998
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 927185999}
+  m_Layer: 0
+  m_Name: SpawnPoint_3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &927185999
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 927185998}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 64, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1294789447}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &947159475
 GameObject:
   m_ObjectHideFlags: 0
@@ -38006,6 +38258,45 @@ MonoBehaviour:
   m_Spacing: {x: 10, y: 10}
   m_Constraint: 1
   m_ConstraintCount: 2
+--- !u!1 &1294789446
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1294789447}
+  m_Layer: 0
+  m_Name: WaveSpawnPoints
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1294789447
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1294789446}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 615734981}
+  - {fileID: 408667816}
+  - {fileID: 1798404073}
+  - {fileID: 927185999}
+  - {fileID: 1466791720}
+  - {fileID: 2100417821}
+  - {fileID: 1693911854}
+  - {fileID: 1459017484}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1300544856
 GameObject:
   m_ObjectHideFlags: 0
@@ -38289,8 +38580,8 @@ MonoBehaviour:
     zoneName: "\uACBD\uCC30\uC11C"
     dangerousOnly: 1
     overrideSettings: 0
-    interval: 60
-    count: 2
+    interval: 10
+    count: 10
     maxAlive: 0
   - label: "\uC6B4\uC11D (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 4019769532788765810, guid: 8e4068b454e444d4395994c27c1a4203, type: 3}
@@ -38320,25 +38611,25 @@ MonoBehaviour:
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: 
     dangerousOnly: 0
-    overrideSettings: 0
+    overrideSettings: 1
     interval: 60
-    count: 2
+    count: 6
     maxAlive: 0
   - label: "\uB179\uC2A8\uBD80\uD488 (\uACF5\uD1B5)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: 
     dangerousOnly: 0
-    overrideSettings: 0
+    overrideSettings: 1
     interval: 60
-    count: 2
+    count: 6
     maxAlive: 0
   - label: "\uCCA0\uAD11\uC11D (\uACF5\uD1B5)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: 
     dangerousOnly: 0
-    overrideSettings: 0
+    overrideSettings: 1
     interval: 60
-    count: 2
+    count: 6
     maxAlive: 0
   dangerTopPercent: 0.3
   blockedLayers:
@@ -38439,6 +38730,68 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1450084558}
   m_CullTransparentMesh: 1
+--- !u!1 &1459017483
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1459017484}
+  m_Layer: 0
+  m_Name: SpawnPoint_7
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1459017484
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1459017483}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -64, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1294789447}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1466791719
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1466791720}
+  m_Layer: 0
+  m_Name: SpawnPoint_4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1466791720
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1466791719}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 64, y: 64, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1294789447}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1498787307
 GameObject:
   m_ObjectHideFlags: 0
@@ -39188,6 +39541,68 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1 &1693911853
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1693911854}
+  m_Layer: 0
+  m_Name: SpawnPoint_6
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1693911854
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1693911853}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -64, y: 64, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1294789447}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1798404072
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1798404073}
+  m_Layer: 0
+  m_Name: SpawnPoint_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1798404073
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1798404072}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 64, y: -64, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1294789447}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1860245216
 GameObject:
   m_ObjectHideFlags: 0
@@ -214264,6 +214679,37 @@ Grid:
   m_CellGap: {x: 0, y: 0, z: 0}
   m_CellLayout: 0
   m_CellSwizzle: 0
+--- !u!1 &2100417820
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2100417821}
+  m_Layer: 0
+  m_Name: SpawnPoint_5
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2100417821
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100417820}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 64, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1294789447}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2104842119
 GameObject:
   m_ObjectHideFlags: 0
@@ -221753,3 +222199,4 @@ SceneRoots:
   - {fileID: 1888378413}
   - {fileID: 1567035716}
   - {fileID: 214332460}
+  - {fileID: 1294789447}

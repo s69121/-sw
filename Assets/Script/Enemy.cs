@@ -158,6 +158,9 @@ public class Enemy : MonoBehaviour
     public string TraitDescription => traitMemo;
 
 
+    // 적이 플레이어를 때렸을 때 (공격한 적, 피해량). UI/통계용
+    public static event Action<Enemy, float> PlayerHit;
+
     public void SetWaveSystem(WaveSystem wave) { owningWave = wave; }
     public void SetChaseTarget(Transform target) { chaseTarget = target; }
     // Called before Start: summoned units continue from their summoner's current route position.
@@ -362,6 +365,7 @@ public class Enemy : MonoBehaviour
     {
         wallMask = -1;
         flankCounter = 0;
+        PlayerHit = null;
     }
 
     // 벽(BuildingWall/MapBounds)에 가리지 않고 목표가 보이는지. 벽 너머로는 공격/기절을 하지 않음
@@ -593,7 +597,15 @@ public class Enemy : MonoBehaviour
     {
         if (traitType == EnemyTraitType.TowerStun || combatEnded || BossEntranceSequence.IsPlaying ||
             health <= 0 || target == null || attackDamage <= 0f) return;
-        if (target.TakeDamage(attackDamage)) NotifyAttackHit();
+        // 피격 순간에 다시 확인: 공격 동작 중에 사거리 밖으로 피했거나 벽 뒤로 숨었으면 빗나감
+        float reach = Mathf.Max(playerAttackRange, traitSettings.rangedAttackRange) + 0.4f;
+        if (Vector2.Distance(transform.position, target.transform.position) > reach ||
+            !HasLineOfSight(target.transform.position)) return;
+        if (target.TakeDamage(attackDamage))
+        {
+            NotifyAttackHit();
+            PlayerHit?.Invoke(this, attackDamage);
+        }
     }
 
     private void ApplyAttack()

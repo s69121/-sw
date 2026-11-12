@@ -225,10 +225,11 @@ MonoBehaviour:
     gazeSpeed: 12
     gazeOriginOffset: {x: 0.15, y: 0.85}
   mapGenerator: {fileID: 0}
-  moveSpeed: 2
+  moveSpeed: 1.8
+  wallCheckRadius: 0.3
   health: 10
   attackDamage: 1
-  attackInterval: 1
+  attackInterval: 1.2
   playerAttackRange: 0.8
   maxHealth: 10
   healthBar: {fileID: 118451239900213434}
