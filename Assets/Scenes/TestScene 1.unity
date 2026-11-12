@@ -34579,7 +34579,7 @@ GameObject:
   - component: {fileID: 1363711297}
   - component: {fileID: 1363711296}
   m_Layer: 0
-  m_Name: MaterialSpawner1
+  m_Name: MaterialSpawnManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -34597,15 +34597,103 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07558bf7ef464ed4f905b184a86ae34c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MaterialSpawner
-  materialPrefabs:
-  - {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
-  - {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
-  - {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
-  - {fileID: 5115657252631082587, guid: 8eb7215c9c8197542b8c35e1b3a05366, type: 3}
-  spawnAreaSize: {x: 30, y: 30}
-  spawnInterval: 3
-  maxMaterials: 50
-  startSpawnCount: 5
+  spawnInterval: 60
+  spawnCount: 2
+  spawnOnStart: 1
+  maxTotalMaterials: 0
+  rules:
+  - label: "\uCE7C\uB0A0 (\uACF5\uC7A5)"
+    prefab: {fileID: 5123433683897757689, guid: 7637f2619ce4a894aad1744cd92390cd, type: 3}
+    zoneName: "\uACF5\uC7A5"
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uBC30\uD130\uB9AC (\uACF5\uC7A5)"
+    prefab: {fileID: 5560186317210774494, guid: 12c9f35ede0e63c49ba2ba572f23b84a, type: 3}
+    zoneName: "\uACF5\uC7A5"
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uD3ED\uC57D (\uACF5\uC7A5)"
+    prefab: {fileID: 7971623460618092769, guid: 7e1b76c47a904774799e99632e359591, type: 3}
+    zoneName: "\uACF5\uC7A5"
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uB098\uBB34 (\uACF5\uC6D0)"
+    prefab: {fileID: 3982415732814822808, guid: 333fa50bf8ecd1b49836fa46753e20a5, type: 3}
+    zoneName: "\uACF5\uC6D0"
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uC2E0\uBE44\uD55C \uD480 (\uACF5\uC6D0)"
+    prefab: {fileID: 5436639883147808085, guid: 46b8deaf6c134e54a9fb1f8968c632ac, type: 3}
+    zoneName: "\uACF5\uC6D0"
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uD654\uC57D (\uACBD\uCC30\uC11C)"
+    prefab: {fileID: 5115657252631082587, guid: 8eb7215c9c8197542b8c35e1b3a05366, type: 3}
+    zoneName: "\uACBD\uCC30\uC11C"
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uC6B4\uC11D (\uC5F0\uAD6C\uC18C)"
+    prefab: {fileID: 4019769532788765810, guid: 8e4068b454e444d4395994c27c1a4203, type: 3}
+    zoneName: "\uC5F0\uAD6C\uC18C"
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uC774\uC0C1\uD55C\uBB3C\uC57D (\uC5F0\uAD6C\uC18C)"
+    prefab: {fileID: 7748683832807514582, guid: 3cfe5f9d509704044b1e1a881a310c1b, type: 3}
+    zoneName: "\uC5F0\uAD6C\uC18C"
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uD2F0\uD0C0\uB284 (\uC5F0\uAD6C\uC18C)"
+    prefab: {fileID: 3505218386262760102, guid: e38f4037a4fa461478033a1b3fadfc5b, type: 3}
+    zoneName: "\uC5F0\uAD6C\uC18C"
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uAE30\uC5B4 (\uACF5\uD1B5)"
+    prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
+    zoneName: 
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uB179\uC2A8\uBD80\uD488 (\uACF5\uD1B5)"
+    prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
+    zoneName: 
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  - label: "\uCCA0\uAD11\uC11D (\uACF5\uD1B5)"
+    prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
+    zoneName: 
+    overrideSettings: 0
+    interval: 60
+    count: 2
+    maxAlive: 0
+  blockedLayers:
+    serializedVersion: 2
+    m_Bits: 1536
+  excludedZones:
+  - "\uAC10\uC625"
+  clearanceRadius: 0.35
+  maxPositionTries: 30
+  fallbackAreaSize: {x: 30, y: 30}
 --- !u!4 &1363711297
 Transform:
   m_ObjectHideFlags: 0
