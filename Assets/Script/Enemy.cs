@@ -103,6 +103,7 @@ public class Enemy : MonoBehaviour
     [Min(0f)] public float attackDamage = 1f;
     [Min(0.05f)] public float attackInterval = 1f;
     [Min(0f)] public float playerAttackRange = 0.8f;
+    [Min(0f)] public float towerDetectionRange = 4f;
     [Min(1f)] public float maxHealth = 100f;
     public Transform healthBar;
     public BaseHealth baseHealth;
@@ -373,6 +374,40 @@ public class Enemy : MonoBehaviour
     private static int flankCounter;
     private int flankSide;
     private bool flankAssigned;
+    private TowerStat nearbyTower;
+    private float nextTowerSearchTime;
+
+    private Vector3 TowerPosition(TowerStat tower)
+    {
+        TowerHealth health = tower.GetComponentInParent<TowerHealth>();
+        if (health == null) health = tower.GetComponentInChildren<TowerHealth>();
+        return health != null ? health.transform.position : tower.transform.position;
+    }
+
+    private TowerStat FindNearbyTower()
+    {
+        float rangeSquared = towerDetectionRange * towerDetectionRange;
+        if (Time.time >= nextTowerSearchTime)
+        {
+            nextTowerSearchTime = Time.time + 0.25f;
+            nearbyTower = null;
+            float nearestDistance = rangeSquared;
+            foreach (TowerStat tower in FindObjectsOfType<TowerStat>())
+            {
+                float distance = ((Vector2)(TowerPosition(tower) - transform.position)).sqrMagnitude;
+                if (distance <= nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearbyTower = tower;
+                }
+            }
+        }
+
+        if (nearbyTower != null && ((Vector2)(TowerPosition(nearbyTower) - transform.position)).sqrMagnitude <= rangeSquared)
+            return nearbyTower;
+        nearbyTower = null;
+        return null;
+    }
 
     private Vector3 ChaseWaypoint(Vector3 playerPosition)
     {
@@ -426,13 +461,22 @@ public class Enemy : MonoBehaviour
         {
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
+            TowerStat towerTarget = traitType == EnemyTraitType.TowerStun ? null : FindNearbyTower();
+            if (towerTarget != null && Vector2.Distance(transform.position, TowerPosition(towerTarget)) <= playerAttackRange)
+            {
+                Vector3 targetPosition = TowerPosition(towerTarget);
+                if (spriteRenderer != null && Mathf.Abs(targetPosition.x - transform.position.x) > 0.001f)
+                    spriteRenderer.flipX = targetPosition.x < transform.position.x;
+                yield return PlayAttackAndDamageTower(towerTarget);
+                continue;
+            }
             if (chasePlayer && traitType == EnemyTraitType.TowerStun && playerMovement != null &&
                 Time.time >= nextGazeTime && Vector2.Distance(transform.position, chaseTarget.position) <= traitSettings.gazeRange)
             {
                 playerMovement.Stun(traitSettings.effectDuration);
                 nextGazeTime = Time.time + UnityEngine.Random.Range(traitSettings.gazeMinInterval, traitSettings.gazeMaxInterval);
             }
-            if (!chasePlayer && traitSettings.rangedAttackRange > 0f && baseHealth != null &&
+            if (towerTarget == null && !chasePlayer && traitSettings.rangedAttackRange > 0f && baseHealth != null &&
                 Vector2.Distance(transform.position, enemyPath[enemyPath.Count - 1]) <= traitSettings.rangedAttackRange)
             {
                 if (spriteRenderer != null)
@@ -440,9 +484,10 @@ public class Enemy : MonoBehaviour
                 yield return PlayAttackAndDamageBase();
                 continue;
             }
-            Vector3 target = chasePlayer ? chaseTarget.position : enemyPath[pathIndex];
+            Vector3 target = towerTarget != null ? TowerPosition(towerTarget) :
+                chasePlayer ? chaseTarget.position : enemyPath[pathIndex];
             float attackRange = Mathf.Max(playerAttackRange, traitSettings.rangedAttackRange);
-            if (chasePlayer && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange)
+            if (towerTarget == null && chasePlayer && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange)
             {
                 if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
                     spriteRenderer.flipX = target.x < transform.position.x;
@@ -450,11 +495,11 @@ public class Enemy : MonoBehaviour
                 continue;
             }
             Vector3 previousPosition = transform.position;
-            Vector3 moveTarget = chasePlayer ? ChaseWaypoint(target) : target;
+            Vector3 moveTarget = chasePlayer || towerTarget != null ? ChaseWaypoint(target) : target;
             if (spriteRenderer != null && Mathf.Abs(moveTarget.x - transform.position.x) > 0.001f)
                 spriteRenderer.flipX = moveTarget.x < transform.position.x;
             transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, moveTarget, moveSpeed * Time.deltaTime));
-            if (!chasePlayer && Vector3.Distance(transform.position, target) < 0.001f) pathIndex++;
+            if (!chasePlayer && towerTarget == null && Vector3.Distance(transform.position, target) < 0.001f) pathIndex++;
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0)
             {
                 walkFrameAccumulator += Time.deltaTime;
@@ -477,7 +522,30 @@ public class Enemy : MonoBehaviour
         {
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
-            yield return PlayAttackAndDamageBase();
+            TowerStat towerTarget = traitType == EnemyTraitType.TowerStun ? null : FindNearbyTower();
+            if (towerTarget == null)
+            {
+                yield return PlayAttackAndDamageBase();
+                continue;
+            }
+
+            Vector3 targetPosition = TowerPosition(towerTarget);
+            if (Vector2.Distance(transform.position, targetPosition) <= playerAttackRange)
+            {
+                if (spriteRenderer != null)
+                    spriteRenderer.flipX = targetPosition.x < transform.position.x;
+                yield return PlayAttackAndDamageTower(towerTarget);
+                continue;
+            }
+
+            Vector3 towerWaypoint = ChaseWaypoint(targetPosition);
+            if (spriteRenderer != null)
+                spriteRenderer.flipX = towerWaypoint.x < transform.position.x;
+            transform.position = StepBlockedByWalls(transform.position,
+                Vector3.MoveTowards(transform.position, towerWaypoint, moveSpeed * Time.deltaTime));
+            if (walkRightFrames != null && walkRightFrames.Length > 0)
+                SetFrame(walkRightFrames, Mathf.FloorToInt(Time.time * walkFramesPerSecond) % walkRightFrames.Length);
+            yield return null;
         }
     }
 
@@ -528,6 +596,34 @@ public class Enemy : MonoBehaviour
         {
             SetFrame(attackRightFrames, i);
             if (i == hitFrame) ApplyAttackToPlayer(target);
+            yield return new WaitForSeconds(frameDelay);
+        }
+        float remainingInterval = Mathf.Max(0f, attackInterval - attackRightFrames.Length * frameDelay);
+        if (remainingInterval > 0f) yield return new WaitForSeconds(remainingInterval);
+    }
+
+    private IEnumerator PlayAttackAndDamageTower(TowerStat target)
+    {
+        if (attackRightFrames == null || attackRightFrames.Length == 0)
+        {
+            TowerHealth towerHealth = target != null ? target.GetComponentInParent<TowerHealth>() : null;
+            if (towerHealth == null && target != null) towerHealth = target.GetComponentInChildren<TowerHealth>();
+            if (towerHealth != null) towerHealth.TakeDamage(attackDamage);
+            yield return new WaitForSeconds(attackInterval);
+            yield break;
+        }
+
+        int hitFrame = Mathf.Clamp(attackHitFrame, 0, attackRightFrames.Length - 1);
+        float frameDelay = 1f / Mathf.Max(0.1f, attackFramesPerSecond);
+        for (int i = 0; i < attackRightFrames.Length; i++)
+        {
+            SetFrame(attackRightFrames, i);
+            if (i == hitFrame && target != null)
+            {
+                TowerHealth towerHealth = target.GetComponentInParent<TowerHealth>();
+                if (towerHealth == null) towerHealth = target.GetComponentInChildren<TowerHealth>();
+                if (towerHealth != null) towerHealth.TakeDamage(attackDamage);
+            }
             yield return new WaitForSeconds(frameDelay);
         }
         float remainingInterval = Mathf.Max(0f, attackInterval - attackRightFrames.Length * frameDelay);
