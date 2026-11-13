@@ -3,110 +3,115 @@ using System.Collections;
 using System.Collections.Generic;
 
 [System.Serializable]
+// 몹의 등장 여부와 출현 비율을 설정함.
 public class Monster
 {
+    [Tooltip("체크하면 이 웨이브에서 몹이 등장합니다.")]
+    [InspectorName("등장 여부")]
+    public bool enabled = true;
     [Tooltip("웨이브 내 출현 비율 가중치")]
+    [InspectorName("출현 비율")]
     public int EnemyCount;
+    [InspectorName("몹 프리팹")]
     public GameObject enemyPrefab;
 }
 [System.Serializable]
+// 웨이브의 몹 목록, 진행 시간과 휴식 시간을 설정함.
 public class Wave
 {
+    [Tooltip("이 웨이브에 등장할 몹을 선택합니다.")]
+    [InspectorName("등장 몹")]
     public Monster[] monster;
-    public float waveDelay;
+    [Min(1f), Tooltip("이 시간 동안 일반 몹을 생성한 뒤 보스를 생성합니다.")]
+    [InspectorName("진행 시간(초)")]
+    public float durationSeconds = 120f;
+    [Min(0f), Tooltip("이 웨이브를 마친 뒤 다음 웨이브까지 쉬는 시간")]
+    [InspectorName("다음 웨이브까지 휴식(초)")]
+    public float restAfterSeconds;
 }
 
 public class WaveSystem : MonoBehaviour
 {
+    // 웨이브별 몹 구성과 시작 대기·생성 간격을 설정함.
+    [Header("웨이브 구성")]
+    [Tooltip("웨이브별 몹 구성과 진행 시간을 설정합니다.")]
+    [InspectorName("웨이브 목록")]
     public Wave[] waves;
-    //public Transform spawnPoint;
-    public Transform[] waypoints;
-    public float waveDelay = 5f;
-    [Min(1f), Tooltip("웨이브 스폰 시간(초). 테스트는 20초, 실제 진행은 300초로 설정")]
-    public float waveDurationSeconds = 300f;
+    [Min(0f), Tooltip("첫 웨이브 시작 전 대기 시간")]
+    [InspectorName("첫 웨이브 전 대기(초)")]
+    public float initialDelaySeconds = 30f;
     [Min(0.1f), Tooltip("몹 생성 간격(초)")]
+    [InspectorName("몹 생성 간격(초)")]
     public float spawnIntervalSeconds = 1f;
 
-    [Header("Wave 1 start announcement")]
-    public WaveStartAnnouncement firstWaveAnnouncement = new WaveStartAnnouncement();
+    [Header("웨이브 시작 알림 공통 설정")]
+    [InspectorName("공통 표시 설정")]
+    public WaveAnnouncementSettings announcementSettings = new WaveAnnouncementSettings();
 
-    [Header("Wave 2 start announcement")]
+    [Header("웨이브별 타이틀 이미지")]
+    public WaveStartAnnouncement firstWaveAnnouncement = new WaveStartAnnouncement();
     public WaveStartAnnouncement secondWaveAnnouncement = new WaveStartAnnouncement();
-    [Header("Wave 3 start announcement")]
     public WaveStartAnnouncement thirdWaveAnnouncement = new WaveStartAnnouncement();
+    public WaveStartAnnouncement fourthWaveAnnouncement = new WaveStartAnnouncement();
+    public WaveStartAnnouncement fifthWaveAnnouncement = new WaveStartAnnouncement();
+    // 현재 웨이브에서 살아 있는 적을 추적함.
     private readonly List<Enemy> livingEnemies = new List<Enemy>();
     private int w = 0;
-    [Header("Final boss presentation")]
-    public bool showFinalBossHealthBar = true;
-    public bool showGameClearScreen = true;
     public bool IsCleared { get; private set; }
     private FinalBossPresentation bossPresentation;
     private BossEntranceSequence entranceSequence;
 
+    // 오브젝트가 꺼질 때 보스 연출과 웨이브 진행을 멈춤.
     private void OnDisable()
     {
-        if (entranceSequence != null) entranceSequence.Cancel();
+        entranceSequence?.Cancel();
         StopAllCoroutines();
     }
 
-    public RandomMapGenerator mapGenerator;
-    public BaseHealth baseHealth;
+    // 플레이어 추적 대상을 연결함.
+    [Header("연결 설정")]
+    [InspectorName("플레이어 대상")]
     public Transform playerTarget;
+    // 웨이브 진행을 시작함.
     void Start()
     {
         StartCoroutine(WaveRoutine());
     }
 
-    // 플레이어 추적 모드(playerTarget 지정)면 경로용 맵 생성기를 기다리지 않음
-    private bool MapReady =>
-        playerTarget != null ||
-        (mapGenerator != null && mapGenerator.isGenerated && !mapGenerator.isGenerating &&
-         mapGenerator.enemyPath != null && mapGenerator.enemyPath.Count > 0);
-
+    // 웨이브 대기·몹 생성·보스 등장·처치 대기·휴식을 순서대로 처리함.
     IEnumerator WaveRoutine()
     {
-        if (waves == null || waves.Length == 0)
-            yield break;
-
-        // 최초 맵 생성 대기
-        while (!MapReady)
-        {
-            yield return null;
-        }
-
-        yield return firstWaveAnnouncement.Show(1);
+        if (initialDelaySeconds > 0f) yield return new WaitForSeconds(initialDelaySeconds);
+        yield return ShowAnnouncement(0);
 
         while (w < waves.Length)
         {
-            float spawnEndsAt = Time.time + Mathf.Max(1f, waveDurationSeconds);
+            float spawnEndsAt = Time.time + waves[w].durationSeconds;
             var bosses = new List<int>();
             List<int> spawnOrder = BuildSpawnOrder(waves[w], bosses);
             int spawnIndex = 0;
             while (Time.time < spawnEndsAt)
             {
-                while (Time.time < spawnEndsAt && !MapReady)
-                {
-                    yield return null;
-                }
-
-                if (Time.time >= spawnEndsAt) break;
-                if (spawnOrder.Count == 0) break;
                 if (spawnIndex == spawnOrder.Count)
                 {
                     spawnOrder = BuildSpawnOrder(waves[w]);
                     spawnIndex = 0;
                 }
-                if (spawnOrder.Count == 0) break;
+                if (spawnOrder.Count == 0)
+                {
+                    yield return new WaitForSeconds(spawnEndsAt - Time.time);
+                    break;
+                }
                 int i = spawnOrder[spawnIndex++];
                 SpawnEnemy(w, i);
-                float delay = Mathf.Max(0.1f, spawnIntervalSeconds);
+                float delay = spawnIntervalSeconds;
                 yield return new WaitForSeconds(Mathf.Min(delay, Mathf.Max(0f, spawnEndsAt - Time.time)));
             }
 
             foreach (int bossIndex in bosses)
                 yield return SpawnBoss(bossIndex);
 
-            // 살아 있는 몬스터가 모두 처치될 때까지 대기
+            // 현재 웨이브의 적이 모두 처치될 때까지 기다림.
             while (true)
             {
                 livingEnemies.RemoveAll(enemy => enemy == null);
@@ -122,17 +127,14 @@ public class WaveSystem : MonoBehaviour
             if (w >= waves.Length)
                 break;
 
-            yield return new WaitForSeconds(waveDelay);
-
-            if (w == 1)
-                yield return secondWaveAnnouncement.Show(2);
-
-            if (w == 2)
-                yield return thirdWaveAnnouncement.Show(3);
+            float rest = waves[w - 1].restAfterSeconds;
+            if (rest > 0f) yield return new WaitForSeconds(rest);
+            yield return ShowAnnouncement(w);
         }
 
     }
 
+    // 선택된 일반 몹의 출현 순서를 만들고 보스는 따로 모음.
     private List<int> BuildSpawnOrder(Wave wave, List<int> bosses = null)
     {
         var order = new List<int>();
@@ -140,7 +142,7 @@ public class WaveSystem : MonoBehaviour
         for (int i = 0; i < wave.monster.Length; i++)
         {
             Monster monster = wave.monster[i];
-            if (monster.enemyPrefab == null || monster.EnemyCount <= 0) continue;
+            if (!monster.enabled || monster.enemyPrefab == null || monster.EnemyCount <= 0) continue;
             Enemy profile = monster.enemyPrefab.GetComponent<Enemy>();
             if (profile != null && (profile.IsMidBoss || profile.IsFinalBoss))
             {
@@ -156,6 +158,23 @@ public class WaveSystem : MonoBehaviour
         return order;
     }
 
+    // 웨이브 번호에 맞는 시작 알림을 표시함.
+    private IEnumerator ShowAnnouncement(int waveIndex)
+    {
+        WaveStartAnnouncement announcement = null;
+        switch (waveIndex)
+        {
+            case 0: announcement = firstWaveAnnouncement; break;
+            case 1: announcement = secondWaveAnnouncement; break;
+            case 2: announcement = thirdWaveAnnouncement; break;
+            case 3: announcement = fourthWaveAnnouncement; break;
+            case 4: announcement = fifthWaveAnnouncement; break;
+        }
+        if (announcement != null)
+            yield return announcementSettings.Show(announcement.artwork, waveIndex + 1);
+    }
+
+    // 몹 출현 순서를 무작위로 섞음.
     private static void Shuffle(List<int> items)
     {
         for (int i = items.Count - 1; i > 0; i--)
@@ -167,18 +186,17 @@ public class WaveSystem : MonoBehaviour
         }
     }
 
+    // 보스를 생성하고 설정된 등장 연출을 재생함.
     private IEnumerator SpawnBoss(int index)
     {
-        while (!MapReady)
-            yield return null;
-
         Enemy boss = SpawnEnemy(w, index);
         MidBossEffects effects = boss != null ? boss.GetComponent<MidBossEffects>() : null;
-        if (boss == null || effects == null || !effects.showEntrance) yield break;
+        if (effects == null || !effects.showEntrance) yield break;
         if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
-        if (entranceSequence.Prepare()) yield return entranceSequence.Play(boss, effects);
+        yield return entranceSequence.Play(boss, effects);
     }
 
+    // 몹 프리팹을 생성하고 웨이브·플레이어 추적 대상을 연결함.
     Enemy SpawnEnemy(int w, int i)
     {
         Vector3 spawnPosition = GetSpawnPosition();
@@ -191,22 +209,14 @@ public class WaveSystem : MonoBehaviour
 
         Enemy enemy = zombie.GetComponent<Enemy>();
 
-        if (enemy == null)
-        {
-            Debug.LogError("몬스터 Prefab에 Enemy 스크립트가 없습니다.");
-            Destroy(zombie);
-            return null;
-        }
-
         RegisterEnemy(enemy);
 
-        enemy.SetMapGenerator(mapGenerator);
-        enemy.SetBaseHealth(baseHealth);
         enemy.SetChaseTarget(playerTarget);
 
         return enemy;
     }
 
+    // 화면 바깥 네 방향 중 몹 생성 위치를 정함.
     private Vector3 GetSpawnPosition()
     {
         Camera cam = Camera.main;
@@ -224,13 +234,12 @@ public class WaveSystem : MonoBehaviour
         }
     }
 
-    // Includes summoned enemies so a wave cannot finish while summons are still alive.
+    // 소환 몹도 생존 목록에 등록함.
     public void RegisterEnemy(Enemy enemy)
     {
-        if (enemy == null || livingEnemies.Contains(enemy)) return;
         livingEnemies.Add(enemy);
         enemy.SetWaveSystem(this);
-        if (enemy.IsFinalBoss && showFinalBossHealthBar)
+        if (enemy.IsFinalBoss)
         {
             if (bossPresentation == null) bossPresentation = gameObject.AddComponent<FinalBossPresentation>();
             bossPresentation.ShowBoss(enemy);
@@ -239,25 +248,21 @@ public class WaveSystem : MonoBehaviour
 
     public void NotifyEnemyDefeated(Enemy enemy)
     {
-        // Only a defeated final boss counts: scene unloads and despawns do not trigger victory.
-        if (IsCleared || enemy == null || !enemy.IsFinalBoss || enemy.health > 0 ||
-            baseHealth == null || baseHealth.currentHealth <= 0f) return;
+        // 최종 보스 처치 시에만 클리어 판정을 진행함.
+        if (IsCleared || enemy == null || !enemy.IsFinalBoss || enemy.health > 0) return;
         CompleteGame();
     }
 
+    // 전투를 멈추고 승리 화면을 표시함.
     private void CompleteGame()
     {
-        if (IsCleared || baseHealth == null || baseHealth.currentHealth <= 0f) return;
+        if (IsCleared) return;
         IsCleared = true;
         StopAllCoroutines();
-        baseHealth.EndCombat();
         foreach (Enemy living in livingEnemies)
             if (living != null) living.StopCombat();
-        foreach (EnemyArrow arrow in FindObjectsByType<EnemyArrow>(FindObjectsSortMode.None)) Destroy(arrow.gameObject);
-        foreach (NecromancerSpellFlash spell in FindObjectsByType<NecromancerSpellFlash>(FindObjectsSortMode.None)) Destroy(spell.gameObject);
         foreach (Tower tower in FindObjectsByType<Tower>(FindObjectsSortMode.None)) tower.StopForVictory();
         if (bossPresentation == null) bossPresentation = gameObject.AddComponent<FinalBossPresentation>();
-        bossPresentation.ShowVictory(showGameClearScreen);
+        bossPresentation.ShowVictory();
     }
 }
-//enemyScript.waypoints = waypoints; waves[w].monster[i].enemyPrefab

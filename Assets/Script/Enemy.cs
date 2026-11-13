@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+// 적 역할을 구분함.
 public enum EnemyRole
 {
     Normal,
@@ -10,17 +11,11 @@ public enum EnemyRole
     FinalBoss
 }
 
-public enum EnemyDamageType
-{
-    Physical,
-    Magical
-}
-
+// 적 특수 능력 종류를 지정함.
 public enum EnemyTraitType
 {
     None,
     FastMovement,
-    PhysicalImmunity,
     HitCountHealth,
     RangedAttack,
     Invisibility,
@@ -30,18 +25,15 @@ public enum EnemyTraitType
 }
 
 [Serializable]
+// 특수 능력 수치와 소환 대상을 설정함.
 public class EnemyTraitSettings
 {
-    [Tooltip("슬라임의 물리 공격 면역 여부")]
-    public bool ignoresPhysicalDamage;
-
     [Tooltip("스켈레톤: 이 횟수만큼 공격을 받으면 체력이 1 감소합니다. 0이면 비활성화합니다.")]
     [Min(0)] public int hitsPerHealthLoss;
 
     [Tooltip("원거리 공격의 사거리")]
     [Min(0f)] public float rangedAttackRange;
 
-    [Min(1f)] public float arrowSpeed = 18f;
 
     [Tooltip("고스트 투명화 또는 메두사의 플레이어 기절 지속 시간(초)")]
     [Min(0f)] public float effectDuration;
@@ -86,16 +78,17 @@ public class EnemyTraitSettings
 
 public class Enemy : MonoBehaviour
 {
+    // 적 이름·역할·특수 능력을 설정함.
     [Header("Enemy profile")]
     [SerializeField] private string displayName = "Zombie";
-    [SerializeField, Min(1)] private int waveNumber = 1;
     [SerializeField] private EnemyRole role = EnemyRole.Normal;
     [SerializeField] private EnemyTraitType traitType = EnemyTraitType.None;
+    // 특수 능력 설명을 저장함.
     [SerializeField, TextArea(2, 4)] private string traitMemo = "기본 적. 특수 능력 없음.";
     [SerializeField] private EnemyTraitSettings traitSettings = new EnemyTraitSettings();
 
+    // 이동 속도·체력·공격 범위를 설정함.
     [Header("Movement and combat")]
-    public RandomMapGenerator mapGenerator;
     [Min(0f)] public float moveSpeed = 2f;
     [Tooltip("벽(BuildingWall)/맵 경계에 막히는지 검사할 때 쓰는 몸 반지름")]
     [Min(0.01f)] public float wallCheckRadius = 0.3f;
@@ -106,14 +99,15 @@ public class Enemy : MonoBehaviour
     [Min(0f)] public float towerDetectionRange = 4f;
     [Min(1f)] public float maxHealth = 100f;
     public Transform healthBar;
-    public BaseHealth baseHealth;
 
+    // 화면 체력바 크기와 피해 표시 지연을 설정함.
     [Header("Screen health bar")]
     public Vector2 healthBarScreenSize = new Vector2(56f, 5f);
     [Min(0f)] public float healthBarEdgePadding = 18f;
     [Min(0f)] public float damageTrailHold = 0.035f;
     [Min(0.01f)] public float damageTrailDuration = 0.18f;
 
+    // 걷기·공격 스프라이트와 속도를 설정함.
     [Header("Right-facing sprite animation")]
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private Sprite[] walkRightFrames;
@@ -124,11 +118,8 @@ public class Enemy : MonoBehaviour
     [SerializeField, Min(0.01f)] private float hitFlashDuration = 0.08f;
 
 
-    private List<Vector3> enemyPath;
     private Transform chaseTarget;
-    private int pathIndex;
     private int receivedHits;
-    private bool hasReachedEnd;
     private Color originalSpriteColor = Color.white;
     private Coroutine hitFlashRoutine;
     private EnemyHealthBar screenHealthBar;
@@ -143,6 +134,7 @@ public class Enemy : MonoBehaviour
     public bool IsMidBoss => role == EnemyRole.MidBoss;
     public Sprite PresentationSprite => spriteRenderer != null ? spriteRenderer.sprite : null;
 
+    // 전투 종료 시 적의 동작을 멈춤.
     public void StopCombat()
     {
         combatEnded = true;
@@ -151,7 +143,6 @@ public class Enemy : MonoBehaviour
         ApplySpriteColor();
     }
     private WaveSystem owningWave;
-    private bool summonedOnPath;
     private float nextSummonTime;
     private readonly List<Enemy> livingSummons = new List<Enemy>();
     private float nextGazeTime;
@@ -162,21 +153,18 @@ public class Enemy : MonoBehaviour
     public void SetWaveSystem(WaveSystem wave) { owningWave = wave; }
     public void SetChaseTarget(Transform target) { chaseTarget = target; }
 
-    // Called before Start: summoned units continue from their summoner's current route position.
+    // 소환 몹이 소환사의 웨이브와 플레이어 대상을 이어받음.
     public void InitializeSummoned(Enemy summoner)
     {
-        mapGenerator = summoner.mapGenerator;
-        baseHealth = summoner.baseHealth;
         owningWave = summoner.owningWave;
         chaseTarget = summoner.chaseTarget;
-        pathIndex = summoner.pathIndex;
-        summonedOnPath = true;
     }
 
     private bool SummonIsDue => traitType == EnemyTraitType.Summon && health > 0 &&
         Time.time >= nextSummonTime &&
         traitSettings.summonCount > 0 && traitSettings.summonInterval > 0f;
 
+    // 설정된 적을 소환해 웨이브의 생존 목록에 등록함.
     private IEnumerator SummonMonsters()
     {
         nextSummonTime = Time.time + Mathf.Max(0.1f, traitSettings.summonInterval);
@@ -194,7 +182,7 @@ public class Enemy : MonoBehaviour
                 candidates.Add(prefab);
         }
         if (count <= 0 || candidates.Count == 0) yield break;
-        // Cast while stationary; the main movement/attack routine owns the animation.
+        // 소환 중 공격 애니메이션을 재생함.
         if (attackRightFrames != null)
             for (int frame = 0; frame < attackRightFrames.Length; frame++)
             {
@@ -217,6 +205,7 @@ public class Enemy : MonoBehaviour
         SetFrame(walkRightFrames, 0);
     }
 
+    // 스프라이트·체력바·초기 상태를 준비함.
     private void Awake()
     {
         ActorDepthSorting.Attach(gameObject, transform);
@@ -236,6 +225,7 @@ public class Enemy : MonoBehaviour
         nextVisibilityChange = Time.time + Mathf.Max(0.1f, traitSettings.invisibilityInterval);
     }
 
+    // 투명화 능력을 시간에 맞춰 전환함.
     private void Update()
     {
         if (combatEnded || BossEntranceSequence.IsPlaying) return;
@@ -252,6 +242,7 @@ public class Enemy : MonoBehaviour
             Mathf.Max(0.1f, traitSettings.invisibilityInterval));
     }
 
+    // 투명 상태와 체력바 표시를 갱신함.
     private void SetInvisible(bool value)
     {
         isInvisible = value;
@@ -259,6 +250,7 @@ public class Enemy : MonoBehaviour
         if (screenHealthBar != null) screenHealthBar.SetVisible(!value);
     }
 
+    // 피격 섬광과 투명 효과를 색상에 적용함.
     private void ApplySpriteColor()
     {
         if (spriteRenderer == null) return;
@@ -267,37 +259,22 @@ public class Enemy : MonoBehaviour
         spriteRenderer.color = color;
     }
 
-    public void SetBaseHealth(BaseHealth healthTarget)
-    {
-        baseHealth = healthTarget;
-    }
-
-    public void SetMapGenerator(RandomMapGenerator generator)
-    {
-        mapGenerator = generator;
-    }
-
     public void TakeDamage(float damage)
     {
-        TakeDamage(damage, EnemyDamageType.Physical);
+        ApplyDamage(damage);
     }
 
+    // BladeTower의 피해 요청을 공통 처리로 전달함.
     public void TakeDamageBlade(float damage)
     {
-        TakeDamage(damage, EnemyDamageType.Physical);
+        ApplyDamage(damage);
     }
 
-    public void TakeDamage(float damage, EnemyDamageType damageType)
+    // 피격 횟수 특성을 반영하고 체력·체력바·사망을 처리함.
+    private void ApplyDamage(float damage)
     {
         if (combatEnded || BossEntranceSequence.IsPlaying || damage <= 0 || health <= 0)
             return;
-
-        if (damageType == EnemyDamageType.Physical && traitSettings.ignoresPhysicalDamage)
-        {
-            PlayHitFlash();
-            return;
-        }
-
         if (traitSettings.hitsPerHealthLoss > 0)
         {
             receivedHits++;
@@ -315,12 +292,14 @@ public class Enemy : MonoBehaviour
         }
     }
 
+    // 현재 체력 비율을 체력바에 반영함.
     private void RefreshHealthBar()
     {
         if (screenHealthBar != null)
             screenHealthBar.SetHealth(maxHealth > 0f ? health / maxHealth : 0f);
     }
 
+    // 피격 섬광을 시작함.
     private void PlayHitFlash()
     {
         if (spriteRenderer == null)
@@ -332,6 +311,7 @@ public class Enemy : MonoBehaviour
         hitFlashRoutine = StartCoroutine(HitFlashRoutine());
     }
 
+    // 피격 색을 원래 색으로 되돌림.
     private IEnumerator HitFlashRoutine()
     {
         isFlashing = true;
@@ -344,8 +324,7 @@ public class Enemy : MonoBehaviour
         hitFlashRoutine = null;
     }
 
-    // 공장 벽 / 공원 울타리 / 경찰서 벽(BuildingWall)과 맵 경계(MapBounds)에 막힘.
-    // 적은 transform으로 움직여서 물리 충돌이 안 되므로 직접 검사함. 막히면 벽을 따라 미끄러짐.
+    // 벽과 맵 경계를 직접 검사해 이동을 막거나 미끄러뜨림.
     private static int wallMask = -1;
 
     private Vector3 StepBlockedByWalls(Vector3 from, Vector3 to)
@@ -353,7 +332,7 @@ public class Enemy : MonoBehaviour
         if (wallMask < 0)
             wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
         if (wallMask == 0 || from == to) return to;
-        // 이미 벽 안에 끼어 있으면 빠져나올 수 있게 그냥 이동
+        // 벽 안에서 시작한 경우 빠져나오도록 이동을 허용함.
         if (Physics2D.OverlapCircle(from, wallCheckRadius, wallMask) != null) return to;
 
         if (Physics2D.OverlapCircle(to, wallCheckRadius, wallMask) == null) return to;
@@ -364,12 +343,12 @@ public class Enemy : MonoBehaviour
         return from;
     }
 
-    // 플레이어 추적: 벽에 막히면 EnemyNavigator 흐름장을 따라 입구로 돌아감 (0.1초마다 갱신)
+    // 벽 회피 길찾기 지점을 0.1초마다 갱신함.
     private const float NavRefreshInterval = 0.1f;
     private Vector3 navWaypoint;
     private float nextNavTime;
 
-    // 포위 조: 생성 순서대로 왼쪽, 오른쪽, 왼쪽, 오른쪽, 정면 반복 (보스는 항상 정면)
+    // 일반 몹의 접근 방향을 좌·우·정면 순서로 배정함.
     private static readonly int[] FlankPattern = { -1, 1, -1, 1, 0 };
     private static int flankCounter;
     private int flankSide;
@@ -377,6 +356,7 @@ public class Enemy : MonoBehaviour
     private TowerStat nearbyTower;
     private float nextTowerSearchTime;
 
+    // 타워 체력 컴포넌트 위치를 공격 목표로 반환함.
     private Vector3 TowerPosition(TowerStat tower)
     {
         TowerHealth health = tower.GetComponentInParent<TowerHealth>();
@@ -384,6 +364,7 @@ public class Enemy : MonoBehaviour
         return health != null ? health.transform.position : tower.transform.position;
     }
 
+    // 탐지 범위 안에서 가장 가까운 타워를 찾음.
     private TowerStat FindNearbyTower()
     {
         float rangeSquared = towerDetectionRange * towerDetectionRange;
@@ -409,6 +390,7 @@ public class Enemy : MonoBehaviour
         return null;
     }
 
+    // 벽 회피 지점과 측면 접근 방향을 계산함.
     private Vector3 ChaseWaypoint(Vector3 playerPosition)
     {
         if (!flankAssigned)
@@ -425,29 +407,12 @@ public class Enemy : MonoBehaviour
         return navWaypoint;
     }
 
+    // 플레이어·타워 추적, 공격, 특수 능력과 걷기 애니메이션을 처리함.
     private IEnumerator Start()
     {
-        bool chasePlayer = chaseTarget != null;
-        PlayerHealth playerHealth = chasePlayer ? chaseTarget.GetComponent<PlayerHealth>() : null;
-        PlayerMovement playerMovement = chasePlayer ? chaseTarget.GetComponent<PlayerMovement>() : null;
-        if (!chasePlayer)
-        {
-            while (mapGenerator == null || !mapGenerator.isGenerated)
-                yield return null;
-
-            enemyPath = mapGenerator.enemyPath;
-            if (enemyPath == null || enemyPath.Count == 0)
-            {
-                Destroy(gameObject);
-                yield break;
-            }
-
-            if (!summonedOnPath)
-            {
-                transform.position = enemyPath[0];
-                pathIndex = 1;
-            }
-        }
+        while (chaseTarget == null) yield return null;
+        PlayerHealth playerHealth = chaseTarget.GetComponent<PlayerHealth>();
+        PlayerMovement playerMovement = chaseTarget.GetComponent<PlayerMovement>();
 
         while (BossEntranceSequence.IsPlaying) yield return null;
 
@@ -457,7 +422,7 @@ public class Enemy : MonoBehaviour
         int walkFrameIndex = 0;
         float walkFrameAccumulator = 0f;
         SetFrame(walkRightFrames, walkFrameIndex);
-        while (chasePlayer ? chaseTarget != null : pathIndex < enemyPath.Count)
+        while (chaseTarget != null)
         {
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
@@ -470,24 +435,16 @@ public class Enemy : MonoBehaviour
                 yield return PlayAttackAndDamageTower(towerTarget);
                 continue;
             }
-            if (chasePlayer && traitType == EnemyTraitType.TowerStun && playerMovement != null &&
+            if (traitType == EnemyTraitType.TowerStun && playerMovement != null &&
                 Time.time >= nextGazeTime && Vector2.Distance(transform.position, chaseTarget.position) <= traitSettings.gazeRange)
             {
                 playerMovement.Stun(traitSettings.effectDuration);
                 nextGazeTime = Time.time + UnityEngine.Random.Range(traitSettings.gazeMinInterval, traitSettings.gazeMaxInterval);
             }
-            if (towerTarget == null && !chasePlayer && traitSettings.rangedAttackRange > 0f && baseHealth != null &&
-                Vector2.Distance(transform.position, enemyPath[enemyPath.Count - 1]) <= traitSettings.rangedAttackRange)
-            {
-                if (spriteRenderer != null)
-                    spriteRenderer.flipX = enemyPath[enemyPath.Count - 1].x < transform.position.x;
-                yield return PlayAttackAndDamageBase();
-                continue;
-            }
             Vector3 target = towerTarget != null ? TowerPosition(towerTarget) :
-                chasePlayer ? chaseTarget.position : enemyPath[pathIndex];
+                chaseTarget.position;
             float attackRange = Mathf.Max(playerAttackRange, traitSettings.rangedAttackRange);
-            if (towerTarget == null && chasePlayer && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange)
+            if (towerTarget == null && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange)
             {
                 if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
                     spriteRenderer.flipX = target.x < transform.position.x;
@@ -495,11 +452,10 @@ public class Enemy : MonoBehaviour
                 continue;
             }
             Vector3 previousPosition = transform.position;
-            Vector3 moveTarget = chasePlayer || towerTarget != null ? ChaseWaypoint(target) : target;
+            Vector3 moveTarget = ChaseWaypoint(target);
             if (spriteRenderer != null && Mathf.Abs(moveTarget.x - transform.position.x) > 0.001f)
                 spriteRenderer.flipX = moveTarget.x < transform.position.x;
             transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, moveTarget, moveSpeed * Time.deltaTime));
-            if (!chasePlayer && towerTarget == null && Vector3.Distance(transform.position, target) < 0.001f) pathIndex++;
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0)
             {
                 walkFrameAccumulator += Time.deltaTime;
@@ -515,73 +471,9 @@ public class Enemy : MonoBehaviour
             yield return null;
         }
 
-        if (chasePlayer) yield break;
-
-        hasReachedEnd = true;
-        while (hasReachedEnd)
-        {
-            if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
-            if (SummonIsDue) yield return SummonMonsters();
-            TowerStat towerTarget = traitType == EnemyTraitType.TowerStun ? null : FindNearbyTower();
-            if (towerTarget == null)
-            {
-                yield return PlayAttackAndDamageBase();
-                continue;
-            }
-
-            Vector3 targetPosition = TowerPosition(towerTarget);
-            if (Vector2.Distance(transform.position, targetPosition) <= playerAttackRange)
-            {
-                if (spriteRenderer != null)
-                    spriteRenderer.flipX = targetPosition.x < transform.position.x;
-                yield return PlayAttackAndDamageTower(towerTarget);
-                continue;
-            }
-
-            Vector3 towerWaypoint = ChaseWaypoint(targetPosition);
-            if (spriteRenderer != null)
-                spriteRenderer.flipX = towerWaypoint.x < transform.position.x;
-            transform.position = StepBlockedByWalls(transform.position,
-                Vector3.MoveTowards(transform.position, towerWaypoint, moveSpeed * Time.deltaTime));
-            if (walkRightFrames != null && walkRightFrames.Length > 0)
-                SetFrame(walkRightFrames, Mathf.FloorToInt(Time.time * walkFramesPerSecond) % walkRightFrames.Length);
-            yield return null;
-        }
     }
 
-    private IEnumerator PlayAttackAndDamageBase()
-    {
-        if (attackRightFrames == null || attackRightFrames.Length == 0)
-        {
-            ApplyAttack();
-            yield return new WaitForSeconds(attackInterval);
-            yield break;
-        }
-        int hitFrame = Mathf.Clamp(attackHitFrame, 0, attackRightFrames.Length - 1);
-        float frameDelay = 1f / Mathf.Max(0.1f, attackFramesPerSecond);
-        bool damageApplied = false;
-        for (int i = 0; i < attackRightFrames.Length; i++)
-        {
-            SetFrame(attackRightFrames, i);
-            if (i == hitFrame)
-            {
-                if (traitType == EnemyTraitType.Summon && hasReachedEnd && baseHealth != null)
-                {
-                    Vector3 origin = spriteRenderer != null ? spriteRenderer.bounds.center : transform.position;
-                    NecromancerSpellFlash.Show(origin, enemyPath[enemyPath.Count - 1] + Vector3.up * 0.35f,
-                        spriteRenderer != null ? spriteRenderer.sortingLayerID : 0);
-                }
-                ApplyAttack();
-                damageApplied = true;
-            }
-            yield return new WaitForSeconds(frameDelay);
-        }
-        if (!damageApplied) ApplyAttack();
-        float animationDuration = attackRightFrames.Length * frameDelay;
-        float remainingInterval = Mathf.Max(0f, attackInterval - animationDuration);
-        if (remainingInterval > 0f) yield return new WaitForSeconds(remainingInterval);
-    }
-
+    // 공격 애니메이션의 지정 프레임에 플레이어에게 피해를 줌.
     private IEnumerator PlayAttackAndDamagePlayer(PlayerHealth target)
     {
         if (attackRightFrames == null || attackRightFrames.Length == 0)
@@ -602,6 +494,7 @@ public class Enemy : MonoBehaviour
         if (remainingInterval > 0f) yield return new WaitForSeconds(remainingInterval);
     }
 
+    // 공격 애니메이션의 지정 프레임에 타워에 피해를 줌.
     private IEnumerator PlayAttackAndDamageTower(TowerStat target)
     {
         if (attackRightFrames == null || attackRightFrames.Length == 0)
@@ -630,6 +523,7 @@ public class Enemy : MonoBehaviour
         if (remainingInterval > 0f) yield return new WaitForSeconds(remainingInterval);
     }
 
+    // 플레이어 피해를 적용하고 생명력 흡수를 갱신함.
     private void ApplyAttackToPlayer(PlayerHealth target)
     {
         if (traitType == EnemyTraitType.TowerStun || combatEnded || BossEntranceSequence.IsPlaying ||
@@ -637,25 +531,7 @@ public class Enemy : MonoBehaviour
         if (target.TakeDamage(attackDamage)) NotifyAttackHit();
     }
 
-    private void ApplyAttack()
-    {
-        // Medusa's stun is handled separately and does not deal health damage.
-        if (traitType == EnemyTraitType.TowerStun) return;
-        if (combatEnded || BossEntranceSequence.IsPlaying || health <= 0 || baseHealth == null || baseHealth.currentHealth <= 0f || attackDamage <= 0f) return;
-        if (traitSettings.rangedAttackRange <= 0f)
-        {
-            float before = baseHealth.currentHealth;
-            baseHealth.TakeDamage(attackDamage);
-            if (baseHealth.currentHealth < before) NotifyAttackHit();
-            return;
-        }
-        Vector3 destination = enemyPath[enemyPath.Count - 1] + Vector3.up * 0.35f;
-        Vector3 origin = spriteRenderer != null ? spriteRenderer.bounds.center : transform.position;
-        EnemyArrow.Launch(origin, destination, baseHealth, attackDamage, traitSettings.arrowSpeed,
-            spriteRenderer != null ? spriteRenderer.sortingLayerID : 0, this);
-    }
-
-    // Called after confirmed damage, including projectile arrival. Never heals on animation alone.
+    // 공격 적중 시 뱀파이어의 체력을 회복함.
     public void NotifyAttackHit()
     {
         if (combatEnded || health <= 0 || traitType != EnemyTraitType.LifeSteal || traitSettings.healPerAttack <= 0) return;
@@ -665,6 +541,7 @@ public class Enemy : MonoBehaviour
         RefreshHealthBar();
     }
 
+    // 지정한 걷기 또는 공격 프레임을 표시함.
     private void SetFrame(Sprite[] frames, int index)
     {
         if (spriteRenderer == null || frames == null || frames.Length == 0)

@@ -108,28 +108,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   displayName: Skeleton
-  waveNumber: 2
   role: 0
-  traitType: 3
+  traitType: 2
   traitMemo: Stops in range to shoot arrows. Health is reduced by hit count.
   traitSettings:
-    ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 1
     rangedAttackRange: 3.5
-    arrowSpeed: 18
     effectDuration: 0
     healPerAttack: 0
     summonPrefab: {fileID: 0}
     summonCount: 0
     summonInterval: 0
-  mapGenerator: {fileID: 0}
   moveSpeed: 0.8
   health: 5
   attackDamage: 3
   attackInterval: 1.4
   maxHealth: 5
   healthBar: {fileID: 7131933923841292349}
-  baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
   damageTrailHold: 0.035

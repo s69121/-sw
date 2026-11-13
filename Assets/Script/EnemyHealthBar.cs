@@ -1,9 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Camera-space bars follow the enemy's head.
+// 적과 플레이어의 화면 체력바를 생성하고 갱신함.
 public class EnemyHealthBar : MonoBehaviour
 {
+    // 공유 캔버스와 대상별 체력 표시 상태를 보관함.
     private static RectTransform sharedCanvas;
     private Enemy source;
     private PlayerHealth playerSource;
@@ -22,6 +23,7 @@ public class EnemyHealthBar : MonoBehaviour
     private float healElapsed;
     private readonly HealthDamageTrail trail = new HealthDamageTrail();
 
+    // 적 설정값으로 체력바를 생성함.
     public static EnemyHealthBar Create(Enemy enemy, Vector3 anchor)
     {
         return Create(enemy, null, anchor, enemy.DisplayName,
@@ -30,12 +32,14 @@ public class EnemyHealthBar : MonoBehaviour
             enemy.maxHealth > 0f ? enemy.health / enemy.maxHealth : 0f, new Color(0.9f, 0.06f, 0.1f));
     }
 
+    // 플레이어용 초록 체력바를 생성함.
     public static EnemyHealthBar Create(PlayerHealth player, Vector3 anchor)
     {
         return Create(null, player, anchor, "Player", new Vector2(56f, 5f), 18f, 0.035f, 0.18f,
             player.CurrentHealth / player.MaxHealth, new Color(0.15f, 0.8f, 0.2f));
     }
 
+    // 공유 캔버스와 체력바 그래픽을 생성함.
     private static EnemyHealthBar Create(Enemy enemy, PlayerHealth player, Vector3 anchor, string label,
         Vector2 barSize, float edgePadding, float trailHold, float trailDuration, float healthRatio, Color healthColor)
     {
@@ -47,7 +51,7 @@ public class EnemyHealthBar : MonoBehaviour
         Canvas canvas = sharedCanvas.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
         canvas.worldCamera = Camera.main;
-        canvas.planeDistance = canvas.worldCamera != null ? Mathf.Abs(canvas.worldCamera.transform.position.z) : 10f;
+        canvas.planeDistance = Mathf.Abs(canvas.worldCamera.transform.position.z);
         canvas.overrideSorting = true;
         canvas.sortingLayerName = "Monster";
         canvas.sortingOrder = 1000;
@@ -68,7 +72,7 @@ public class EnemyHealthBar : MonoBehaviour
         bar.panel.localRotation = Quaternion.identity;
         bar.panel.sizeDelta = bar.size + new Vector2(4f, 4f);
         bar.group = item.GetComponent<CanvasGroup>();
-        // Do not flash at the canvas origin before the first positioning pass.
+        // 첫 위치 계산 전 체력바를 숨김.
         bar.group.alpha = 0f;
         bar.group.blocksRaycasts = false;
         bar.Layer("Background", new Color(0.03f, 0.02f, 0.05f, 0.9f), bar.size + new Vector2(4f, 4f), false);
@@ -80,6 +84,7 @@ public class EnemyHealthBar : MonoBehaviour
         return bar;
     }
 
+    // 체력바 한 겹을 생성함.
     private Image Layer(string name, Color color, Vector2 dimensions, bool left)
     {
         RectTransform rect = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)).GetComponent<RectTransform>();
@@ -94,6 +99,7 @@ public class EnemyHealthBar : MonoBehaviour
         return image;
     }
 
+    // 체력 변화와 회복 표시를 갱신함.
     public void SetHealth(float ratio)
     {
         float previous = trail.Health;
@@ -111,8 +117,10 @@ public class EnemyHealthBar : MonoBehaviour
         Draw();
     }
 
+    // 체력바를 표시하거나 숨김.
     public void SetVisible(bool value) { group.alpha = value ? 1f : 0f; }
 
+    // 체력·피해 흔적·회복 표시를 그림.
     private void Draw()
     {
         fill.rectTransform.sizeDelta = new Vector2(size.x * trail.Health, size.y);
@@ -122,9 +130,10 @@ public class EnemyHealthBar : MonoBehaviour
         healing.color = new Color(0.25f, 0.8f, 1f, 0.85f * (1f - Mathf.Clamp01(healElapsed / 0.7f)));
     }
 
+    // 대상을 따라가며 화면 밖 체력바를 숨김.
     private void LateUpdate()
     {
-        // Keep a lethal hit visible just long enough to finish the purple segment.
+        // 사망 뒤 피해 흔적이 끝날 때까지 체력바를 유지함.
         bool hasSource = source != null || playerSource != null;
         if (!hasSource && trail.Health > 0f) { Destroy(gameObject); return; }
         if (!BossEntranceSequence.IsPlaying)
@@ -137,25 +146,20 @@ public class EnemyHealthBar : MonoBehaviour
             return;
         }
         Camera camera = Camera.main;
-        if (camera == null) { group.alpha = 0f; return; }
         Transform target = source != null ? source.transform : playerSource.transform;
         Vector3 desired = camera.WorldToScreenPoint(target.TransformPoint(localAnchor));
         if (desired.z <= 0f) { group.alpha = 0f; return; }
         bool visible = source == null || source.HealthBarVisible;
-        SetVisible(visible);
         Rect bounds = Intersect(camera.pixelRect, Screen.safeArea);
-        // Generator width/height describe the road, not the visible map rectangle.
-        // In TestScene the path starts at x=-13; clamping to cells [0,width] misplaced bars.
-        if (bounds.width <= 0f || bounds.height <= 0f) bounds = camera.pixelRect;
         Vector2 inset = (size + new Vector2(4f, 4f)) * 0.5f + Vector2.one * padding;
-        // Never pin horizontally: hide the bar until its enemy has entered the viewport.
         bool outsideHorizontalView = desired.x + inset.x < bounds.xMin || desired.x - inset.x > bounds.xMax;
         bool belowViewport = desired.y + inset.y < bounds.yMin;
         group.alpha = outsideHorizontalView || belowViewport || !visible ? 0f : 1f;
         float y = desired.y;
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(sharedCanvas, new Vector2(desired.x, y), camera, out Vector2 position))
-            panel.localPosition = new Vector3(position.x, position.y, 0f);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(sharedCanvas, new Vector2(desired.x, y), camera, out Vector2 position);
+        panel.localPosition = new Vector3(position.x, position.y, 0f);
     }
+    // 카메라 영역과 안전 영역이 겹치는 부분을 구함.
     private static Rect Intersect(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Max(a.xMin, b.xMin), Mathf.Max(a.yMin, b.yMin),
         Mathf.Min(a.xMax, b.xMax), Mathf.Min(a.yMax, b.yMax));
 }
