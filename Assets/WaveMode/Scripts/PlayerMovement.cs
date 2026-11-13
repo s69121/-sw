@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -9,11 +10,20 @@ public sealed class PlayerMovement : MonoBehaviour
     private Rigidbody2D body;
     private Vector2 moveInput;
     private float stunnedUntil;
+    private float nextCollisionRefresh;
+    private readonly HashSet<Collider2D> towerColliders = new HashSet<Collider2D>();
+    private readonly HashSet<Collider2D> enemyColliders = new HashSet<Collider2D>();
 
     public Vector2 MoveInput => moveInput;
 
     private void Awake()
     {
+        int playerLayer = LayerMask.NameToLayer("Player");
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+        gameObject.layer = playerLayer;
+        Physics2D.IgnoreLayerCollision(playerLayer, enemyLayer);
+        RefreshTowerCollisions();
+
         body = GetComponent<Rigidbody2D>();
         if (GetComponent<PlayerHealth>() == null)
             gameObject.AddComponent<PlayerHealth>();
@@ -21,6 +31,12 @@ public sealed class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        if (Time.time >= nextCollisionRefresh)
+        {
+            nextCollisionRefresh = Time.time + 0.1f;
+            RefreshTowerCollisions();
+        }
+
         if (Time.time < stunnedUntil)
         {
             moveInput = Vector2.zero;
@@ -29,6 +45,37 @@ public sealed class PlayerMovement : MonoBehaviour
         float horizontal = Input.GetAxisRaw("Horizontal");
         float vertical = Input.GetAxisRaw("Vertical");
         moveInput = Vector2.ClampMagnitude(new Vector2(horizontal, vertical), 1f);
+    }
+
+    private void RefreshTowerCollisions()
+    {
+        Collider2D[] playerColliders = GetComponentsInChildren<Collider2D>();
+        Enemy[] enemies = FindObjectsOfType<Enemy>();
+        foreach (TowerStat tower in FindObjectsOfType<TowerStat>())
+        {
+            foreach (Collider2D towerCollider in tower.GetComponentsInChildren<Collider2D>())
+            {
+                if (towerColliders.Add(towerCollider))
+                {
+                    foreach (Collider2D playerCollider in playerColliders)
+                        Physics2D.IgnoreCollision(playerCollider, towerCollider);
+                    foreach (Enemy enemy in enemies)
+                        foreach (Collider2D enemyCollider in enemy.GetComponentsInChildren<Collider2D>())
+                            Physics2D.IgnoreCollision(enemyCollider, towerCollider);
+                }
+            }
+        }
+
+        foreach (Enemy enemy in enemies)
+        {
+            foreach (Collider2D enemyCollider in enemy.GetComponentsInChildren<Collider2D>())
+            {
+                if (!enemyColliders.Add(enemyCollider)) continue;
+                foreach (Collider2D towerCollider in towerColliders)
+                    if (towerCollider != null)
+                        Physics2D.IgnoreCollision(enemyCollider, towerCollider);
+            }
+        }
     }
 
     private void FixedUpdate()
