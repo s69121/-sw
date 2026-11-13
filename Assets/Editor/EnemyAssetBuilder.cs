@@ -66,7 +66,6 @@ public static class EnemyAssetBuilder
         }
 
         ConfigureExistingPrefab("Assets/pref/Zombie1.prefab", walkFrames, attackFrames, healthBarPixel);
-        ConfigureExistingPrefab("Assets/pref/Zombie2.prefab", walkFrames, attackFrames, healthBarPixel);
         AssetDatabase.SaveAssets();
         Debug.Log("Starter Zombie sprites and Inspector setup are ready.");
     }
@@ -339,7 +338,7 @@ public static class EnemyAssetBuilder
     [MenuItem("Tools/Enemies/Repair All Enemy Presentation")]
     public static void RepairAllEnemyPresentation()
     {
-        string[] names = { "Zombie1", "Zombie2", "Goblin", "Slime", "Giant", "Skeleton", "Centaurus", "Ghost", "Necromancer", "Medusa", "Vampire", "DemonKing" };
+        string[] names = { "Zombie1", "Goblin", "Slime", "Giant", "Skeleton", "Centaurus", "Ghost", "Necromancer", "Medusa", "Vampire", "DemonKing" };
         foreach (string name in names)
         {
             string path = "Assets/pref/" + name + ".prefab";

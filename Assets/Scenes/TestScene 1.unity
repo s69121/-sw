@@ -6244,9 +6244,6 @@ MonoBehaviour:
     - enabled: 0
       EnemyCount: 1
       enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
-    - enabled: 0
-      EnemyCount: 1
-      enemyPrefab: {fileID: 7475435926373326824, guid: 4584794140f4ec848a4aa46197b6a820, type: 3}
     - enabled: 1
       EnemyCount: 5
       enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
@@ -6283,9 +6280,6 @@ MonoBehaviour:
     - enabled: 1
       EnemyCount: 5
       enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
-    - enabled: 1
-      EnemyCount: 5
-      enemyPrefab: {fileID: 7475435926373326824, guid: 4584794140f4ec848a4aa46197b6a820, type: 3}
     - enabled: 0
       EnemyCount: 1
       enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
@@ -6322,9 +6316,6 @@ MonoBehaviour:
     - enabled: 0
       EnemyCount: 1
       enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
-    - enabled: 0
-      EnemyCount: 1
-      enemyPrefab: {fileID: 7475435926373326824, guid: 4584794140f4ec848a4aa46197b6a820, type: 3}
     - enabled: 1
       EnemyCount: 5
       enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
@@ -6363,9 +6354,6 @@ MonoBehaviour:
       enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
     - enabled: 0
       EnemyCount: 1
-      enemyPrefab: {fileID: 7475435926373326824, guid: 4584794140f4ec848a4aa46197b6a820, type: 3}
-    - enabled: 0
-      EnemyCount: 1
       enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
     - enabled: 0
       EnemyCount: 1
@@ -6400,9 +6388,6 @@ MonoBehaviour:
     - enabled: 1
       EnemyCount: 5
       enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
-    - enabled: 1
-      EnemyCount: 5
-      enemyPrefab: {fileID: 7475435926373326824, guid: 4584794140f4ec848a4aa46197b6a820, type: 3}
     - enabled: 1
       EnemyCount: 5
       enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
