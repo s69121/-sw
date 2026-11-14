@@ -23706,7 +23706,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerVignette
   player: {fileID: 465117679}
   radius: 0.42
-  strength: 0.75
+  strength: 0.95
   softness: 0.18
   vignetteShader: {fileID: 4800000, guid: c759c123b72c4bc3b32847a8acb8bc78, type: 3}
 --- !u!1001 &318108671

@@ -11,7 +11,7 @@ public sealed class PlayerVignette : MonoBehaviour
     private float radius = 0.42f;
     // 화면 가장자리의 어두운 정도를 설정함.
     [SerializeField, Range(0f, 1f)]
-    private float strength = 0.75f;
+    private float strength = 0.95f;
     // 밝은 영역에서 어두운 영역으로 바뀌는 폭을 설정함.
     [SerializeField, Range(0.01f, 0.5f)]
     private float softness = 0.18f;

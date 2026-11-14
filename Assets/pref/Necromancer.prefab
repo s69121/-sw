@@ -200,7 +200,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc21fafff5ea04c4da075444830b4ef6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  displayName: Necromancer
+  displayName: "네크로맨서"
   role: 1
   traitType: 7
   traitMemo: "Wave 2 mid-boss. Summons undead; killing the boss stops further summons."
