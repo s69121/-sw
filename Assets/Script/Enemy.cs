@@ -104,6 +104,7 @@ public class Enemy : MonoBehaviour
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private Sprite[] walkRightFrames;
     [SerializeField] private Sprite[] attackRightFrames;
+    [SerializeField] private Sprite rangedProjectileSprite;
     [SerializeField, Min(0.1f)] private float walkFramesPerSecond = 8f;
     [SerializeField, Min(0.1f)] private float attackFramesPerSecond = 8f;
     [SerializeField, Min(0)] private int attackHitFrame = 2;
@@ -134,6 +135,37 @@ public class Enemy : MonoBehaviour
         StopAllCoroutines();
         isFlashing = false;
         ApplySpriteColor();
+    }
+
+    // 보스 없는 웨이브가 끝나면 체력을 소진하고 1초간 사라짐.
+    public void ClearAtWaveEnd()
+    {
+        if (combatEnded || health <= 0) return;
+        combatEnded = true;
+        StopAllCoroutines();
+        enemyCollider.enabled = false;
+        float selfDamage = health;
+        health = Mathf.Max(0f, health - selfDamage);
+        isInvisible = false;
+        isFlashing = false;
+        ApplySpriteColor();
+        RefreshHealthBar();
+        if (screenHealthBar != null) screenHealthBar.FadeOut(1f);
+        StartCoroutine(FadeOutAndDestroy());
+    }
+
+    private IEnumerator FadeOutAndDestroy()
+    {
+        Color color = spriteRenderer.color;
+        for (float elapsed = 0f; elapsed < 1f; elapsed += Time.deltaTime)
+        {
+            color.a = originalSpriteColor.a * (1f - elapsed);
+            spriteRenderer.color = color;
+            yield return null;
+        }
+        color.a = 0f;
+        spriteRenderer.color = color;
+        Destroy(gameObject);
     }
     private WaveSystem owningWave;
     private float nextSummonTime;
@@ -418,7 +450,7 @@ public class Enemy : MonoBehaviour
         {
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
-            TowerStat towerTarget = traitType == EnemyTraitType.TowerStun ? null : FindNearbyTower();
+            TowerStat towerTarget = FindNearbyTower();
             float attackRange = Mathf.Max(playerAttackRange, traitSettings.rangedAttackRange);
             if (towerTarget != null && Vector2.Distance(transform.position, TowerPosition(towerTarget)) <= attackRange)
             {
@@ -462,9 +494,12 @@ public class Enemy : MonoBehaviour
     // 공격 애니메이션의 지정 프레임에 플레이어에게 피해를 줌.
     private IEnumerator PlayAttackAndDamagePlayer(PlayerHealth target)
     {
+        if (isInvisible) SetInvisible(false);
         if (attackRightFrames == null || attackRightFrames.Length == 0)
         {
-            ApplyAttackToPlayer(target);
+            if (traitSettings.rangedAttackRange > 0f)
+                StartCoroutine(FlyArrow(target.transform, () => ApplyAttackToPlayer(target)));
+            else ApplyAttackToPlayer(target);
             yield return new WaitForSeconds(attackInterval);
             yield break;
         }
@@ -473,7 +508,12 @@ public class Enemy : MonoBehaviour
         for (int i = 0; i < attackRightFrames.Length; i++)
         {
             SetFrame(attackRightFrames, i);
-            if (i == hitFrame) ApplyAttackToPlayer(target);
+            if (i == hitFrame)
+            {
+                if (traitSettings.rangedAttackRange > 0f)
+                    StartCoroutine(FlyArrow(target.transform, () => ApplyAttackToPlayer(target)));
+                else ApplyAttackToPlayer(target);
+            }
             yield return new WaitForSeconds(frameDelay);
         }
         float remainingInterval = Mathf.Max(0f, attackInterval - attackRightFrames.Length * frameDelay);
@@ -483,11 +523,15 @@ public class Enemy : MonoBehaviour
     // 공격 애니메이션의 지정 프레임에 타워에 피해를 줌.
     private IEnumerator PlayAttackAndDamageTower(TowerStat target)
     {
+        if (isInvisible) SetInvisible(false);
         if (attackRightFrames == null || attackRightFrames.Length == 0)
         {
             TowerHealth towerHealth = target != null ? target.GetComponentInParent<TowerHealth>() : null;
             if (towerHealth == null && target != null) towerHealth = target.GetComponentInChildren<TowerHealth>();
-            if (towerHealth != null) towerHealth.TakeDamage(attackDamage);
+            Transform hitTarget = towerHealth != null ? towerHealth.transform : target.transform;
+            if (traitSettings.rangedAttackRange > 0f)
+                StartCoroutine(FlyArrow(hitTarget, () => { if (towerHealth != null) towerHealth.TakeDamage(attackDamage); }));
+            else if (towerHealth != null) towerHealth.TakeDamage(attackDamage);
             yield return new WaitForSeconds(attackInterval);
             yield break;
         }
@@ -501,12 +545,42 @@ public class Enemy : MonoBehaviour
             {
                 TowerHealth towerHealth = target.GetComponentInParent<TowerHealth>();
                 if (towerHealth == null) towerHealth = target.GetComponentInChildren<TowerHealth>();
-                if (towerHealth != null) towerHealth.TakeDamage(attackDamage);
+                Transform hitTarget = towerHealth != null ? towerHealth.transform : target.transform;
+                if (traitSettings.rangedAttackRange > 0f)
+                    StartCoroutine(FlyArrow(hitTarget, () => { if (towerHealth != null) towerHealth.TakeDamage(attackDamage); }));
+                else if (towerHealth != null) towerHealth.TakeDamage(attackDamage);
             }
             yield return new WaitForSeconds(frameDelay);
         }
         float remainingInterval = Mathf.Max(0f, attackInterval - attackRightFrames.Length * frameDelay);
         if (remainingInterval > 0f) yield return new WaitForSeconds(remainingInterval);
+    }
+
+    // 화살을 표적까지 빠르게 날리고 명중 피해를 적용함.
+    private IEnumerator FlyArrow(Transform target, Action hit)
+    {
+        float visibleUntil = Time.time + 0.35f;
+        GameObject arrow = new GameObject("Skeleton Arrow");
+        arrow.transform.position = transform.position + Vector3.up * 0.5f;
+        arrow.transform.localScale = Vector3.one * 0.5f;
+        ActorDepthSorting.Attach(arrow, arrow.transform);
+        Transform visual = new GameObject("Arrow Sprite").transform;
+        visual.SetParent(arrow.transform, false);
+        visual.localPosition = -rangedProjectileSprite.bounds.center;
+        SpriteRenderer renderer = visual.gameObject.AddComponent<SpriteRenderer>();
+        renderer.sprite = rangedProjectileSprite;
+        renderer.sortingOrder = 1;
+
+        while (target != null && Vector2.Distance(arrow.transform.position, target.position) > 0.05f)
+        {
+            Vector2 direction = target.position - arrow.transform.position;
+            arrow.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+            arrow.transform.position = Vector2.MoveTowards(arrow.transform.position, target.position, 12f * Time.deltaTime);
+            yield return null;
+        }
+        if (target != null) hit();
+        if (Time.time < visibleUntil) yield return new WaitForSeconds(visibleUntil - Time.time);
+        Destroy(arrow);
     }
 
     // 플레이어 피해를 적용하고 생명력 흡수를 갱신함.

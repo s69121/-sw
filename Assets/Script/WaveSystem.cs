@@ -109,8 +109,16 @@ public class WaveSystem : MonoBehaviour
                 yield return new WaitForSeconds(Mathf.Min(delay, Mathf.Max(0f, spawnEndsAt - Time.time)));
             }
 
-            foreach (int bossIndex in bosses)
-                yield return SpawnBoss(bossIndex);
+            if (bosses.Count == 0)
+            {
+                foreach (Enemy enemy in livingEnemies)
+                    if (enemy != null) enemy.ClearAtWaveEnd();
+            }
+            else
+            {
+                foreach (int bossIndex in bosses)
+                    yield return SpawnBoss(bossIndex);
+            }
 
             // 현재 웨이브의 적이 모두 처치될 때까지 기다림.
             while (true)

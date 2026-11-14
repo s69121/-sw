@@ -144,6 +144,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: b793836d13204839bb4931a879974df8, type: 3}
   - {fileID: 21300000, guid: 07cc71bb512a4962ac5a145f7c666af4, type: 3}
   - {fileID: 21300000, guid: 351c7160a0534e72b5f4322a2d53a5ad, type: 3}
+  rangedProjectileSprite: {fileID: -327163179936039715, guid: 3a2ea69b01b90f2409c904b5eee91dd9, type: 3}
   walkFramesPerSecond: 5
   attackFramesPerSecond: 8
   attackHitFrame: 5

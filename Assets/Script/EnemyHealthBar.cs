@@ -25,6 +25,8 @@ public class EnemyHealthBar : MonoBehaviour
     private float healElapsed;
     private float stunDuration;
     private float stunRemaining;
+    private float fadeDuration;
+    private float fadeElapsed;
     private readonly HealthDamageTrail trail = new HealthDamageTrail();
 
     // 적 설정값으로 체력바를 생성함.
@@ -135,6 +137,12 @@ public class EnemyHealthBar : MonoBehaviour
     // 체력바를 표시하거나 숨김.
     public void SetVisible(bool value) { group.alpha = value ? 1f : 0f; }
 
+    public void FadeOut(float seconds)
+    {
+        fadeDuration = seconds;
+        fadeElapsed = 0f;
+    }
+
     // 남은 기절 시간을 체력바 위에 표시함.
     public void ShowStun(float seconds)
     {
@@ -187,7 +195,14 @@ public class EnemyHealthBar : MonoBehaviour
         Vector2 inset = (size + new Vector2(4f, 4f)) * 0.5f + Vector2.one * padding;
         bool outsideHorizontalView = desired.x + inset.x < bounds.xMin || desired.x - inset.x > bounds.xMax;
         bool belowViewport = desired.y + inset.y < bounds.yMin;
-        group.alpha = outsideHorizontalView || belowViewport || !visible ? 0f : 1f;
+        float alpha = outsideHorizontalView || belowViewport || !visible ? 0f : 1f;
+        if (fadeDuration > 0f)
+        {
+            fadeElapsed += Time.deltaTime;
+            alpha *= 1f - Mathf.Clamp01(fadeElapsed / fadeDuration);
+            if (fadeElapsed >= fadeDuration) { Destroy(gameObject); return; }
+        }
+        group.alpha = alpha;
         float y = desired.y;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(sharedCanvas, new Vector2(desired.x, y), camera, out Vector2 position);
         panel.localPosition = new Vector3(position.x, position.y, 0f);
