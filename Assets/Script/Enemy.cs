@@ -66,14 +66,6 @@ public class EnemyTraitSettings
 
     [Tooltip("몬스터 소환 간격(초)")]
     [Min(0f)] public float summonInterval;
-
-    [Header("Medusa gaze")]
-    [Min(0f)] public float gazeRange = 4f;
-    [Min(0.1f)] public float gazeMinInterval = 5f;
-    [Min(0.1f)] public float gazeMaxInterval = 8f;
-    [Min(0.1f)] public float gazeSpeed = 12f;
-    [Tooltip("눈빛이 출발하는 눈 위치. 왼쪽을 보면 X가 반전됩니다.")]
-    public Vector2 gazeOriginOffset = new Vector2(0.15f, 0.85f);
 }
 
 public class Enemy : MonoBehaviour
@@ -123,6 +115,7 @@ public class Enemy : MonoBehaviour
     private Color originalSpriteColor = Color.white;
     private Coroutine hitFlashRoutine;
     private EnemyHealthBar screenHealthBar;
+    private Collider2D enemyCollider;
     private bool isInvisible;
     private bool isFlashing;
     private float nextVisibilityChange;
@@ -145,7 +138,6 @@ public class Enemy : MonoBehaviour
     private WaveSystem owningWave;
     private float nextSummonTime;
     private readonly List<Enemy> livingSummons = new List<Enemy>();
-    private float nextGazeTime;
     public string DisplayName => displayName;
     public string TraitDescription => traitMemo;
 
@@ -211,6 +203,7 @@ public class Enemy : MonoBehaviour
         ActorDepthSorting.Attach(gameObject, transform);
         if (spriteRenderer == null)
             spriteRenderer = GetComponent<SpriteRenderer>();
+        enemyCollider = GetComponent<Collider2D>();
 
         if (spriteRenderer != null)
             originalSpriteColor = spriteRenderer.color;
@@ -246,6 +239,7 @@ public class Enemy : MonoBehaviour
     private void SetInvisible(bool value)
     {
         isInvisible = value;
+        enemyCollider.enabled = !value;
         ApplySpriteColor();
         if (screenHealthBar != null) screenHealthBar.SetVisible(!value);
     }
@@ -417,8 +411,6 @@ public class Enemy : MonoBehaviour
         while (BossEntranceSequence.IsPlaying) yield return null;
 
         nextSummonTime = Time.time + Mathf.Max(0.1f, traitSettings.summonInterval);
-        nextGazeTime = Time.time + UnityEngine.Random.Range(traitSettings.gazeMinInterval, traitSettings.gazeMaxInterval);
-
         int walkFrameIndex = 0;
         float walkFrameAccumulator = 0f;
         SetFrame(walkRightFrames, walkFrameIndex);
@@ -435,12 +427,6 @@ public class Enemy : MonoBehaviour
                     spriteRenderer.flipX = targetPosition.x < transform.position.x;
                 yield return PlayAttackAndDamageTower(towerTarget);
                 continue;
-            }
-            if (traitType == EnemyTraitType.TowerStun && playerMovement != null &&
-                Time.time >= nextGazeTime && Vector2.Distance(transform.position, chaseTarget.position) <= traitSettings.gazeRange)
-            {
-                playerMovement.Stun(traitSettings.effectDuration);
-                nextGazeTime = Time.time + UnityEngine.Random.Range(traitSettings.gazeMinInterval, traitSettings.gazeMaxInterval);
             }
             Vector3 target = towerTarget != null ? TowerPosition(towerTarget) :
                 chaseTarget.position;
@@ -526,9 +512,15 @@ public class Enemy : MonoBehaviour
     // 플레이어 피해를 적용하고 생명력 흡수를 갱신함.
     private void ApplyAttackToPlayer(PlayerHealth target)
     {
-        if (traitType == EnemyTraitType.TowerStun || combatEnded || BossEntranceSequence.IsPlaying ||
-            health <= 0 || target == null || attackDamage <= 0f) return;
-        if (target.TakeDamage(attackDamage)) NotifyAttackHit();
+        if (combatEnded || BossEntranceSequence.IsPlaying || health <= 0 || target == null || attackDamage <= 0f) return;
+        if (!target.TakeDamage(attackDamage)) return;
+        if (traitType == EnemyTraitType.TowerStun)
+        {
+            float stunTime = traitSettings.effectDuration;
+            chaseTarget.GetComponent<PlayerMovement>().Stun(stunTime);
+            target.ShowStun(stunTime);
+        }
+        NotifyAttackHit();
     }
 
     // 공격 적중 시 뱀파이어의 체력을 회복함.

@@ -13,6 +13,8 @@ public class EnemyHealthBar : MonoBehaviour
     private Image fill;
     private Image purple;
     private Image healing;
+    private Image stunTrack;
+    private Image stunFill;
     private CanvasGroup group;
     private Vector2 size;
     private float padding;
@@ -21,6 +23,8 @@ public class EnemyHealthBar : MonoBehaviour
     private float healStart;
     private float healWidth;
     private float healElapsed;
+    private float stunDuration;
+    private float stunRemaining;
     private readonly HealthDamageTrail trail = new HealthDamageTrail();
 
     // 적 설정값으로 체력바를 생성함.
@@ -79,6 +83,17 @@ public class EnemyHealthBar : MonoBehaviour
         bar.purple = bar.Layer("Damage Trail", Color.yellow, bar.size, true);
         bar.fill = bar.Layer("Health", healthColor, bar.size, true);
         bar.healing = bar.Layer("Healing", new Color(0.25f, 0.8f, 1f, 0f), bar.size, true);
+        if (player != null)
+        {
+            Vector2 stunSize = new Vector2(bar.size.x, 3f);
+            float stunY = bar.size.y * 0.5f + 3.5f;
+            bar.stunTrack = bar.Layer("Stun Track", new Color(0.02f, 0.08f, 0.12f, 0.9f), stunSize, true);
+            bar.stunFill = bar.Layer("Stun", new Color(0.25f, 0.8f, 1f), stunSize, true);
+            bar.stunTrack.rectTransform.anchoredPosition = new Vector2(2f, stunY);
+            bar.stunFill.rectTransform.anchoredPosition = new Vector2(2f, stunY);
+            bar.stunTrack.gameObject.SetActive(false);
+            bar.stunFill.gameObject.SetActive(false);
+        }
         bar.trail.Reset(healthRatio);
         bar.Draw();
         return bar;
@@ -120,6 +135,14 @@ public class EnemyHealthBar : MonoBehaviour
     // 체력바를 표시하거나 숨김.
     public void SetVisible(bool value) { group.alpha = value ? 1f : 0f; }
 
+    // 남은 기절 시간을 체력바 위에 표시함.
+    public void ShowStun(float seconds)
+    {
+        stunDuration = stunRemaining = seconds;
+        stunTrack.gameObject.SetActive(true);
+        stunFill.gameObject.SetActive(true);
+    }
+
     // 체력·피해 흔적·회복 표시를 그림.
     private void Draw()
     {
@@ -139,6 +162,16 @@ public class EnemyHealthBar : MonoBehaviour
         if (!BossEntranceSequence.IsPlaying)
             trail.Step(Time.deltaTime, hold, duration);
         if (healWidth > 0f) healElapsed += Time.deltaTime;
+        if (stunRemaining > 0f)
+        {
+            stunRemaining = Mathf.Max(0f, stunRemaining - Time.deltaTime);
+            stunFill.rectTransform.sizeDelta = new Vector2(size.x * stunRemaining / stunDuration, 3f);
+            if (stunRemaining == 0f)
+            {
+                stunTrack.gameObject.SetActive(false);
+                stunFill.gameObject.SetActive(false);
+            }
+        }
         Draw();
         if (!hasSource)
         {

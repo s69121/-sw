@@ -202,11 +202,11 @@ MonoBehaviour:
   displayName: Medusa
   role: 0
   traitType: 5
-  traitMemo: "사정거리 안의 플레이어를 2초간 기절시킵니다. 5~8초 간격으로 다시 사용합니다."
+  traitMemo: "공격에 맞은 플레이어를 0.5초간 기절시킵니다."
   traitSettings:
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
-    effectDuration: 2
+    effectDuration: 0.5
     invisibilityInterval: 6
     invisibleOpacity: 0.18
     healPerAttack: 0
@@ -216,14 +216,9 @@ MonoBehaviour:
     summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
-    gazeRange: 4
-    gazeMinInterval: 5
-    gazeMaxInterval: 8
-    gazeSpeed: 12
-    gazeOriginOffset: {x: 0.28, y: 0.85}
   moveSpeed: 1.1
   health: 240
-  attackDamage: 0
+  attackDamage: 3
   attackInterval: 1.2
   maxHealth: 240
   healthBar: {fileID: 118451239900213434}

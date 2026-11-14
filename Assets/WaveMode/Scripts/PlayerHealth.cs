@@ -28,4 +28,6 @@ public sealed class PlayerHealth : MonoBehaviour
         }
         return true;
     }
+
+    public void ShowStun(float seconds) => healthBar.ShowStun(seconds);
 }
