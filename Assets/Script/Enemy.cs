@@ -427,7 +427,8 @@ public class Enemy : MonoBehaviour
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
             TowerStat towerTarget = traitType == EnemyTraitType.TowerStun ? null : FindNearbyTower();
-            if (towerTarget != null && Vector2.Distance(transform.position, TowerPosition(towerTarget)) <= playerAttackRange)
+            float attackRange = Mathf.Max(playerAttackRange, traitSettings.rangedAttackRange);
+            if (towerTarget != null && Vector2.Distance(transform.position, TowerPosition(towerTarget)) <= attackRange)
             {
                 Vector3 targetPosition = TowerPosition(towerTarget);
                 if (spriteRenderer != null && Mathf.Abs(targetPosition.x - transform.position.x) > 0.001f)
@@ -443,7 +444,6 @@ public class Enemy : MonoBehaviour
             }
             Vector3 target = towerTarget != null ? TowerPosition(towerTarget) :
                 chaseTarget.position;
-            float attackRange = Mathf.Max(playerAttackRange, traitSettings.rangedAttackRange);
             if (towerTarget == null && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange)
             {
                 if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
