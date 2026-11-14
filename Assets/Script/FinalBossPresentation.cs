@@ -121,6 +121,25 @@ public class FinalBossPresentation : MonoBehaviour
         StartCoroutine(Reveal(group));
     }
 
+    // 게임 오버 스프라이트와 안내 문구를 표시함.
+    public void ShowGameOver()
+    {
+        boss = null;
+        CreateCanvas("Game Over");
+        Image shade = Panel("Game Over Shade", overlay.transform, new Vector2(0.5f, 0.5f),
+            Vector2.zero, Vector2.zero, new Color(0.025f, 0.015f, 0.03f, 0.86f));
+        shade.rectTransform.anchorMin = Vector2.zero;
+        shade.rectTransform.anchorMax = Vector2.one;
+        shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
+        Sprite title = Resources.Load<Sprite>("UI/GameOverTitle");
+        Image art = Panel("Game Over Title", overlay.transform, new Vector2(0.5f, 0.5f),
+            new Vector2(1060f, 350f), new Vector2(0f, 48f), Color.white);
+        art.sprite = title;
+        art.preserveAspect = true;
+        CanvasGroup group = overlay.AddComponent<CanvasGroup>();
+        StartCoroutine(Reveal(group));
+    }
+
     // 클리어 화면을 서서히 나타냄.
     private IEnumerator Reveal(CanvasGroup group)
     {

@@ -305,8 +305,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MidBossEffects
   showEntrance: 1
-  entranceTitle: "마왕"
-  entranceSubtitle: "3웨이브 · 모든 어둠의 지배자"
   entranceDuration: 3.8
   effectColor: {r: 1, g: 0.55, b: 0.15, a: 1}
   showAura: 0

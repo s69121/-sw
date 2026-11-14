@@ -1,5 +1,4 @@
 using System.Collections;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -59,10 +58,6 @@ public class BossEntranceSequence : MonoBehaviour
             portrait.sprite = boss.PresentationSprite;
             portrait.preserveAspect = true;
             portrait.enabled = portrait.sprite != null;
-            Label(boss.IsFinalBoss ? "최종 보스" : "중간 보스", panel.transform, new Vector2(650, 42), new Vector2(180, 110), 25, accent);
-            Label(string.IsNullOrWhiteSpace(settings.entranceTitle) ? boss.DisplayName : settings.entranceTitle, panel.transform, new Vector2(700, 105), new Vector2(180, 30), 61, new Color(1f, 0.91f, 0.7f));
-            Label(settings.entranceSubtitle, panel.transform, new Vector2(700, 65), new Vector2(180, -60), 23, Color.white);
-            Label("잠시 후 전투 재개", panel.transform, new Vector2(700, 40), new Vector2(180, -132), 17, new Color(0.7f, 0.7f, 0.74f));
             Image progress = Image("Entrance Countdown", panel.transform, new Vector2(616, 3), new Vector2(-128, -162), accent);
             progress.rectTransform.pivot = new Vector2(0f, 0.5f);
             CanvasGroup group = overlay.GetComponent<CanvasGroup>();
@@ -102,26 +97,6 @@ public class BossEntranceSequence : MonoBehaviour
         image.color = color;
         image.raycastTarget = false;
         return image;
-    }
-
-    // 지정한 스타일의 중앙 정렬 텍스트를 생성함.
-    private void Label(string text, Transform parent, Vector2 size, Vector2 position, int fontSize, Color color)
-    {
-        RectTransform rect = new GameObject(text, typeof(RectTransform)).GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = size;
-        rect.anchoredPosition = position;
-        TMP_Text label = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        KoreanUIFont.Apply(label);
-        label.text = text;
-        label.fontSize = fontSize;
-        label.alignment = TextAlignmentOptions.Center;
-        label.color = color;
-        label.enableAutoSizing = true;
-        label.fontSizeMin = 15;
-        label.fontSizeMax = fontSize;
-        label.raycastTarget = false;
     }
 
     // 연출 UI를 지우고 자신이 소유한 일시정지만 해제함.

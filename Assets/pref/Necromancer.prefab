@@ -308,8 +308,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MidBossEffects
   showEntrance: 1
-  entranceTitle: "네크로맨서"
-  entranceSubtitle: "2웨이브 · 죽은 자를 부리는 소환사"
   entranceDuration: 3.4
   effectColor: {r: 0.18, g: 1, b: 0.48, a: 1}
   showAura: 1

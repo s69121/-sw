@@ -5,8 +5,6 @@ public class MidBossEffects : MonoBehaviour
 {
     [Header("Entrance")]
     public bool showEntrance = true;
-    public string entranceTitle = "중간 보스";
-    public string entranceSubtitle = "강력한 적이 나타났습니다";
     [Min(0.3f)] public float entranceDuration = 3f;
     public Color effectColor = new Color(1f, 0.25f, 0.08f, 1f);
     [Header("Persistent pixel aura")]

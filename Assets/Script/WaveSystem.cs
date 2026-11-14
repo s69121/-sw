@@ -58,6 +58,7 @@ public class WaveSystem : MonoBehaviour
     private readonly List<Enemy> livingEnemies = new List<Enemy>();
     private int w = 0;
     public bool IsCleared { get; private set; }
+    private bool gameEnded;
     private FinalBossPresentation bossPresentation;
     private BossEntranceSequence entranceSequence;
 
@@ -249,20 +250,37 @@ public class WaveSystem : MonoBehaviour
     public void NotifyEnemyDefeated(Enemy enemy)
     {
         // 최종 보스 처치 시에만 클리어 판정을 진행함.
-        if (IsCleared || enemy == null || !enemy.IsFinalBoss || enemy.health > 0) return;
+        if (gameEnded || enemy == null || !enemy.IsFinalBoss || enemy.health > 0) return;
         CompleteGame();
+    }
+
+    // 플레이어가 쓰러지면 전투를 멈추고 게임 오버 화면을 표시함.
+    public void GameOver()
+    {
+        if (gameEnded) return;
+        gameEnded = true;
+        StopGame();
+        if (bossPresentation == null) bossPresentation = gameObject.AddComponent<FinalBossPresentation>();
+        bossPresentation.ShowGameOver();
     }
 
     // 전투를 멈추고 승리 화면을 표시함.
     private void CompleteGame()
     {
-        if (IsCleared) return;
+        if (gameEnded) return;
+        gameEnded = true;
         IsCleared = true;
+        StopGame();
+        if (bossPresentation == null) bossPresentation = gameObject.AddComponent<FinalBossPresentation>();
+        bossPresentation.ShowVictory();
+    }
+
+    // 웨이브·몹·타워 동작을 멈춤.
+    private void StopGame()
+    {
         StopAllCoroutines();
         foreach (Enemy living in livingEnemies)
             if (living != null) living.StopCombat();
-        foreach (Tower tower in FindObjectsByType<Tower>(FindObjectsSortMode.None)) tower.StopForVictory();
-        if (bossPresentation == null) bossPresentation = gameObject.AddComponent<FinalBossPresentation>();
-        bossPresentation.ShowVictory();
+        foreach (Tower tower in FindObjectsByType<Tower>()) tower.StopForVictory();
     }
 }

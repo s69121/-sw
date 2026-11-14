@@ -302,8 +302,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MidBossEffects
   showEntrance: 1
-  entranceTitle: "외눈박이 거인"
-  entranceSubtitle: "1웨이브 · 길을 가로막는 거대한 위협"
   entranceDuration: 3.2
   effectColor: {r: 1, g: 0.24, b: 0.055, a: 1}
   showAura: 1
