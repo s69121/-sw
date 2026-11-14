@@ -64,7 +64,7 @@ public class WaveSystemInspector : Editor
             SerializedProperty prefab = monster.FindPropertyRelative("enemyPrefab");
             SerializedProperty count = monster.FindPropertyRelative("EnemyCount");
             GameObject enemy = prefab.objectReferenceValue as GameObject;
-            string label = enemy != null ? enemy.name : "몹 프리팹 미지정";
+            string label = enemy != null ? TranslateMonsterName(enemy.name) : "몹 프리팹 미지정";
 
             EditorGUILayout.BeginHorizontal();
             enabled.boolValue = EditorGUILayout.ToggleLeft(label, enabled.boolValue, GUILayout.MinWidth(120f));
@@ -73,6 +73,26 @@ public class WaveSystemInspector : Editor
             EditorGUILayout.EndHorizontal();
         }
         EditorGUI.indentLevel--;
+    }
+
+    // 적 프리팹 이름을 한국어로 바꿈.
+    private static string TranslateMonsterName(string name)
+    {
+        switch (name)
+        {
+            case "Zombie1": return "좀비";
+            case "Skeleton": return "스켈레톤";
+            case "Goblin": return "고블린";
+            case "Slime": return "슬라임";
+            case "Giant": return "자이언트";
+            case "Ghost": return "유령";
+            case "Vampire": return "뱀파이어";
+            case "Medusa": return "메두사";
+            case "Necromancer": return "네크로맨서";
+            case "Centaurus": return "켄타우로스";
+            case "DemonKing": return "마왕";
+            default: return name;
+        }
     }
 
     // 웨이브별 접이식 설정을 바로 보이는 스프라이트 칸으로 표시함.
