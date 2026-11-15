@@ -6409,10 +6409,10 @@ MonoBehaviour:
     - enabled: 1
       EnemyCount: 5
       enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
-    - enabled: 1
+    - enabled: 0
       EnemyCount: 1
       enemyPrefab: {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
-    - enabled: 1
+    - enabled: 0
       EnemyCount: 1
       enemyPrefab: {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
     - enabled: 1
@@ -6421,7 +6421,7 @@ MonoBehaviour:
     durationSeconds: 240
     restAfterSeconds: 0
   initialDelaySeconds: 30
-  spawnIntervalSeconds: 1
+  spawnIntervalSeconds: 2
   announcementSettings:
     enabled: 1
     displaySize: {x: 1120, y: 400}
@@ -23702,7 +23702,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 91f834792a55423db45f7e8b11a6ce01, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerVignette
   player: {fileID: 465117679}
   radius: 0.42
