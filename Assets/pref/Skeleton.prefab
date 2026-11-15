@@ -113,16 +113,24 @@ MonoBehaviour:
   traitMemo: Stops in range to shoot arrows. Health is reduced by hit count.
   traitSettings:
     hitsPerHealthLoss: 1
-    rangedAttackRange: 3.5
+    rangedAttackRange: 3
     effectDuration: 0
+    invisibilityInterval: 6
+    invisibleOpacity: 0.18
     healPerAttack: 0
     summonPrefab: {fileID: 0}
+    summonPrefabs: []
+    maxLivingSummons: 6
+    summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
   moveSpeed: 0.8
+  wallCheckRadius: 0.3
   health: 5
   attackDamage: 3
   attackInterval: 1.4
+  playerAttackRange: 0.8
+  towerDetectionRange: 4
   maxHealth: 5
   healthBar: {fileID: 7131933923841292349}
   healthBarScreenSize: {x: 56, y: 5}
@@ -193,7 +201,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.28333, y: 0.52500}
+  m_Size: {x: 0.28333, y: 0.525}
   m_EdgeRadius: 0
 --- !u!1 &8041602325492066172
 GameObject:
@@ -222,7 +230,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0.67215, z: 0}
-  m_LocalScale: {x: 0.47500, y: 0.03250, z: 1}
+  m_LocalScale: {x: 0.475, y: 0.0325, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 514467566685878432}

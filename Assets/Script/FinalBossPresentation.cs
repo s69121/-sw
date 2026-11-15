@@ -115,8 +115,6 @@ public class FinalBossPresentation : MonoBehaviour
             new Vector2(1060f, 350f), new Vector2(0f, 48f), Color.white);
         art.sprite = title;
         art.preserveAspect = true;
-        Label("마왕을 물리쳤습니다!", overlay.transform, new Vector2(1000f, 50f), new Vector2(0f, -140f), 30);
-        Label("모든 웨이브를 클리어했습니다", overlay.transform, new Vector2(1000f, 40f), new Vector2(0f, -188f), 21);
         CanvasGroup group = overlay.AddComponent<CanvasGroup>();
         StartCoroutine(Reveal(group));
     }

@@ -6,109 +6,109 @@ using UnityEngine;
 // 적 역할을 구분함.
 public enum EnemyRole
 {
-    Normal,
-    MidBoss,
-    FinalBoss
+    [InspectorName("일반 적")] Normal,
+    [InspectorName("중간 보스")] MidBoss,
+    [InspectorName("최종 보스")] FinalBoss
 }
 
 // 적 특수 능력 종류를 지정함.
 public enum EnemyTraitType
 {
-    None,
-    FastMovement,
-    HitCountHealth,
-    RangedAttack,
-    Invisibility,
-    TowerStun,
-    LifeSteal,
-    Summon
+    [InspectorName("없음")] None,
+    [InspectorName("빠른 이동")] FastMovement,
+    [InspectorName("타격 횟수형 체력")] HitCountHealth,
+    [InspectorName("원거리 공격")] RangedAttack,
+    [InspectorName("투명화")] Invisibility,
+    [InspectorName("타워 기절")] TowerStun,
+    [InspectorName("생명력 흡수")] LifeSteal,
+    [InspectorName("적 소환")] Summon
 }
 
 [Serializable]
 // 특수 능력 수치와 소환 대상을 설정함.
 public class EnemyTraitSettings
 {
-    [Tooltip("스켈레톤: 이 횟수만큼 공격을 받으면 체력이 1 감소합니다. 0이면 비활성화합니다.")]
+    [InspectorName("체력 감소에 필요한 피격 횟수"), Tooltip("스켈레톤: 이 횟수만큼 공격을 받으면 체력이 1 감소합니다. 0이면 비활성화합니다.")]
     [Min(0)] public int hitsPerHealthLoss;
 
-    [Tooltip("원거리 공격의 사거리")]
+    [InspectorName("원거리 공격 사거리"), Tooltip("원거리 공격의 사거리")]
     [Min(0f)] public float rangedAttackRange;
 
 
-    [Tooltip("고스트 투명화 또는 메두사의 플레이어 기절 지속 시간(초)")]
+    [InspectorName("효과 지속 시간(초)"), Tooltip("고스트 투명화 또는 메두사의 플레이어 기절 지속 시간(초)")]
     [Min(0f)] public float effectDuration;
 
-    [Tooltip("고스트: 투명화 사이에 모습을 드러내는 시간(초)")]
+    [InspectorName("투명화 해제 시간(초)"), Tooltip("고스트: 투명화 사이에 모습을 드러내는 시간(초)")]
     [Min(0.1f)] public float invisibilityInterval = 6f;
 
-    [Tooltip("투명화 중 플레이어에게 보이는 불투명도. 타워는 이때 조준하지 못합니다.")]
+    [InspectorName("투명화 중 불투명도"), Tooltip("투명화 중 플레이어에게 보이는 불투명도. 타워는 이때 조준하지 못합니다.")]
     [Range(0f, 1f)] public float invisibleOpacity = 0.18f;
 
 
-    [Tooltip("뱀파이어가 공격 적중 시 회복하는 체력")]
+    [InspectorName("공격 적중 시 회복량"), Tooltip("뱀파이어가 공격 적중 시 회복하는 체력")]
     [Min(0)] public int healPerAttack;
 
-    [Tooltip("네크로맨서가 소환하는 적 프리팹")]
+    [InspectorName("소환할 적 프리팹"), Tooltip("네크로맨서가 소환하는 적 프리팹")]
     public GameObject summonPrefab;
 
-    [Tooltip("소환할 적 종류. 목록이 비어 있으면 Summon Prefab을 사용합니다. 보스/소환사는 제외됩니다.")]
+    [InspectorName("소환할 적 프리팹 목록"), Tooltip("소환할 적 종류. 목록이 비어 있으면 소환할 적 프리팹을 사용합니다. 보스와 소환사는 제외됩니다.")]
     public GameObject[] summonPrefabs;
 
-    [Tooltip("이 소환사가 동시에 유지하는 소환수 상한")]
+    [InspectorName("동시 소환수 최대 수"), Tooltip("이 소환사가 동시에 유지하는 소환수 상한")]
     [Min(1)] public int maxLivingSummons = 6;
 
-    [Tooltip("한 무리 안에서 소환수들이 나타나는 시간 간격(초)")]
+    [InspectorName("소환 간격(초)"), Tooltip("한 무리 안에서 소환수들이 나타나는 시간 간격(초)")]
     [Min(0f)] public float summonSpawnDelay = 0.25f;
 
 
-    [Tooltip("한 번에 소환하는 적 수")]
+    [InspectorName("한 번에 소환하는 수"), Tooltip("한 번에 소환하는 적 수")]
     [Min(0)] public int summonCount;
 
-    [Tooltip("몬스터 소환 간격(초)")]
+    [InspectorName("소환 주기(초)"), Tooltip("몬스터 소환 간격(초)")]
     [Min(0f)] public float summonInterval;
 }
 
 public class Enemy : MonoBehaviour
 {
     // 적 이름·역할·특수 능력을 설정함.
-    [Header("Enemy profile")]
-    [SerializeField] private string displayName = "Zombie";
-    [SerializeField] private EnemyRole role = EnemyRole.Normal;
-    [SerializeField] private EnemyTraitType traitType = EnemyTraitType.None;
+    [Header("적 기본 설정")]
+    [SerializeField, InspectorName("표시 이름")] private string displayName = "Zombie";
+    [SerializeField, InspectorName("적 역할")] private EnemyRole role = EnemyRole.Normal;
+    [SerializeField, InspectorName("특수 능력")] private EnemyTraitType traitType = EnemyTraitType.None;
     // 특수 능력 설명을 저장함.
-    [SerializeField, TextArea(2, 4)] private string traitMemo = "기본 적. 특수 능력 없음.";
-    [SerializeField] private EnemyTraitSettings traitSettings = new EnemyTraitSettings();
+    [SerializeField, TextArea(2, 4), InspectorName("특수 능력 설명")] private string traitMemo = "기본 적. 특수 능력 없음.";
+    [SerializeField, InspectorName("특수 능력 설정")] private EnemyTraitSettings traitSettings = new EnemyTraitSettings();
 
     // 이동 속도·체력·공격 범위를 설정함.
-    [Header("Movement and combat")]
-    [Min(0f)] public float moveSpeed = 2f;
+    [Header("이동 및 전투")]
+    [InspectorName("이동 속도"), Min(0f)] public float moveSpeed = 2f;
     [Tooltip("벽(BuildingWall)/맵 경계에 막히는지 검사할 때 쓰는 몸 반지름")]
-    [Min(0.01f)] public float wallCheckRadius = 0.3f;
-    [Min(1)] public float health = 100f;
-    [Min(0f)] public float attackDamage = 1f;
-    [Min(0.05f)] public float attackInterval = 1f;
-    [Min(0f)] public float playerAttackRange = 0.8f;
-    [Min(0f)] public float towerDetectionRange = 4f;
-    [Min(1f)] public float maxHealth = 100f;
-    public Transform healthBar;
+    [InspectorName("벽 검사 반지름"), Min(0.01f)] public float wallCheckRadius = 0.3f;
+    [InspectorName("현재 체력"), Min(1)] public float health = 100f;
+    [InspectorName("공격력"), Min(0f)] public float attackDamage = 1f;
+    [InspectorName("공격 간격(초)"), Min(0.05f)] public float attackInterval = 1f;
+    [InspectorName("플레이어 공격 사거리"), Min(0f)] public float playerAttackRange = 0.8f;
+    [InspectorName("타워 탐지 사거리"), Min(0f)] public float towerDetectionRange = 4f;
+    [InspectorName("최대 체력"), Min(1f)] public float maxHealth = 100f;
+    [InspectorName("기존 체력바 위치")] public Transform healthBar;
 
     // 화면 체력바 크기와 피해 표시 지연을 설정함.
-    [Header("Screen health bar")]
-    public Vector2 healthBarScreenSize = new Vector2(56f, 5f);
-    [Min(0f)] public float healthBarEdgePadding = 18f;
-    [Min(0f)] public float damageTrailHold = 0.035f;
-    [Min(0.01f)] public float damageTrailDuration = 0.18f;
+    [Header("화면 체력바")]
+    [InspectorName("체력바 크기"), Tooltip("화면에 표시되는 체력바의 너비와 높이입니다.")] public Vector2 healthBarScreenSize = new Vector2(56f, 5f);
+    [InspectorName("화면 가장자리 여백"), Min(0f)] public float healthBarEdgePadding = 18f;
+    [InspectorName("피해 표시 대기 시간(초)"), Min(0f)] public float damageTrailHold = 0.035f;
+    [InspectorName("피해 표시 지속 시간(초)"), Min(0.01f)] public float damageTrailDuration = 0.18f;
 
     // 걷기·공격 스프라이트와 속도를 설정함.
-    [Header("Right-facing sprite animation")]
-    [SerializeField] private SpriteRenderer spriteRenderer;
-    [SerializeField] private Sprite[] walkRightFrames;
-    [SerializeField] private Sprite[] attackRightFrames;
-    [SerializeField] private Sprite rangedProjectileSprite;
-    [SerializeField, Min(0.1f)] private float walkFramesPerSecond = 8f;
-    [SerializeField, Min(0.1f)] private float attackFramesPerSecond = 8f;
-    [SerializeField, Min(0)] private int attackHitFrame = 2;
-    [SerializeField, Min(0.01f)] private float hitFlashDuration = 0.08f;
+    [Header("오른쪽 방향 스프라이트 애니메이션")]
+    [SerializeField, InspectorName("스프라이트 렌더러")] private SpriteRenderer spriteRenderer;
+    [SerializeField, InspectorName("걷기 애니메이션 프레임")] private Sprite[] walkRightFrames;
+    [SerializeField, InspectorName("공격 애니메이션 프레임")] private Sprite[] attackRightFrames;
+    [SerializeField, InspectorName("원거리 투사체 스프라이트")] private Sprite rangedProjectileSprite;
+    [SerializeField, InspectorName("걷기 프레임 속도(초당)"), Min(0.1f)] private float walkFramesPerSecond = 8f;
+    [SerializeField, InspectorName("공격 프레임 속도(초당)"), Min(0.1f)] private float attackFramesPerSecond = 8f;
+    [SerializeField, InspectorName("공격 적중 프레임"), Min(0)] private int attackHitFrame = 2;
+    [SerializeField, InspectorName("피격 섬광 지속 시간(초)"), Min(0.01f)] private float hitFlashDuration = 0.08f;
 
 
     private Transform chaseTarget;
@@ -451,7 +451,9 @@ public class Enemy : MonoBehaviour
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
             TowerStat towerTarget = FindNearbyTower();
-            float attackRange = Mathf.Max(playerAttackRange, traitSettings.rangedAttackRange);
+            float attackRange = traitSettings.rangedAttackRange > 0f
+                ? traitSettings.rangedAttackRange
+                : playerAttackRange;
             if (towerTarget != null && Vector2.Distance(transform.position, TowerPosition(towerTarget)) <= attackRange)
             {
                 Vector3 targetPosition = TowerPosition(towerTarget);

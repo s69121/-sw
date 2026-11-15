@@ -59,11 +59,11 @@ public class BossEntranceSequence : MonoBehaviour
             portrait.sprite = boss.PresentationSprite;
             portrait.preserveAspect = true;
             portrait.enabled = portrait.sprite != null;
-            Label(boss.IsFinalBoss ? "최종 보스" : "중간 보스", panel.transform,
-                new Vector2(650, 42), new Vector2(180, 100), 25, accent);
             Label(boss.DisplayName, panel.transform, new Vector2(700, 105),
-                new Vector2(180, 25), 61, new Color(1f, 0.91f, 0.7f));
-            Image progress = Image("Entrance Countdown", panel.transform, new Vector2(616, 3), new Vector2(-128, -162), accent);
+                new Vector2(180, 55), 61, new Color(1f, 0.91f, 0.7f));
+            Label(EnglishBossName(boss), panel.transform, new Vector2(760, 120),
+                new Vector2(180, -65), 104, accent, true);
+            Image progress = Image("Entrance Countdown", panel.transform, new Vector2(616, 3), new Vector2(-128, -180), accent);
             progress.rectTransform.pivot = new Vector2(0f, 0.5f);
             CanvasGroup group = overlay.GetComponent<CanvasGroup>();
             group.interactable = false;
@@ -104,8 +104,21 @@ public class BossEntranceSequence : MonoBehaviour
         return image;
     }
 
-    // 보스 종류와 이름을 중앙 정렬로 표시함.
-    private void Label(string text, Transform parent, Vector2 size, Vector2 position, int fontSize, Color color)
+    // 현재 보스 이름을 영어 이름으로 바꿔 필기체로 표시함.
+    private string EnglishBossName(Enemy boss)
+    {
+        switch (boss.DisplayName)
+        {
+            case "마왕": return "Demon King";
+            case "외눈박이 거인": return "Cyclops";
+            case "네크로맨서": return "Necromancer";
+            default: return boss.DisplayName;
+        }
+    }
+
+    // 지정한 크기와 색상의 가운데 정렬 텍스트를 생성함.
+    private void Label(string text, Transform parent, Vector2 size, Vector2 position, int fontSize, Color color,
+        bool scriptFont = false)
     {
         RectTransform rect = new GameObject(text, typeof(RectTransform)).GetComponent<RectTransform>();
         rect.SetParent(parent, false);
@@ -113,7 +126,8 @@ public class BossEntranceSequence : MonoBehaviour
         rect.sizeDelta = size;
         rect.anchoredPosition = position;
         TMP_Text label = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        KoreanUIFont.Apply(label);
+        if (scriptFont) BossScriptUIFont.Apply(label);
+        else KoreanUIFont.Apply(label);
         label.text = text;
         label.fontSize = fontSize;
         label.alignment = TextAlignmentOptions.Center;
