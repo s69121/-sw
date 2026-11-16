@@ -143,7 +143,7 @@ public class Enemy : MonoBehaviour
         if (combatEnded || health <= 0) return;
         combatEnded = true;
         StopAllCoroutines();
-        enemyCollider.enabled = false;
+        if (enemyCollider != null) enemyCollider.enabled = false;
         float selfDamage = health;
         health = Mathf.Max(0f, health - selfDamage);
         isInvisible = false;
@@ -156,6 +156,7 @@ public class Enemy : MonoBehaviour
 
     private IEnumerator FadeOutAndDestroy()
     {
+        if (spriteRenderer == null) { Destroy(gameObject, 1f); yield break; }
         Color color = spriteRenderer.color;
         for (float elapsed = 0f; elapsed < 1f; elapsed += Time.deltaTime)
         {
