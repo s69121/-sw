@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
+  m_Name: BuffTower
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: "\uBC84\uD504 \uD0C0\uC6CC"
+  itemType: 0
+  icon: {fileID: 21300000, guid: bd4fe93057616a249ad1c1a4de5e5809, type: 3}
+  maxStack: 99
+  description: "\uBC94\uC704 \uC548 \uC544\uAD70 \uD0C0\uC6CC\uC758 \uACF5\uACA9\uB825\uC744 \uB192\uC785\uB2C8\uB2E4."
+  requiredMaterials:
+  - item: {fileID: 11400000, guid: 499472b50fcf59848b26ed9b3dc92d54, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: b34c2ae18037a5745a7d20b4144cc347, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: 1e58d5a25ef148f4c98934013af1ab9d, type: 2}
+    amount: 1
+  towerPrefab: {fileID: 2556909411432809807, guid: c2e8983eb982aee4996e1ac4b034152f, type: 3}
+  previewPrefab: {fileID: 2261650989560093107, guid: 4a4593e679a5489f8198d0bcb915c102, type: 3}

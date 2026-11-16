@@ -1,0 +1,148 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// A pulse damages every enemy intersecting the same rectangle that is rendered.
+[RequireComponent(typeof(TowerStat))]
+public sealed class LaserTower : MonoBehaviour
+{
+    [Min(0.05f)] public float beamWidth = 0.7f;
+    [Min(0.01f)] public float beamDuration = 0.2f;
+    public EnemyDamageType damageType = EnemyDamageType.Magical;
+    public Transform firePoint;
+    public SpriteRenderer beamRenderer;
+    public GameObject rangeCircle;
+    public LaserTowerVFX visuals;
+    [Min(0f)] public float chargeDuration = 0.35f;
+    [Min(1f)] public float rotateSpeed = 360f;
+
+    private TowerStat stats;
+    private float cooldown;
+    private float visibleTime;
+    private float chargeRemaining;
+    private Enemy chargingTarget;
+    private readonly HashSet<Enemy> hitEnemies = new HashSet<Enemy>();
+
+    private float Range => Mathf.Max(0.01f, stats.Range * stats.RangePlus);
+    private Vector2 Origin => firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
+
+    private void Awake()
+    {
+        stats = GetComponent<TowerStat>();
+        if (beamRenderer != null) beamRenderer.enabled = false;
+        if (rangeCircle != null) rangeCircle.SetActive(false);
+        if (visuals != null) visuals.Stop();
+    }
+
+    private void Update()
+    {
+        if (PauseManager.IsPaused || BossEntranceSequence.IsPlaying) return;
+        cooldown -= Time.deltaTime;
+        visibleTime -= Time.deltaTime;
+        if (visuals != null) visuals.Tick(Time.deltaTime);
+        else if (beamRenderer != null) beamRenderer.enabled = visibleTime > 0f;
+        // Keep the pulse direction fixed while it is visible.
+        if (visibleTime > 0f) return;
+
+        if (chargeRemaining > 0f)
+        {
+            if (chargingTarget == null || !chargingTarget.IsTargetable)
+            {
+                chargeRemaining = 0f;
+                if (visuals != null) visuals.Stop();
+                return;
+            }
+            chargeRemaining -= Time.deltaTime;
+            if (visuals != null) visuals.Charge(Origin, Range, beamWidth, 1f - chargeRemaining / Mathf.Max(0.01f, chargeDuration));
+            if (chargeRemaining <= 0f) Fire();
+            return;
+        }
+
+        Enemy target = FindTarget();
+        if (target == null) return;
+        Vector2 direction = (Vector2)target.transform.position - (Vector2)transform.position;
+        if (direction.sqrMagnitude > 0.0001f)
+            transform.rotation = Quaternion.RotateTowards(transform.rotation,
+                Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f), rotateSpeed * Time.deltaTime);
+        if (cooldown <= 0f && Vector2.Angle(transform.up, direction) < 3f)
+        {
+            chargingTarget = target;
+            chargeRemaining = Mathf.Max(0f, chargeDuration);
+            if (chargeRemaining <= 0f) Fire();
+            else if (visuals != null) visuals.Charge(Origin, Range, beamWidth, 0f);
+        }
+    }
+
+    private Enemy FindTarget()
+    {
+        Enemy nearest = null;
+        float distance = float.PositiveInfinity;
+        foreach (Collider2D collider in Physics2D.OverlapCircleAll(transform.position, Range))
+        {
+            Enemy enemy = collider.GetComponentInParent<Enemy>();
+            if (enemy == null || !enemy.IsTargetable) continue;
+            float candidate = ((Vector2)enemy.transform.position - (Vector2)transform.position).sqrMagnitude;
+            if (candidate < distance) { distance = candidate; nearest = enemy; }
+        }
+        return nearest;
+    }
+
+    private void Fire()
+    {
+        float length = Range;
+        float width = Mathf.Max(0.05f, beamWidth);
+        Vector2 center = Origin + (Vector2)transform.up * (length * 0.5f);
+        hitEnemies.Clear();
+        foreach (Collider2D collider in Physics2D.OverlapBoxAll(center, new Vector2(width, length), transform.eulerAngles.z))
+        {
+            Enemy enemy = collider.GetComponentInParent<Enemy>();
+            if (enemy != null && enemy.IsTargetable && hitEnemies.Add(enemy))
+                enemy.TakeDamage(Mathf.Max(0f, stats.Damage * stats.DamagePlus), damageType);
+        }
+
+        if (visuals != null) visuals.Fire(Origin, length, width, beamDuration);
+        else if (beamRenderer != null && beamRenderer.sprite != null)
+        {
+            Bounds bounds = beamRenderer.sprite.bounds;
+            Vector3 scale = new Vector3(width / Mathf.Max(0.001f, bounds.size.x), length / Mathf.Max(0.001f, bounds.size.y), 1f);
+            beamRenderer.transform.localScale = scale;
+            beamRenderer.transform.localPosition = transform.InverseTransformPoint(center) - Vector3.Scale(bounds.center, scale);
+            beamRenderer.enabled = true;
+        }
+        visibleTime = Mathf.Max(0.01f, beamDuration);
+        chargeRemaining = 0f;
+        chargingTarget = null;
+        cooldown = Mathf.Max(visibleTime, stats.Interval / Mathf.Max(0.01f, stats.SpeedPlus));
+    }
+
+    private void OnMouseDown()
+    {
+        if (PauseManager.IsPaused || rangeCircle == null || stats == null) return;
+        SpriteRenderer renderer = rangeCircle.GetComponent<SpriteRenderer>();
+        if (renderer != null && renderer.sprite != null)
+        {
+            float scale = Range * 2f / Mathf.Max(0.001f, renderer.sprite.bounds.size.x);
+            rangeCircle.transform.localScale = new Vector3(scale, scale, 1f);
+        }
+        rangeCircle.SetActive(!rangeCircle.activeSelf);
+    }
+
+    private void OnDisable()
+    {
+        visibleTime = 0f;
+        chargeRemaining = 0f;
+        chargingTarget = null;
+        if (beamRenderer != null) beamRenderer.enabled = false;
+        if (visuals != null) visuals.Stop();
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        TowerStat settings = GetComponent<TowerStat>();
+        if (settings == null) return;
+        float length = Mathf.Max(0.01f, settings.Range * settings.RangePlus);
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(transform.position, length);
+        Gizmos.matrix = Matrix4x4.TRS(Origin, transform.rotation, Vector3.one);
+        Gizmos.DrawWireCube(Vector3.up * (length * 0.5f), new Vector3(Mathf.Max(0.05f, beamWidth), length, 0f));
+    }
+}
