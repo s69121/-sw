@@ -4,8 +4,10 @@ public static class WaveCheck
 {
     public static string Run()
     {
-        var w = Object.FindFirstObjectByType<WaveSystem>();
-        if (w == null) return "no WaveSystem";
-        return $"phase={w.Phase} wave={w.CurrentWave}/{w.TotalWaves} alive={w.AliveCount} remain={w.PhaseRemaining:F1} bossIn={w.FinalBossCountdown:F0}";
+        var w = Object.FindAnyObjectByType<WaveSystem>();
+        var cam = Camera.main;
+        string vig = cam == null ? "no camera" : (cam.GetComponent<PlayerVignette>() != null && cam.GetComponent<PlayerVignette>().enabled ? "vignette ON" : "vignette OFF");
+        if (w == null) return "no WaveSystem, " + vig;
+        return $"phase={w.Phase} wave={w.CurrentWave}/{w.TotalWaves} alive={w.AliveCount} clearOnEnd={w.clearEnemiesOnWaveEnd} {vig}";
     }
 }

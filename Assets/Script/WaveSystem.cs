@@ -71,6 +71,8 @@ public class WaveSystem : MonoBehaviour
     [Min(1)] public int maxAliveEnemies = 60;
     [Tooltip("게임 시작 후 첫 웨이브까지 대기 시간(초)")]
     [Min(0f)] public float firstWaveDelay = 5f;
+    [Tooltip("보스 없는 웨이브가 끝날 때 남은 적을 1초간 사라지게 함 (Wave 브랜치 기능). 끄면 남은 적이 다음 웨이브로 이어짐")]
+    public bool clearEnemiesOnWaveEnd = true;
 
     [Header("Final boss presentation")]
     public bool showFinalBossHealthBar = true;
@@ -271,11 +273,34 @@ public class WaveSystem : MonoBehaviour
             }
 
             if (w >= waves.Length - 1) break;
+            if (clearEnemiesOnWaveEnd && !HasBoss(wave)) ClearLivingEnemies();
             InBreak = true;
             Phase = WavePhase.Break;
             phaseEndTime = Time.time + wave.waveDelay;
             if (wave.waveDelay > 0f) yield return new WaitForSeconds(wave.waveDelay);
         }
+    }
+
+    // 웨이브에 중간 보스 / 최종 보스가 포함돼 있는지
+    private static bool HasBoss(Wave wave)
+    {
+        if (wave.monster == null) return false;
+        foreach (Monster m in wave.monster)
+        {
+            if (m == null || m.enemyPrefab == null || m.EnemyCount <= 0) continue;
+            Enemy e = m.enemyPrefab.GetComponent<Enemy>();
+            if (e != null && (e.IsMidBoss || e.IsFinalBoss)) return true;
+        }
+        return false;
+    }
+
+    // 살아 있는 적을 사라지게 함 (체력 소진 후 1초 페이드아웃)
+    private void ClearLivingEnemies()
+    {
+        livingEnemies.RemoveAll(e => e == null);
+        foreach (Enemy enemy in livingEnemies.ToArray())
+            if (enemy != null) enemy.ClearAtWaveEnd();
+        livingEnemies.Clear();
     }
 
     // 몬스터별 (startTime, spawnDuration, groupSize)로 생성 일정을 만듦
