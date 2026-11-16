@@ -87,7 +87,7 @@ public class WaveTimerUI : MonoBehaviour
         foreach (Transform c in barArea) Destroy(c.gameObject);
         segFills.Clear(); segRects.Clear(); segLabels.Clear();
         int n = waveSystem.TotalWaves;
-        var lengths = new List<float> { Mathf.Max(0f, waveSystem.firstWaveDelay) };
+        var lengths = new List<float> { Mathf.Max(0f, waveSystem.initialDelaySeconds) };
         for (int i = 0; i < n; i++) lengths.Add(Mathf.Max(1f, waveSystem.PlannedWaveLength(i)));
         float total = 0f;
         foreach (float l in lengths) total += l;
@@ -128,7 +128,7 @@ public class WaveTimerUI : MonoBehaviour
         if (waveSystem == null || bossTime == null || waveSystem.TotalWaves == 0) return;
 
         // 웨이브 설정이 바뀌면 막대 다시 만들기
-        float signature = waveSystem.firstWaveDelay;
+        float signature = waveSystem.initialDelaySeconds;
         for (int i = 0; i < waveSystem.TotalWaves; i++) signature += waveSystem.PlannedWaveLength(i);
         if (builtWaveCount != waveSystem.TotalWaves || !Mathf.Approximately(signature, builtSignature)) BuildSegments();
 
@@ -172,7 +172,7 @@ public class WaveTimerUI : MonoBehaviour
             case WaveSystem.WavePhase.NotStarted: cur = 0; frac = 0f; break;
             case WaveSystem.WavePhase.Prepare:
                 cur = 0;
-                frac = waveSystem.firstWaveDelay > 0f ? 1f - waveSystem.PhaseRemaining / waveSystem.firstWaveDelay : 1f;
+                frac = waveSystem.initialDelaySeconds > 0f ? 1f - waveSystem.PhaseRemaining / waveSystem.initialDelaySeconds : 1f;
                 break;
             case WaveSystem.WavePhase.Announcing: cur = w + 1; frac = 0f; break;
             case WaveSystem.WavePhase.Wave:
@@ -187,7 +187,7 @@ public class WaveTimerUI : MonoBehaviour
                 cur = w + 1;
                 Wave data = waveSystem.CurrentWaveData;
                 float len = Mathf.Max(1f, waveSystem.PlannedWaveLength(w));
-                float delay = data != null ? data.waveDelay : 0f;
+                float delay = data != null ? data.restAfterSeconds : 0f;
                 frac = (len - waveSystem.PhaseRemaining) / len;
                 if (delay <= 0f) frac = 1f;
                 break;
@@ -254,15 +254,8 @@ public class WaveTimerUI : MonoBehaviour
         return $"{s / 60}:{s % 60:00}";
     }
 
-    // "2. 거인의 발소리" → "거인의 발소리"
-    private static string CleanName(Wave wave)
-    {
-        if (wave == null || string.IsNullOrEmpty(wave.name)) return "";
-        string n = wave.name.Trim();
-        int dot = n.IndexOf(". ");
-        if (dot > 0 && dot <= 3 && int.TryParse(n.Substring(0, dot), out _)) n = n.Substring(dot + 2);
-        return n;
-    }
+    // Wave 브랜치의 웨이브에는 이름 필드가 없어서 이름은 표시하지 않음
+    private static string CleanName(Wave wave) => "";
 
     private static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 

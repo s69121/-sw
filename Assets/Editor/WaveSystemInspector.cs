@@ -23,16 +23,13 @@ public class WaveSystemInspector : Editor
     // 접힌 항목은 한 줄로, 펼친 항목은 자식 설정까지 그림.
     private static void DrawTranslated(SerializedProperty property)
     {
-        // Monster에 enabled 필드가 있을 때만 체크박스 요약 표시 (현재 구조는 시점/수량 설정이 있어 전체 표시)
-        if (property.name == "monster" && property.isArray && property.arraySize > 0 &&
-            property.GetArrayElementAtIndex(0).FindPropertyRelative("enabled") != null &&
-            property.GetArrayElementAtIndex(0).FindPropertyRelative("startTime") == null)
+        if (property.name == "monster")
         {
             DrawMonsterOptions(property);
             return;
         }
 
-        if (IsWaveTitle(property.name) && property.FindPropertyRelative("artwork") != null)
+        if (IsWaveTitle(property.name))
         {
             SerializedProperty artwork = property.FindPropertyRelative("artwork");
             EditorGUILayout.PropertyField(artwork, new GUIContent(Translate(property)));
@@ -118,7 +115,7 @@ public class WaveSystemInspector : Editor
             case "waves": return "웨이브 목록";
             case "monster": return "등장 몹";
             case "enabled": return "등장 여부";
-            case "EnemyCount": return "총 마리 수";
+            case "EnemyCount": return "출현 비율";
             case "enemyPrefab": return "몹 프리팹";
             case "durationSeconds": return "진행 시간(초)";
             case "restAfterSeconds": return "다음 웨이브까지 휴식(초)";
@@ -138,18 +135,6 @@ public class WaveSystemInspector : Editor
             case "disappearDuration": return "사라지는 시간(초)";
             case "pixelColumns": return "도트 열 수";
             case "Array.size": return "항목 수";
-            case "name": return "이름";
-            case "startTime": return "첫 생성 시점(초)";
-            case "spawnDuration": return "나눠 생성할 시간(초)";
-            case "groupSize": return "무리 크기";
-            case "spawnArea": return "생성 위치";
-            case "maxDuration": return "최대 진행 시간(초)";
-            case "waveDelay": return "다음 웨이브까지 휴식(초)";
-            case "healthMultiplier": return "체력 배율";
-            case "speedMultiplier": return "이동 속도 배율";
-            case "announcement": return "시작 알림";
-            case "firstWaveDelay": return "첫 웨이브 전 대기(초)";
-            case "maxAliveEnemies": return "동시 생존 최대 수";
             default: return property.displayName;
         }
     }

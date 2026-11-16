@@ -6074,212 +6074,205 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaveSystem
   waves:
-  - name: "1. \uACE0\uBE14\uB9B0\uACFC \uC2AC\uB77C\uC784"
-    monster:
-    - enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
-      EnemyCount: 10
-      startTime: 10
-      spawnDuration: 120
-      groupSize: 2
-      spawnArea: 0
-    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
-      EnemyCount: 6
-      startTime: 30
-      spawnDuration: 100
-      groupSize: 2
-      spawnArea: 0
-    maxDuration: 150
-    waveDelay: 20
-    healthMultiplier: 1
-    speedMultiplier: 1
-    announcement:
-      enabled: 1
-      artwork: {fileID: 0}
-      displaySize: {x: 1120, y: 400}
-      appearDuration: 0.9
-      holdDuration: 1.2
-      disappearDuration: 0.8
-      pixelColumns: 200
-  - name: "2. \uAC70\uC778\uC758 \uBC1C\uC18C\uB9AC"
-    monster:
-    - enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
-      EnemyCount: 10
-      startTime: 0
-      spawnDuration: 140
-      groupSize: 2
-      spawnArea: 0
-    - enemyPrefab: {fileID: 7475435926373326824, guid: 4584794140f4ec848a4aa46197b6a820, type: 3}
+  - monster:
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
+    - enabled: 1
       EnemyCount: 5
-      startTime: 10
-      spawnDuration: 130
-      groupSize: 1
-      spawnArea: 0
-    - enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
-      EnemyCount: 3
-      startTime: 60
-      spawnDuration: 80
-      groupSize: 1
-      spawnArea: 0
-    - enemyPrefab: {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
-      EnemyCount: 1
-      startTime: 90
-      spawnDuration: 0
-      groupSize: 1
-      spawnArea: 1
-    maxDuration: 180
-    waveDelay: 20
-    healthMultiplier: 1
-    speedMultiplier: 1
-    announcement:
-      enabled: 1
-      artwork: {fileID: 0}
-      displaySize: {x: 1120, y: 400}
-      appearDuration: 0.9
-      holdDuration: 1.2
-      disappearDuration: 0.8
-      pixelColumns: 200
-  - name: "3. \uBF08\uC640 \uC720\uB839"
-    monster:
-    - enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
-      EnemyCount: 10
-      startTime: 0
-      spawnDuration: 140
-      groupSize: 2
-      spawnArea: 0
-    - enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
-      EnemyCount: 6
-      startTime: 10
-      spawnDuration: 130
-      groupSize: 2
-      spawnArea: 0
-    - enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
-      EnemyCount: 3
-      startTime: 30
-      spawnDuration: 110
-      groupSize: 1
-      spawnArea: 0
-    maxDuration: 180
-    waveDelay: 20
-    healthMultiplier: 1
-    speedMultiplier: 1
-    announcement:
-      enabled: 1
-      artwork: {fileID: 0}
-      displaySize: {x: 1120, y: 400}
-      appearDuration: 0.9
-      holdDuration: 1.2
-      disappearDuration: 0.8
-      pixelColumns: 200
-  - name: "4. \uC8FD\uC740 \uC790\uC758 \uAD70\uC8FC"
-    monster:
-    - enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
-      EnemyCount: 10
-      startTime: 0
-      spawnDuration: 160
-      groupSize: 2
-      spawnArea: 0
-    - enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
+      enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+    - enabled: 1
       EnemyCount: 5
-      startTime: 15
-      spawnDuration: 130
-      groupSize: 1
-      spawnArea: 0
-    - enemyPrefab: {fileID: 7464529381025017919, guid: 3105a330e57441a9b7a0baaf857c11d4, type: 3}
-      EnemyCount: 2
-      startTime: 40
-      spawnDuration: 110
-      groupSize: 1
-      spawnArea: 0
-    - enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
-      EnemyCount: 2
-      startTime: 60
-      spawnDuration: 100
-      groupSize: 1
-      spawnArea: 0
-    - enemyPrefab: {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+      enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+    - enabled: 0
       EnemyCount: 1
-      startTime: 90
-      spawnDuration: 0
-      groupSize: 1
-      spawnArea: 1
-    maxDuration: 200
-    waveDelay: 20
-    healthMultiplier: 1
-    speedMultiplier: 1
-    announcement:
-      enabled: 1
-      artwork: {fileID: 0}
-      displaySize: {x: 1120, y: 400}
-      appearDuration: 0.9
-      holdDuration: 1.2
-      disappearDuration: 0.8
-      pixelColumns: 200
-  - name: "5. \uB9C8\uC655 \uAC15\uB9BC"
-    monster:
-    - enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
-      EnemyCount: 12
-      startTime: 0
-      spawnDuration: 160
-      groupSize: 2
-      spawnArea: 0
-    - enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
-      EnemyCount: 4
-      startTime: 15
-      spawnDuration: 140
-      groupSize: 1
-      spawnArea: 0
-    - enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
-      EnemyCount: 3
-      startTime: 25
-      spawnDuration: 120
-      groupSize: 1
-      spawnArea: 0
-    - enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
-      EnemyCount: 3
-      startTime: 45
-      spawnDuration: 100
-      groupSize: 1
-      spawnArea: 0
-    - enemyPrefab: {fileID: 7464529381025017919, guid: 75b1844e509449ccb3a4cbc78cb11def, type: 3}
+      enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
+    - enabled: 0
       EnemyCount: 1
-      startTime: 60
-      spawnDuration: 0
-      groupSize: 1
-      spawnArea: 1
-    maxDuration: 0
-    waveDelay: 0
-    healthMultiplier: 1
-    speedMultiplier: 1
-    announcement:
-      enabled: 1
-      artwork: {fileID: 0}
-      displaySize: {x: 1120, y: 400}
-      appearDuration: 0.9
-      holdDuration: 1.2
-      disappearDuration: 0.8
-      pixelColumns: 200
-  waypoints: []
-  spawnPoints:
-  - {fileID: 615734981}
-  - {fileID: 408667816}
-  - {fileID: 1798404073}
-  - {fileID: 927185999}
-  - {fileID: 1466791720}
-  - {fileID: 2100417821}
-  - {fileID: 1693911854}
-  - {fileID: 1459017484}
-  spawnPointMinDistance: 30
-  farSpawnDistance: {x: 18, y: 30}
-  enemiesBlockPlayer: 0
-  enemySeparation: 1
-  separationStrength: 4
-  maxAliveEnemies: 30
-  firstWaveDelay: 30
-  clearEnemiesOnWaveEnd: 1
-  showFinalBossHealthBar: 1
-  showGameClearScreen: 1
-  mapGenerator: {fileID: 0}
-  baseHealth: {fileID: 0}
+      enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 3105a330e57441a9b7a0baaf857c11d4, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 75b1844e509449ccb3a4cbc78cb11def, type: 3}
+    durationSeconds: 120
+    restAfterSeconds: 30
+  - monster:
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 3105a330e57441a9b7a0baaf857c11d4, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+    - enabled: 1
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 75b1844e509449ccb3a4cbc78cb11def, type: 3}
+    durationSeconds: 180
+    restAfterSeconds: 20
+  - monster:
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 3105a330e57441a9b7a0baaf857c11d4, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 75b1844e509449ccb3a4cbc78cb11def, type: 3}
+    durationSeconds: 120
+    restAfterSeconds: 60
+  - monster:
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7464529381025017919, guid: 3105a330e57441a9b7a0baaf857c11d4, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
+    - enabled: 1
+      EnemyCount: 1
+      enemyPrefab: {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 75b1844e509449ccb3a4cbc78cb11def, type: 3}
+    durationSeconds: 180
+    restAfterSeconds: 60
+  - monster:
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
+    - enabled: 1
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7464529381025017919, guid: 3105a330e57441a9b7a0baaf857c11d4, type: 3}
+    - enabled: 1
+      EnemyCount: 5
+      enemyPrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+    - enabled: 0
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+    - enabled: 1
+      EnemyCount: 1
+      enemyPrefab: {fileID: 7464529381025017919, guid: 75b1844e509449ccb3a4cbc78cb11def, type: 3}
+    durationSeconds: 240
+    restAfterSeconds: 0
+  initialDelaySeconds: 30
+  spawnIntervalSeconds: 2
+  announcementSettings:
+    enabled: 1
+    displaySize: {x: 1120, y: 400}
+    appearDuration: 0.9
+    holdDuration: 1.2
+    disappearDuration: 0.8
+    pixelColumns: 200
+  firstWaveAnnouncement:
+    artwork: {fileID: 21300000, guid: 0d6ad9f592024ff3a5c348bbcdfa7df2, type: 3}
+  secondWaveAnnouncement:
+    artwork: {fileID: 21300000, guid: 911133755e374356991140add5008dbd, type: 3}
+  thirdWaveAnnouncement:
+    artwork: {fileID: 21300000, guid: 9a59d0953a1f422d9aba70232a72048f, type: 3}
+  fourthWaveAnnouncement:
+    artwork: {fileID: 21300000, guid: 058bf522b4774ee1884dd5e45752a6cd, type: 3}
+  fifthWaveAnnouncement:
+    artwork: {fileID: 21300000, guid: 5063a087f5124496b4a8dfad27d52e9e, type: 3}
   playerTarget: {fileID: 465117679}
 --- !u!4 &178689488
 Transform:
