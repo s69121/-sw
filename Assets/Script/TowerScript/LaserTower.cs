@@ -7,7 +7,6 @@ public sealed class LaserTower : MonoBehaviour
 {
     [Min(0.05f)] public float beamWidth = 0.7f;
     [Min(0.01f)] public float beamDuration = 0.2f;
-    public EnemyDamageType damageType = EnemyDamageType.Magical;
     public Transform firePoint;
     public SpriteRenderer beamRenderer;
     public GameObject rangeCircle;
@@ -96,7 +95,7 @@ public sealed class LaserTower : MonoBehaviour
         {
             Enemy enemy = collider.GetComponentInParent<Enemy>();
             if (enemy != null && enemy.IsTargetable && hitEnemies.Add(enemy))
-                enemy.TakeDamage(Mathf.Max(0f, stats.Damage * stats.DamagePlus), damageType);
+                enemy.TakeDamage(Mathf.Max(0f, stats.Damage * stats.DamagePlus));
         }
 
         if (visuals != null) visuals.Fire(Origin, length, width, beamDuration);

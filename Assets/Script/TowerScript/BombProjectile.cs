@@ -6,17 +6,15 @@ public sealed class BombProjectile : MonoBehaviour
 {
     private Vector3 start, destination;
     private float flightDuration, arcHeight, radius, damage, elapsed;
-    private EnemyDamageType damageType;
     private Sprite explosionSprite;
     private SpriteRenderer visual;
     private bool exploded;
     private const float ExplosionDuration = 0.35f;
 
-    public void Launch(Vector3 origin, Vector3 end, float seconds, float height, float blastRadius,
-        float hitDamage, EnemyDamageType type, Sprite bomb, Sprite explosion, SpriteRenderer source)
+    public void Launch(Vector3 origin, Vector3 end, float seconds, float height, float blastRadius,float hitDamage, Sprite bomb, Sprite explosion, SpriteRenderer source)
     {
         start = origin; destination = end; flightDuration = seconds; arcHeight = height;
-        radius = blastRadius; damage = hitDamage; damageType = type; explosionSprite = explosion;
+        radius = blastRadius; damage = hitDamage; explosionSprite = explosion;
         transform.position = start;
         visual = gameObject.AddComponent<SpriteRenderer>();
         visual.sprite = bomb;
@@ -62,7 +60,7 @@ public sealed class BombProjectile : MonoBehaviour
         foreach (Collider2D collider in Physics2D.OverlapCircleAll(destination, radius))
         {
             Enemy enemy = collider.GetComponentInParent<Enemy>();
-            if (enemy != null && enemy.IsTargetable && hit.Add(enemy)) enemy.TakeDamage(damage, damageType);
+            if (enemy != null && enemy.IsTargetable && hit.Add(enemy)) enemy.TakeDamage(damage);
         }
     }
 

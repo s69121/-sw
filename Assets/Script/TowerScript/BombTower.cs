@@ -6,7 +6,6 @@ public sealed class BombTower : MonoBehaviour
     [Min(0.05f)] public float explosionRadius = 1.5f;
     [Min(0.05f)] public float flightDuration = 0.65f;
     [Min(0f)] public float arcHeight = 1.2f;
-    public EnemyDamageType damageType = EnemyDamageType.Physical;
     public Transform firePoint;
     public GameObject rangeCircle;
     public Sprite bombSprite;
@@ -42,9 +41,7 @@ public sealed class BombTower : MonoBehaviour
         destination.z = origin.z;
         BombProjectile projectile = new GameObject("Bomb").AddComponent<BombProjectile>();
         SpriteRenderer source = GetComponent<SpriteRenderer>();
-        projectile.Launch(origin, destination, Mathf.Max(0.05f, flightDuration), Mathf.Max(0f, arcHeight),
-            Mathf.Max(0.05f, explosionRadius), Mathf.Max(0f, stats.Damage * stats.DamagePlus), damageType,
-            bombSprite, explosionSprite, source);
+        projectile.Launch(origin, destination, Mathf.Max(0.05f, flightDuration), Mathf.Max(0f, arcHeight),Mathf.Max(0.05f, explosionRadius), Mathf.Max(0f, stats.Damage * stats.DamagePlus),bombSprite, explosionSprite, source);
         cooldown = Mathf.Max(0.05f, stats.Interval / Mathf.Max(0.01f, stats.SpeedPlus));
     }
 
