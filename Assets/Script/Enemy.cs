@@ -174,6 +174,9 @@ public class Enemy : MonoBehaviour
     public string TraitDescription => traitMemo;
 
 
+    // 적이 플레이어를 때렸을 때 (공격한 적, 피해량). UI/통계용
+    public static event Action<Enemy, float> PlayerHit;
+
     public void SetWaveSystem(WaveSystem wave) { owningWave = wave; }
     public void SetChaseTarget(Transform target) { chaseTarget = target; }
 
@@ -248,12 +251,19 @@ public class Enemy : MonoBehaviour
         }
         RefreshHealthBar();
         nextVisibilityChange = Time.time + Mathf.Max(0.1f, traitSettings.invisibilityInterval);
+        InitBody();
     }
 
     // 투명화 능력을 시간에 맞춰 전환함.
     private void Update()
     {
         if (combatEnded || BossEntranceSequence.IsPlaying) return;
+        // 적끼리 밀어내기: 이동 중이든 공격 중이든 매 프레임 적용 (공격하느라 멈춘 적도 겹치지 않게)
+        if (chaseTarget != null && health > 0)
+        {
+            Vector3 push = SeparationStep();
+            if (push != Vector3.zero) transform.position = StepBlockedByWalls(transform.position, transform.position + push);
+        }
         bool enabledTrait = traitType == EnemyTraitType.Invisibility && traitSettings.effectDuration > 0f;
         if (!enabledTrait)
         {
@@ -353,10 +363,91 @@ public class Enemy : MonoBehaviour
     // 벽과 맵 경계를 직접 검사해 이동을 막거나 미끄러뜨림.
     private static int wallMask = -1;
 
+    private static int WallMask
+    {
+        get
+        {
+            if (wallMask < 0)
+                wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
+            return wallMask;
+        }
+    }
+
+    // 플레이 시작마다 정적 상태 초기화 (도메인 리로드를 꺼둔 프로젝트라 이전 플레이 값이 남음)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        wallMask = -1;
+        flankCounter = 0;
+        PlayerHit = null;
+        ActiveEnemies.Clear();
+        SeparationEnabled = true;
+        SeparationStrength = 4f;
+    }
+
+    // ===== 적끼리 밀어내기 (가벼운 충돌) =====
+    // 서로 겹치면 떨어지는 방향으로 밀어서 좁은 골목/문에서 한 줄로 늘어서게 함. 보스는 무거워서 잘 안 밀림.
+    public static readonly List<Enemy> ActiveEnemies = new List<Enemy>();
+    public static bool SeparationEnabled = true;
+    public static float SeparationStrength = 4f;   // 겹쳤을 때 밀어내는 속도(유닛/초)
+
+    [Header("Body (enemy separation)")]
+    [Tooltip("다른 적과 겹치지 않으려는 몸 반지름. 0 이하면 충돌체 크기로 자동 계산")]
+    [SerializeField] private float bodyRadius = -1f;
+    [Tooltip("밀리는 정도의 무게. 0 이하면 자동 (일반 1, 보스 5)")]
+    [SerializeField] private float bodyMass = -1f;
+    private float radius, mass;
+
+    private void OnEnable() { if (!ActiveEnemies.Contains(this)) ActiveEnemies.Add(this); }
+    private void OnDisable() { ActiveEnemies.Remove(this); }
+
+    private void InitBody()
+    {
+        radius = bodyRadius;
+        if (radius <= 0f)
+        {
+            Collider2D col = GetComponent<Collider2D>();
+            radius = col != null ? Mathf.Clamp(Mathf.Min(col.bounds.extents.x, col.bounds.extents.y) * 0.8f, 0.25f, 1f) : 0.35f;
+        }
+        mass = bodyMass > 0f ? bodyMass : (role == EnemyRole.Normal ? 1f : 5f);
+    }
+
+    // 겹친 적들에게서 떨어지는 이동량 (이번 프레임)
+    private Vector3 SeparationStep()
+    {
+        if (!SeparationEnabled || SeparationStrength <= 0f) return Vector3.zero;
+        Vector2 me = transform.position;
+        Vector2 push = Vector2.zero;
+        for (int i = 0; i < ActiveEnemies.Count; i++)
+        {
+            Enemy other = ActiveEnemies[i];
+            if (other == null || other == this || other.health <= 0) continue;
+            Vector2 d = me - (Vector2)other.transform.position;
+            float minDist = radius + other.radius;
+            float sq = d.sqrMagnitude;
+            if (sq >= minDist * minDist) continue;
+            float dist = Mathf.Sqrt(sq);
+            Vector2 dir = dist > 0.0001f ? d / dist : UnityEngine.Random.insideUnitCircle.normalized;
+            float overlap = (minDist - dist) / minDist;               // 0~1
+            float share = other.mass / (mass + other.mass);          // 가벼운 쪽이 더 많이 밀림
+            push += dir * overlap * share * 2f;
+        }
+        if (push == Vector2.zero) return Vector3.zero;
+        float max = SeparationStrength * Time.deltaTime;
+        return (Vector3)Vector2.ClampMagnitude(push * SeparationStrength * Time.deltaTime, max);
+    }
+
+    // 벽(BuildingWall/MapBounds)에 가리지 않고 목표가 보이는지. 벽 너머로는 공격/기절을 하지 않음
+    private bool HasLineOfSight(Vector3 target)
+    {
+        int mask = WallMask;
+        if (mask == 0) return true;
+        return Physics2D.Linecast(transform.position, target, mask).collider == null;
+    }
+
     private Vector3 StepBlockedByWalls(Vector3 from, Vector3 to)
     {
-        if (wallMask < 0)
-            wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
+        int wallMask = WallMask;
         if (wallMask == 0 || from == to) return to;
         // 벽 안에서 시작한 경우 빠져나오도록 이동을 허용함.
         if (Physics2D.OverlapCircle(from, wallCheckRadius, wallMask) != null) return to;
@@ -373,6 +464,29 @@ public class Enemy : MonoBehaviour
     private const float NavRefreshInterval = 0.1f;
     private Vector3 navWaypoint;
     private float nextNavTime;
+
+    // 끼임 감지: 이동하려는데 0.5초 동안 거의 못 움직이면 1초 동안 흐름장을 한 칸씩 정확히 따라감
+    private const float StuckTime = 0.5f;
+    private const float StrictDuration = 1f;
+    private float stuckTimer;
+    private float strictUntil;
+
+    private void TrackStuck(Vector3 before, Vector3 after, Vector3 moveTarget)
+    {
+        bool wantsToMove = (moveTarget - before).sqrMagnitude > 0.0004f;
+        float moved = (after - before).magnitude;
+        if (wantsToMove && moved < moveSpeed * Time.deltaTime * 0.25f)
+        {
+            stuckTimer += Time.deltaTime;
+            if (stuckTimer >= StuckTime)
+            {
+                stuckTimer = 0f;
+                strictUntil = Time.time + StrictDuration;
+                nextNavTime = 0f;
+            }
+        }
+        else stuckTimer = Mathf.Max(0f, stuckTimer - Time.deltaTime);
+    }
 
     // 일반 몹의 접근 방향을 좌·우·정면 순서로 배정함.
     private static readonly int[] FlankPattern = { -1, 1, -1, 1, 0 };
@@ -427,7 +541,9 @@ public class Enemy : MonoBehaviour
         if (Time.time >= nextNavTime)
         {
             nextNavTime = Time.time + NavRefreshInterval;
-            navWaypoint = EnemyNavigator.NextWaypoint(transform.position, playerPosition, wallCheckRadius, flankSide);
+            bool strict = Time.time < strictUntil;
+            navWaypoint = EnemyNavigator.NextWaypoint(transform.position, playerPosition, wallCheckRadius,
+                strict ? 0 : flankSide, strict);
         }
         navWaypoint.z = transform.position.z;
         return navWaypoint;
@@ -464,18 +580,23 @@ public class Enemy : MonoBehaviour
             }
             Vector3 target = towerTarget != null ? TowerPosition(towerTarget) :
                 chaseTarget.position;
-            if (towerTarget == null && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange)
+            if (towerTarget == null && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange &&
+                HasLineOfSight(target))
             {
                 if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
                     spriteRenderer.flipX = target.x < transform.position.x;
                 yield return PlayAttackAndDamagePlayer(playerHealth);
                 continue;
             }
+            // 안전장치: 맵 밖에 있으면(경계벽 바깥) 길을 못 찾으므로 맵 안 가장 가까운 칸으로 옮김
+            if (CityMap.Instance != null && !CityMap.Instance.Contains(transform.position))
+                transform.position = EnemyNavigator.NearestWalkable(transform.position);
             Vector3 previousPosition = transform.position;
             Vector3 moveTarget = ChaseWaypoint(target);
             if (spriteRenderer != null && Mathf.Abs(moveTarget.x - transform.position.x) > 0.001f)
                 spriteRenderer.flipX = moveTarget.x < transform.position.x;
             transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, moveTarget, moveSpeed * Time.deltaTime));
+            TrackStuck(previousPosition, transform.position, moveTarget);
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0)
             {
                 walkFrameAccumulator += Time.deltaTime;
@@ -589,7 +710,12 @@ public class Enemy : MonoBehaviour
     private void ApplyAttackToPlayer(PlayerHealth target)
     {
         if (combatEnded || BossEntranceSequence.IsPlaying || health <= 0 || target == null || attackDamage <= 0f) return;
+        // 근접 공격: 피격 순간에 다시 확인. 공격 동작 중에 사거리 밖으로 피했거나 벽 뒤로 숨었으면 빗나감
+        if (traitSettings.rangedAttackRange <= 0f &&
+            (Vector2.Distance(transform.position, target.transform.position) > playerAttackRange + 0.4f ||
+             !HasLineOfSight(target.transform.position))) return;
         if (!target.TakeDamage(attackDamage)) return;
+        PlayerHit?.Invoke(this, attackDamage);
         if (traitType == EnemyTraitType.TowerStun)
         {
             float stunTime = traitSettings.effectDuration;

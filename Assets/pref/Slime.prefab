@@ -130,6 +130,7 @@ MonoBehaviour:
     gazeSpeed: 12
     gazeOriginOffset: {x: 0.15, y: 0.85}
   moveSpeed: 0.75
+  wallCheckRadius: 0.3
   health: 25
   attackDamage: 1
   attackInterval: 1
