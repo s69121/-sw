@@ -200,12 +200,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   displayName: Ghost
-  waveNumber: 2
   role: 0
-  traitType: 5
+  traitType: 4
   traitMemo: "Periodically becomes untargetable while moving and attacking."
   traitSettings:
-    ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
     effectDuration: 2
@@ -215,14 +213,12 @@ MonoBehaviour:
     summonPrefab: {fileID: 0}
     summonCount: 0
     summonInterval: 0
-  mapGenerator: {fileID: 0}
   moveSpeed: 1.3
   health: 120
   attackDamage: 4
   attackInterval: 1
   maxHealth: 120
   healthBar: {fileID: 118451239900213434}
-  baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
   damageTrailHold: 0.035

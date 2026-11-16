@@ -108,15 +108,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   displayName: "\uC880\uBE44"
-  waveNumber: 1
   role: 0
   traitType: 0
   traitMemo: "\uC6E8\uC774\uBE0C 1\uC5D0 \uB4F1\uC7A5\uD558\uB294 \uAE30\uBCF8 \uC801. \uBCC4\uB3C4\uC758 \uD2B9\uC218 \uB2A5\uB825\uC740 \uC5C6\uC2B5\uB2C8\uB2E4."
   traitSettings:
-    ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
-    arrowSpeed: 18
     effectDuration: 0
     invisibilityInterval: 6
     invisibleOpacity: 0.18
@@ -132,7 +129,6 @@ MonoBehaviour:
     gazeMaxInterval: 8
     gazeSpeed: 12
     gazeOriginOffset: {x: 0.15, y: 0.85}
-  mapGenerator: {fileID: 0}
   moveSpeed: 0.5
   health: 25
   attackDamage: 1
@@ -140,7 +136,6 @@ MonoBehaviour:
   playerAttackRange: 0.8
   maxHealth: 25
   healthBar: {fileID: 1516481578776273220}
-  baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
   damageTrailHold: 0.035

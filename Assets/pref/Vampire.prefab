@@ -200,12 +200,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   displayName: Vampire
-  waveNumber: 3
   role: 0
-  traitType: 7
+  traitType: 6
   traitMemo: "공격이 실제로 적중하면 자신의 체력을 회복합니다. 최대 체력은 초과하지 않습니다."
   traitSettings:
-    ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
     effectDuration: 0
@@ -223,14 +221,12 @@ MonoBehaviour:
     gazeMaxInterval: 8
     gazeSpeed: 12
     gazeOriginOffset: {x: 0.28, y: 0.85}
-  mapGenerator: {fileID: 0}
   moveSpeed: 1.2
   health: 320
   attackDamage: 8
   attackInterval: 1.2
   maxHealth: 320
   healthBar: {fileID: 118451239900213434}
-  baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
   damageTrailHold: 0.035

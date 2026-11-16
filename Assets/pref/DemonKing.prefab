@@ -201,12 +201,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   displayName: "마왕"
-  waveNumber: 3
   role: 2
   traitType: 0
   traitMemo: "3웨이브의 최종 보스. 높은 체력과 공격력으로 기지를 위협하며, 처치하면 게임을 클리어합니다."
   traitSettings:
-    ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
     effectDuration: 0
@@ -219,14 +217,12 @@ MonoBehaviour:
     summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
-  mapGenerator: {fileID: 0}
   moveSpeed: 0.55
   health: 3600
   attackDamage: 25
   attackInterval: 1.6
   maxHealth: 3600
   healthBar: {fileID: 118451239900213434}
-  baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
   damageTrailHold: 0.035
@@ -242,13 +238,24 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 91a34a398d2a425590cb3f820274691d, type: 3}
   - {fileID: 21300000, guid: 3dcb3d3df6214e78ac714d8da64db48c, type: 3}
   attackRightFrames:
-  - {fileID: 21300000, guid: 434c52b6145e49e4bfc6a2ebeaca6962, type: 3}
-  - {fileID: 21300000, guid: 028795d9b2604449ad31550433ebe226, type: 3}
-  - {fileID: 21300000, guid: 18977e7619e04200b6f9f9e7cad20aaf, type: 3}
-  - {fileID: 21300000, guid: 7020f608908d4b88a5fb931ffb4a145a, type: 3}
+  - {fileID: 21300000, guid: bce4c3ff5f234ccf81a72b3f085eb24d, type: 3}
+  - {fileID: 21300000, guid: a809fbba191243eca1b9e6a19d78f5bb, type: 3}
+  - {fileID: 21300000, guid: 482d289464ac460798dd8f8291c5ce21, type: 3}
+  - {fileID: 21300000, guid: 68a3f1f27f1c4d9b865bb50cbffa039c, type: 3}
+  - {fileID: 21300000, guid: 6790324fd55a4180b99ed29d9d94be12, type: 3}
+  - {fileID: 21300000, guid: 3fbff25a63394914a897c38485113f3a, type: 3}
+  - {fileID: 21300000, guid: 0b2cea643ba6424ba74910fdd0a375a3, type: 3}
+  - {fileID: 21300000, guid: 24f62898271c4f15a6fb9171130cf269, type: 3}
+  - {fileID: 21300000, guid: fd82e084f0724734a03934109b3d14db, type: 3}
+  - {fileID: 21300000, guid: f5dd89ed4e75407d9800303272510377, type: 3}
+  - {fileID: 21300000, guid: 51eac9f6e68d40718c5fed853d1e6dcd, type: 3}
+  - {fileID: 21300000, guid: f3e5491606d54610bbea3affe931c452, type: 3}
+  - {fileID: 21300000, guid: 9209bf11fb694d9eae326939018508bd, type: 3}
+  - {fileID: 21300000, guid: e56a39c462974a888e7d8347c0a29637, type: 3}
+  - {fileID: 21300000, guid: 76744a6c87de4b7ca84e4d45a7d5333d, type: 3}
   walkFramesPerSecond: 10
-  attackFramesPerSecond: 4
-  attackHitFrame: 2
+  attackFramesPerSecond: 10
+  attackHitFrame: 8
   hitFlashDuration: 0.08
 --- !u!61 &1545864062255906374
 BoxCollider2D:
@@ -309,8 +316,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MidBossEffects
   showEntrance: 1
-  entranceTitle: "마왕"
-  entranceSubtitle: "3웨이브 · 모든 어둠의 지배자"
   entranceDuration: 3.8
   effectColor: {r: 1, g: 0.55, b: 0.15, a: 1}
   showAura: 0
