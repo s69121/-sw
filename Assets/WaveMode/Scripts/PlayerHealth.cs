@@ -38,6 +38,13 @@ public sealed class PlayerHealth : MonoBehaviour
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         lastHitTime = Time.time;
         healthBar.SetHealth(currentHealth / maxHealth);
+        if (currentHealth == 0f)
+        {
+            WaveSystem[] waveSystems = FindObjectsByType<WaveSystem>();
+            if (waveSystems.Length > 0) waveSystems[0].GameOver();
+        }
         return true;
     }
+
+    public void ShowStun(float seconds) => healthBar.ShowStun(seconds);
 }

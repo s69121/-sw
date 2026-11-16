@@ -108,15 +108,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   displayName: Skeleton
-  waveNumber: 2
   role: 0
-  traitType: 3
+  traitType: 2
   traitMemo: Stops in range to shoot arrows. Health is reduced by hit count.
   traitSettings:
-    ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 1
-    rangedAttackRange: 3.5
-    arrowSpeed: 18
+    rangedAttackRange: 3
     effectDuration: 0
     invisibilityInterval: 6
     invisibleOpacity: 0.18
@@ -127,21 +124,15 @@ MonoBehaviour:
     summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
-    gazeRange: 4
-    gazeMinInterval: 5
-    gazeMaxInterval: 8
-    gazeSpeed: 12
-    gazeOriginOffset: {x: 0.15, y: 0.85}
-  mapGenerator: {fileID: 0}
   moveSpeed: 0.8
   wallCheckRadius: 0.3
   health: 5
-  attackDamage: 1.5
+  attackDamage: 3
   attackInterval: 1.4
   playerAttackRange: 0.8
+  towerDetectionRange: 4
   maxHealth: 5
   healthBar: {fileID: 7131933923841292349}
-  baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
   damageTrailHold: 0.035
@@ -161,6 +152,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: b793836d13204839bb4931a879974df8, type: 3}
   - {fileID: 21300000, guid: 07cc71bb512a4962ac5a145f7c666af4, type: 3}
   - {fileID: 21300000, guid: 351c7160a0534e72b5f4322a2d53a5ad, type: 3}
+  rangedProjectileSprite: {fileID: -327163179936039715, guid: 3a2ea69b01b90f2409c904b5eee91dd9, type: 3}
   walkFramesPerSecond: 5
   attackFramesPerSecond: 8
   attackHitFrame: 5

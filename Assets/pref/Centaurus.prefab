@@ -200,40 +200,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   displayName: Centaurus
-  waveNumber: 2
   role: 0
   traitType: 1
-  traitMemo: Fast moving wave 2 enemy.
+  traitMemo: "Fast moving wave 2 enemy."
   traitSettings:
-    ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
-    arrowSpeed: 18
     effectDuration: 0
-    invisibilityInterval: 6
-    invisibleOpacity: 0.18
     healPerAttack: 0
     summonPrefab: {fileID: 0}
-    summonPrefabs: []
-    maxLivingSummons: 6
-    summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
-    gazeRange: 4
-    gazeMinInterval: 5
-    gazeMaxInterval: 8
-    gazeSpeed: 12
-    gazeOriginOffset: {x: 0.15, y: 0.85}
-  mapGenerator: {fileID: 0}
   moveSpeed: 2.4
-  wallCheckRadius: 0.3
   health: 100
-  attackDamage: 2
+  attackDamage: 1
   attackInterval: 1
-  playerAttackRange: 0.8
   maxHealth: 100
   healthBar: {fileID: 118451239900213434}
-  baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
   damageTrailHold: 0.035
@@ -296,12 +279,12 @@ BoxCollider2D:
   m_Offset: {x: -0.11875, y: 0.40625}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0.15}
-    oldSize: {x: 1.25, y: 1.25}
+    pivot: {x: 0.5, y: 0}
+    oldSize: {x: 1.05, y: 1.05}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.53, y: 0.73125}
+  m_Size: {x: 0.53000, y: 0.73125}
   m_EdgeRadius: 0

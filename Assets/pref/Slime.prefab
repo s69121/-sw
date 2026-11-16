@@ -108,15 +108,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   displayName: "\uC2AC\uB77C\uC784"
-  waveNumber: 1
   role: 0
-  traitType: 2
-  traitMemo: "1\uC6E8\uC774\uBE0C \uC801. \uBB3C\uB9AC \uACF5\uACA9\uC5D0 \uBA74\uC5ED\uC774\uBA70 \uB9C8\uBC95 \uACF5\uACA9\uC5D0\uB294 \uD53C\uD574\uB97C \uBC1B\uC2B5\uB2C8\uB2E4."
+  traitType: 0
+  traitMemo: "1웨이브 기본 적."
   traitSettings:
-    ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
-    arrowSpeed: 18
     effectDuration: 0
     invisibilityInterval: 6
     invisibleOpacity: 0.18
@@ -132,7 +129,6 @@ MonoBehaviour:
     gazeMaxInterval: 8
     gazeSpeed: 12
     gazeOriginOffset: {x: 0.15, y: 0.85}
-  mapGenerator: {fileID: 0}
   moveSpeed: 0.75
   wallCheckRadius: 0.3
   health: 25
@@ -141,7 +137,6 @@ MonoBehaviour:
   playerAttackRange: 0.8
   maxHealth: 25
   healthBar: {fileID: 7131933923841292349}
-  baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
   damageTrailHold: 0.035

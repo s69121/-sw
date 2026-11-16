@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 6014271024344648214}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.39, z: 0}
+  m_LocalPosition: {x: 0, y: 1.39000, z: 0}
   m_LocalScale: {x: 0.86364, y: 0.05909, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -200,40 +200,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   displayName: Ghost
-  waveNumber: 2
   role: 0
-  traitType: 5
-  traitMemo: Periodically becomes untargetable while moving and attacking.
+  traitType: 4
+  traitMemo: "Periodically becomes untargetable while moving and attacking."
   traitSettings:
-    ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
-    arrowSpeed: 18
     effectDuration: 2
     invisibilityInterval: 6
     invisibleOpacity: 0.18
     healPerAttack: 0
     summonPrefab: {fileID: 0}
-    summonPrefabs: []
-    maxLivingSummons: 6
-    summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
-    gazeRange: 4
-    gazeMinInterval: 5
-    gazeMaxInterval: 8
-    gazeSpeed: 12
-    gazeOriginOffset: {x: 0.15, y: 0.85}
-  mapGenerator: {fileID: 0}
   moveSpeed: 1.3
-  wallCheckRadius: 0.3
   health: 120
-  attackDamage: 3
+  attackDamage: 4
   attackInterval: 1
-  playerAttackRange: 0.8
   maxHealth: 120
   healthBar: {fileID: 118451239900213434}
-  baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
   damageTrailHold: 0.035
@@ -291,15 +276,15 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.0875, y: 0.7225}
+  m_Offset: {x: -0.08750, y: 0.72250}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0.1}
-    oldSize: {x: 1.4, y: 1.4}
+    pivot: {x: 0.5, y: 0}
+    oldSize: {x: 1.05, y: 1.05}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.98, y: 0.9675}
+  m_Size: {x: 0.98000, y: 0.96750}
   m_EdgeRadius: 0

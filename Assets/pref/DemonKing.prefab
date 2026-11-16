@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 6014271024344648214}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.3875, z: 0}
+  m_LocalPosition: {x: 0, y: 1.38750, z: 0}
   m_LocalScale: {x: 0.69231, y: 0.03462, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -200,16 +200,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc21fafff5ea04c4da075444830b4ef6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  displayName: "\uB9C8\uC655"
-  waveNumber: 3
+  displayName: "마왕"
   role: 2
   traitType: 0
-  traitMemo: "3\uC6E8\uC774\uBE0C\uC758 \uCD5C\uC885 \uBCF4\uC2A4. \uB192\uC740 \uCCB4\uB825\uACFC \uACF5\uACA9\uB825\uC73C\uB85C \uAE30\uC9C0\uB97C \uC704\uD611\uD558\uBA70, \uCC98\uCE58\uD558\uBA74 \uAC8C\uC784\uC744 \uD074\uB9AC\uC5B4\uD569\uB2C8\uB2E4."
+  traitMemo: "3웨이브의 최종 보스. 높은 체력과 공격력으로 기지를 위협하며, 처치하면 게임을 클리어합니다."
   traitSettings:
-    ignoresPhysicalDamage: 0
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
-    arrowSpeed: 18
     effectDuration: 0
     invisibilityInterval: 6
     invisibleOpacity: 0.18
@@ -220,21 +217,12 @@ MonoBehaviour:
     summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
-    gazeRange: 4
-    gazeMinInterval: 5
-    gazeMaxInterval: 8
-    gazeSpeed: 12
-    gazeOriginOffset: {x: 0.15, y: 0.85}
-  mapGenerator: {fileID: 0}
   moveSpeed: 0.55
-  wallCheckRadius: 0.3
   health: 3600
-  attackDamage: 20
+  attackDamage: 25
   attackInterval: 1.6
-  playerAttackRange: 0.8
   maxHealth: 3600
   healthBar: {fileID: 118451239900213434}
-  baseHealth: {fileID: 0}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
   damageTrailHold: 0.035
@@ -250,13 +238,24 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 91a34a398d2a425590cb3f820274691d, type: 3}
   - {fileID: 21300000, guid: 3dcb3d3df6214e78ac714d8da64db48c, type: 3}
   attackRightFrames:
-  - {fileID: 21300000, guid: 434c52b6145e49e4bfc6a2ebeaca6962, type: 3}
-  - {fileID: 21300000, guid: 028795d9b2604449ad31550433ebe226, type: 3}
-  - {fileID: 21300000, guid: 18977e7619e04200b6f9f9e7cad20aaf, type: 3}
-  - {fileID: 21300000, guid: 7020f608908d4b88a5fb931ffb4a145a, type: 3}
+  - {fileID: 21300000, guid: bce4c3ff5f234ccf81a72b3f085eb24d, type: 3}
+  - {fileID: 21300000, guid: a809fbba191243eca1b9e6a19d78f5bb, type: 3}
+  - {fileID: 21300000, guid: 482d289464ac460798dd8f8291c5ce21, type: 3}
+  - {fileID: 21300000, guid: 68a3f1f27f1c4d9b865bb50cbffa039c, type: 3}
+  - {fileID: 21300000, guid: 6790324fd55a4180b99ed29d9d94be12, type: 3}
+  - {fileID: 21300000, guid: 3fbff25a63394914a897c38485113f3a, type: 3}
+  - {fileID: 21300000, guid: 0b2cea643ba6424ba74910fdd0a375a3, type: 3}
+  - {fileID: 21300000, guid: 24f62898271c4f15a6fb9171130cf269, type: 3}
+  - {fileID: 21300000, guid: fd82e084f0724734a03934109b3d14db, type: 3}
+  - {fileID: 21300000, guid: f5dd89ed4e75407d9800303272510377, type: 3}
+  - {fileID: 21300000, guid: 51eac9f6e68d40718c5fed853d1e6dcd, type: 3}
+  - {fileID: 21300000, guid: f3e5491606d54610bbea3affe931c452, type: 3}
+  - {fileID: 21300000, guid: 9209bf11fb694d9eae326939018508bd, type: 3}
+  - {fileID: 21300000, guid: e56a39c462974a888e7d8347c0a29637, type: 3}
+  - {fileID: 21300000, guid: 76744a6c87de4b7ca84e4d45a7d5333d, type: 3}
   walkFramesPerSecond: 10
-  attackFramesPerSecond: 4
-  attackHitFrame: 2
+  attackFramesPerSecond: 10
+  attackHitFrame: 8
   hitFlashDuration: 0.08
 --- !u!61 &1545864062255906374
 BoxCollider2D:
@@ -295,8 +294,8 @@ BoxCollider2D:
   m_Offset: {x: 0.12, y: 0.48}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0.075}
-    oldSize: {x: 2, y: 2}
+    pivot: {x: 0.5, y: 0}
+    oldSize: {x: 1.05, y: 1.05}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -317,8 +316,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MidBossEffects
   showEntrance: 1
-  entranceTitle: "\uB9C8\uC655"
-  entranceSubtitle: "3\uC6E8\uC774\uBE0C \xB7 \uBAA8\uB4E0 \uC5B4\uB460\uC758 \uC9C0\uBC30\uC790"
   entranceDuration: 3.8
   effectColor: {r: 1, g: 0.55, b: 0.15, a: 1}
   showAura: 0
