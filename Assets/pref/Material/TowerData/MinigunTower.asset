@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
   m_Name: MinigunTower
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: minigun
+  itemName: MinigunTower
   itemType: 0
   icon: {fileID: 3654854455055446961, guid: debb3f7fa98b82d4f84764674a87f45c, type: 3}
   maxStack: 99

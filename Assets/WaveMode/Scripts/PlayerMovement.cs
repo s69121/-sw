@@ -124,7 +124,12 @@ public sealed class PlayerMovement : MonoBehaviour
             {
                 if (!enemyColliders.Add(enemyCollider)) continue;
                 foreach (Collider2D towerCollider in towerColliders)
+                {
+                    if (towerCollider == null)
+                        continue;
                     Physics2D.IgnoreCollision(enemyCollider, towerCollider);
+                }
+
             }
         }
     }

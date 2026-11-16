@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
   m_Name: LaserTower
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "\uB808\uC774\uC800 \uD0C0\uC6CC"
+  itemName: LaserTower
   itemType: 0
   icon: {fileID: 21300000, guid: 5f32602778ead98478073b360956b1b9, type: 3}
   maxStack: 99
