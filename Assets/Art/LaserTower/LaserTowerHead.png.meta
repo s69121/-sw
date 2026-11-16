@@ -1,0 +1,626 @@
+fileFormatVersion: 2
+guid: 5f32602778ead98478073b360956b1b9
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8197312438622171026
+    second: LaserTowerHead_0
+  - first:
+      213: -5408365299862586538
+    second: LaserTowerHead_1
+  - first:
+      213: -7735653180353274754
+    second: LaserTowerHead_2
+  - first:
+      213: -1919319844785920019
+    second: LaserTowerHead_3
+  - first:
+      213: 8586071081149267284
+    second: LaserTowerHead_4
+  - first:
+      213: -4894415726898005162
+    second: LaserTowerHead_5
+  - first:
+      213: 8973475422515639280
+    second: LaserTowerHead_6
+  - first:
+      213: -3395854436293262260
+    second: LaserTowerHead_7
+  - first:
+      213: 7897393952825625367
+    second: LaserTowerHead_8
+  - first:
+      213: 5038404407950996354
+    second: LaserTowerHead_9
+  - first:
+      213: -5694924036075939705
+    second: LaserTowerHead_10
+  - first:
+      213: -7475110918694769633
+    second: LaserTowerHead_11
+  - first:
+      213: -356212376653204641
+    second: LaserTowerHead_12
+  - first:
+      213: 7513830650893052814
+    second: LaserTowerHead_13
+  - first:
+      213: 2332099220111533464
+    second: LaserTowerHead_14
+  - first:
+      213: -8068212286813274891
+    second: LaserTowerHead_15
+  - first:
+      213: -235044887782266981
+    second: LaserTowerHead_16
+  - first:
+      213: -7041347524331959639
+    second: LaserTowerHead_17
+  - first:
+      213: 8460035941207992698
+    second: LaserTowerHead_18
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.38}
+  spritePixelsToUnits: 640
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: LaserTowerHead_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 23
+        width: 1193
+        height: 1215
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29f27f05b34b2c170800000000000000
+      internalID: 8197312438622171026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_1
+      rect:
+        serializedVersion: 2
+        x: 1153
+        y: 1136
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65b342e1a60a1f4b0800000000000000
+      internalID: -5408365299862586538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_2
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 714
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7c1c6fea6075a490800000000000000
+      internalID: -7735653180353274754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_3
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 725
+        width: 21
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de76d2925c43d55e0800000000000000
+      internalID: -1919319844785920019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_4
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 779
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45df728482ad72770800000000000000
+      internalID: 8586071081149267284
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_5
+      rect:
+        serializedVersion: 2
+        x: 217
+        y: 763
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65bb82ff3da831cb0800000000000000
+      internalID: -4894415726898005162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_6
+      rect:
+        serializedVersion: 2
+        x: 1141
+        y: 724
+        width: 68
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f33ebf6a50388c70800000000000000
+      internalID: 8973475422515639280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_7
+      rect:
+        serializedVersion: 2
+        x: 1067
+        y: 705
+        width: 11
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c444ec7d1608fd0d0800000000000000
+      internalID: -3395854436293262260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_8
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 618
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71b4d7935fd299d60800000000000000
+      internalID: 7897393952825625367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_9
+      rect:
+        serializedVersion: 2
+        x: 1108
+        y: 608
+        width: 19
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2837eaa4d120ce540800000000000000
+      internalID: 5038404407950996354
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_10
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 593
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7881cde13c097f0b0800000000000000
+      internalID: -5694924036075939705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_11
+      rect:
+        serializedVersion: 2
+        x: 1115
+        y: 588
+        width: 7
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1ced8a6932134890800000000000000
+      internalID: -7475110918694769633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_12
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 417
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f53fcf01bba7e0bf0800000000000000
+      internalID: -356212376653204641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_13
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 382
+        width: 24
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8b2ce0ca2d764860800000000000000
+      internalID: 7513830650893052814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_14
+      rect:
+        serializedVersion: 2
+        x: 1115
+        y: 312
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 895a6bb72e74d5020800000000000000
+      internalID: 2332099220111533464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_15
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 186
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fc7d002ca3f70090800000000000000
+      internalID: -8068212286813274891
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_16
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 168
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b97677d7be3fcbcf0800000000000000
+      internalID: -235044887782266981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_17
+      rect:
+        serializedVersion: 2
+        x: 522
+        y: 63
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9aa0e18bbbb184e90800000000000000
+      internalID: -7041347524331959639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserTowerHead_18
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 41
+        width: 14
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a796db68dd5186570800000000000000
+      internalID: 8460035941207992698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      LaserTowerHead_0: 8197312438622171026
+      LaserTowerHead_1: -5408365299862586538
+      LaserTowerHead_10: -5694924036075939705
+      LaserTowerHead_11: -7475110918694769633
+      LaserTowerHead_12: -356212376653204641
+      LaserTowerHead_13: 7513830650893052814
+      LaserTowerHead_14: 2332099220111533464
+      LaserTowerHead_15: -8068212286813274891
+      LaserTowerHead_16: -235044887782266981
+      LaserTowerHead_17: -7041347524331959639
+      LaserTowerHead_18: 8460035941207992698
+      LaserTowerHead_2: -7735653180353274754
+      LaserTowerHead_3: -1919319844785920019
+      LaserTowerHead_4: 8586071081149267284
+      LaserTowerHead_5: -4894415726898005162
+      LaserTowerHead_6: 8973475422515639280
+      LaserTowerHead_7: -3395854436293262260
+      LaserTowerHead_8: 7897393952825625367
+      LaserTowerHead_9: 5038404407950996354
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

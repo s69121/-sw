@@ -123,6 +123,8 @@ public static class CityMapGenerator
             EditorUtility.DisplayProgressBar("City Map", "맵 배치 중...", 0.6f);
             BuildScene(wallLayer, boundsLayer);
             SetupPlayer(playerLayer);
+            // 장애물(자동차/통/나무/가구 등)도 벽처럼 막기 (길을 끊는 장애물은 제외)
+            Debug.Log("[CityMap] " + PropColliderBuilder.Build(decor, walls, wallLayer, PlazaStart()));
             SetupAtmosphere();
             DisableOldMap();
 
@@ -164,10 +166,10 @@ public static class CityMapGenerator
         walls.gameObject.layer = wallLayer;
         Rigidbody2D wallBody = walls.gameObject.AddComponent<Rigidbody2D>();
         wallBody.bodyType = RigidbodyType2D.Static;
+        // CompositeCollider2D(Merge)를 쓰면 이 맵에서 경로가 0개로 생성되어 벽 충돌이 통째로 사라짐
+        // → 타일 콜라이더를 그대로 사용 (타일당 박스 1개, Static이라 성능 문제 없음)
         TilemapCollider2D wallCol = walls.gameObject.AddComponent<TilemapCollider2D>();
-        wallCol.compositeOperation = Collider2D.CompositeOperation.Merge;
-        CompositeCollider2D composite = walls.gameObject.AddComponent<CompositeCollider2D>();
-        composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
+        wallCol.compositeOperation = Collider2D.CompositeOperation.None;
 
         occupied = new HashSet<Vector2Int>();
         rng = new System.Random(Seed);
@@ -176,6 +178,9 @@ public static class CityMapGenerator
         for (int bx = 0; bx < Lots; bx++)
             for (int by = 0; by < Lots; by++)
                 PaintLot(bx, by, Layout[bx, by]);
+        // 거점 3곳(벙커 / 관문 요새 / 병목 골목)으로 폐허 부지 3개를 덮어씀.
+        // 폐허를 먼저 그린 뒤 덮어쓰기 때문에 난수 순서가 바뀌지 않아 나머지 부지는 그대로 유지됨
+        FortressBuilder.Apply(ground, decor, walls, mapInfo);
         PaintBorder();
 
         // 맵 경계: 플레이어/적 모두 막음 (레이어 MapBounds)
@@ -487,7 +492,8 @@ public static class CityMapGenerator
                 if (edge)
                 {
                     double r = rng.NextDouble();
-                    if (r < 0.65) decor.SetTile(new Vector3Int(x, y, 0), T["wall_ruin"]);
+                    // 무너진 벽(하얀 블록)은 벽 타일맵에 → 플레이어/적 모두 막힘
+                    if (r < 0.65) walls.SetTile(new Vector3Int(x, y, 0), T["wall_ruin"]);
                     else if (r < 0.85) decor.SetTile(new Vector3Int(x, y, 0), T["rubble"]);
                 }
                 else
@@ -672,7 +678,9 @@ public static class CityMapGenerator
         {
             bool cellDoor = ix == 4 || ix == 7 || ix == 10;
             bool divider = ix == 5 || ix == 8;
-            WallTile(bx, by, ix, jailY, divider ? "wall_police" : cellDoor ? "jail_door" : "jail_bars");
+            // 감방 출입구: 창살문 자리를 1칸 비워둠 (누구나 드나들 수 있음)
+            if (cellDoor) { occupied.Add(new Vector2Int(LX(bx, ix), LY(by, jailY))); continue; }
+            WallTile(bx, by, ix, jailY, divider ? "wall_police" : "jail_bars");
         }
         // 감방 내부: 간이침대 + 변기
         foreach (int cx in new[] { 3, 6, 9 })
@@ -991,7 +999,7 @@ public static class CityMapGenerator
 
     // 출입구: 벽 타일맵에 그려지지만 충돌체가 없어서 플레이어/적 모두 지나갈 수 있음
     //   공원 문(gate, 동서남북 4개), 공장 정문 셔터 + 옆문, 경찰서 정문 + 뒷문, 연구소 정문 + 비상구.
-    //   감옥 창살문(jail_door)은 닫힌 채로 둠
+    //   감방 3칸은 창살문 자리를 1칸 비워 둔 열린 출입구
     public static readonly HashSet<string> Passable = new HashSet<string>
     {
         "gate_h", "gate_v", "door_shutter", "door_steel", "door_lab",
@@ -1045,7 +1053,7 @@ public static class CityMapGenerator
         Add("barrier", Art.Barrier());
 
         // 폐허 소품 (충돌 없음)
-        Add("wall_ruin", Art.RuinWall());
+        Add("wall_ruin", Art.RuinWall(), true);
         Add("rubble", Art.Rubble(30));
         Add("debris", Art.Debris(31));
         Add("crater", Art.Crater());

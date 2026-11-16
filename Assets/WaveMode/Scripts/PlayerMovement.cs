@@ -1,26 +1,93 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Rigidbody2D))]
 public sealed class PlayerMovement : MonoBehaviour
 {
+    // 플레이어 이동 속도를 설정함.
     [SerializeField, Min(0f)] private float moveSpeed = 3.5f;
 
     private Rigidbody2D body;
     private Vector2 moveInput;
     private float stunnedUntil;
+    private float nextCollisionRefresh;
+    // 새로 생성된 타워와 몹 콜라이더를 추적함.
+    private readonly HashSet<Collider2D> towerColliders = new HashSet<Collider2D>();
+    private readonly HashSet<Collider2D> enemyColliders = new HashSet<Collider2D>();
 
+    // 적에게 둘러싸여 밀릴 때 벽을 통과해 튕겨 나가는 것 방지
+    private int wallMask;
+    private Vector2 lastSafePosition;
+
+    // 애니메이션에서 이동 입력을 읽음.
     public Vector2 MoveInput => moveInput;
 
+    // 충돌을 분리하고 Rigidbody와 플레이어 체력을 준비함.
     private void Awake()
     {
+        int playerLayer = LayerMask.NameToLayer("Player");
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (playerLayer >= 0) gameObject.layer = playerLayer;
+        // 플레이어-적 충돌 여부는 WaveSystem.enemiesBlockPlayer 가 Start에서 최종 결정함
+        if (playerLayer >= 0 && enemyLayer >= 0) Physics2D.IgnoreLayerCollision(playerLayer, enemyLayer);
+
         body = GetComponent<Rigidbody2D>();
         if (GetComponent<PlayerHealth>() == null)
             gameObject.AddComponent<PlayerHealth>();
+        wallMask = LayerMask.GetMask("BuildingWall", "MapBounds");
+        lastSafePosition = body.position;
+        RefreshTowerCollisions();
     }
 
+    // 충돌체(발) 중심의 몸 기준 위치. 충돌체가 발에만 있으므로 벽 검사도 발 기준으로 함
+    private Vector2 FeetOffset
+    {
+        get
+        {
+            Collider2D col = GetComponent<Collider2D>();
+            if (col == null) return Vector2.zero;
+            Vector3 s = transform.lossyScale;
+            return new Vector2(col.offset.x * s.x, col.offset.y * s.y);
+        }
+    }
+
+    // 직전 물리 스텝 결과, 플레이어 발 중심이 벽 타일을 가로질렀거나 벽 안에 들어갔으면 마지막 안전 위치로 되돌림
+    private void KeepInsideWalls()
+    {
+        Vector2 pos = body.position;
+        Vector2 feet = FeetOffset;
+        bool crossed = (pos - lastSafePosition).sqrMagnitude > 0.000001f
+                       && Physics2D.Linecast(lastSafePosition + feet, pos + feet, wallMask).collider != null;
+        bool insideWall = Physics2D.OverlapPoint(pos + feet, wallMask) != null;
+
+        if (crossed || insideWall)
+        {
+            body.position = lastSafePosition;
+            transform.position = new Vector3(lastSafePosition.x, lastSafePosition.y, transform.position.z);
+            body.linearVelocity = Vector2.zero;
+        }
+        else
+        {
+            lastSafePosition = pos;
+        }
+    }
+
+    // 텔레포트 등으로 위치를 직접 옮길 때 호출 (안 하면 이전 위치로 되돌아갈 수 있음)
+    public void ResetSafePosition()
+    {
+        lastSafePosition = body.position;
+    }
+
+    // 충돌 설정을 갱신하고 키 입력을 읽음.
     private void Update()
     {
+        if (Time.time >= nextCollisionRefresh)
+        {
+            nextCollisionRefresh = Time.time + 0.1f;
+            RefreshTowerCollisions();
+        }
+
         if (Time.time < stunnedUntil)
         {
             moveInput = Vector2.zero;
@@ -31,8 +98,43 @@ public sealed class PlayerMovement : MonoBehaviour
         moveInput = Vector2.ClampMagnitude(new Vector2(horizontal, vertical), 1f);
     }
 
+    // 플레이어·몹·타워가 서로 밀지 않도록 충돌을 분리함.
+    private void RefreshTowerCollisions()
+    {
+        Collider2D[] playerColliders = GetComponentsInChildren<Collider2D>();
+        Enemy[] enemies = FindObjectsByType<Enemy>();
+        foreach (TowerStat tower in FindObjectsByType<TowerStat>())
+        {
+            foreach (Collider2D towerCollider in tower.GetComponentsInChildren<Collider2D>())
+            {
+                if (towerColliders.Add(towerCollider))
+                {
+                    foreach (Collider2D playerCollider in playerColliders)
+                        Physics2D.IgnoreCollision(playerCollider, towerCollider);
+                    foreach (Enemy enemy in enemies)
+                        foreach (Collider2D enemyCollider in enemy.GetComponentsInChildren<Collider2D>())
+                            Physics2D.IgnoreCollision(enemyCollider, towerCollider);
+                }
+            }
+        }
+
+        foreach (Enemy enemy in enemies)
+        {
+            foreach (Collider2D enemyCollider in enemy.GetComponentsInChildren<Collider2D>())
+            {
+                if (!enemyColliders.Add(enemyCollider)) continue;
+                foreach (Collider2D towerCollider in towerColliders)
+                    Physics2D.IgnoreCollision(enemyCollider, towerCollider);
+            }
+        }
+    }
+
+    // 입력 방향과 속도로 플레이어를 이동함.
     private void FixedUpdate()
     {
+        KeepInsideWalls();
+        body.linearVelocity = Vector2.zero; // 적에게 밀린 반동 속도가 쌓이지 않게
+
         if (Time.time < stunnedUntil)
         {
             body.linearVelocity = Vector2.zero;
@@ -41,6 +143,7 @@ public sealed class PlayerMovement : MonoBehaviour
         body.MovePosition(body.position + moveInput * moveSpeed * Time.fixedDeltaTime);
     }
 
+    // 기절 시간 동안 이동 입력을 멈춤.
     public void Stun(float duration)
     {
         stunnedUntil = Mathf.Max(stunnedUntil, Time.time + duration);

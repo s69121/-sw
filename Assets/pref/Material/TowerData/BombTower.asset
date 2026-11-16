@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
+  m_Name: BombTower
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: "\uD3ED\uD0C4 \uD0C0\uC6CC"
+  itemType: 0
+  icon: {fileID: 21300000, guid: 460a566abac94144b9813df51c6b538b, type: 3}
+  maxStack: 99
+  description: "\uD3ED\uD0C4\uC744 \uB358\uC838 \uCC29\uD0C4 \uC9C0\uC810 \uC8FC\uBCC0\uC758 \uC801\uC5D0\uAC8C \uBC94\uC704 \uD53C\uD574\uB97C \uC90D\uB2C8\uB2E4."
+  requiredMaterials:
+  - item: {fileID: 11400000, guid: 18cdb47dac9b01e41b87959cd59d1fac, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
+    amount: 6
+  - item: {fileID: 11400000, guid: 4eedc39f0af83094db05a7b2c639ead9, type: 2}
+    amount: 5
+  towerPrefab: {fileID: 2556909411432809807, guid: 2c780dfe8e954ce993742b8b4edb59ea, type: 3}
+  previewPrefab: {fileID: 2261650989560093107, guid: 138961d6e7364b778771365431abfe9a, type: 3}

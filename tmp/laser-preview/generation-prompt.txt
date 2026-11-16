@@ -1,0 +1,6 @@
+﻿Built-in image_gen was used to generate LaserTowerHead.png with a transparent background.
+Final prompt:
+Create one production game sprite asset: a single small sci-fi LASER TURRET for a 2D top-down pixel art tower defense game. Strict orthographic overhead view, weapon pointing straight UP towards top of image. Entire turret visible centered, generous transparent margin, no cropping. Symmetrical compact circular armored dark navy gun mount with beveled steel plates, one clearly readable central long rectangular laser emitter, two cyan capacitor rails either side, small luminous cyan energy chamber, bright icy cyan muzzle slit at top. Mechanical silhouette, deliberate crisp square pixel clusters and dark outline, limited 16-24 color palette, highly readable at 96x96 pixels. Polished retro pixel art, not photorealistic, no perspective or isometric view. NO beam firing, no glow outside silhouette, no text, no letters, no floor, no shadow plane, no surrounding objects. Genuine transparent background. Square composition. This is the rotating head of a tower, keep rotation pivot at visual image center.
+
+Final asset: Assets/Art/LaserTower/LaserTowerHead.png
+Effect textures were authored procedurally in Unity; no generated image was edited.

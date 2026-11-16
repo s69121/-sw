@@ -4,11 +4,11 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public sealed class CameraDeadZoneFollow : MonoBehaviour
 {
-    [SerializeField, InspectorName("추적 대상")]
+    [SerializeField]
     private Transform target;
-    [SerializeField, InspectorName("화면 유격 반경"), Tooltip("화면 중앙 기준 유격 반경. 0.18은 각 방향으로 화면의 18%입니다.")]
+    [SerializeField, Tooltip("화면 중앙 기준 유격 반경. 0.18은 각 방향으로 화면의 18%입니다.")]
     private Vector2 deadZoneHalfSize = new Vector2(0.12f, 0.12f);
-    [SerializeField, Min(0.01f), InspectorName("카메라 반응 시간")]
+    [SerializeField, Min(0.01f)]
     private float smoothTime = 0.15f;
 
     private Camera sceneCamera;

@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Owns a short, scoped pause. All UI timing uses real time so the sequence can finish at timeScale 0.
+// 보스 등장 연출 동안 게임을 멈추고 알림 UI를 표시함.
 public class BossEntranceSequence : MonoBehaviour
 {
     public static bool IsPlaying { get; private set; }
@@ -11,6 +11,7 @@ public class BossEntranceSequence : MonoBehaviour
     private GameObject overlay;
     private static BossEntranceSequence pauseOwner;
 
+    // 새 플레이 세션 시작 시 전역 상태를 초기화함.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
@@ -18,6 +19,7 @@ public class BossEntranceSequence : MonoBehaviour
         pauseOwner = null;
     }
 
+    // 다른 보스 연출이 없을 때 일시정지를 소유함.
     public bool Prepare()
     {
         if (ownsPause) return true;
@@ -29,6 +31,7 @@ public class BossEntranceSequence : MonoBehaviour
         return true;
     }
 
+    // 화면 연출을 재생한 뒤 일시정지와 UI를 해제함.
     public IEnumerator Play(Enemy boss, MidBossEffects settings)
     {
         if (boss == null || settings == null) { Cancel(); yield break; }
@@ -56,11 +59,11 @@ public class BossEntranceSequence : MonoBehaviour
             portrait.sprite = boss.PresentationSprite;
             portrait.preserveAspect = true;
             portrait.enabled = portrait.sprite != null;
-            Label(boss.IsFinalBoss ? "최종 보스 등장" : "중간 보스 등장", panel.transform, new Vector2(650, 42), new Vector2(180, 110), 25, accent);
-            Label(string.IsNullOrWhiteSpace(settings.entranceTitle) ? boss.DisplayName : settings.entranceTitle, panel.transform, new Vector2(700, 105), new Vector2(180, 30), 61, new Color(1f, 0.91f, 0.7f));
-            Label(settings.entranceSubtitle, panel.transform, new Vector2(700, 65), new Vector2(180, -60), 23, Color.white);
-            Label("잠시 후 전투가 재개됩니다", panel.transform, new Vector2(700, 40), new Vector2(180, -132), 17, new Color(0.7f, 0.7f, 0.74f));
-            Image progress = Image("Entrance Countdown", panel.transform, new Vector2(616, 3), new Vector2(-128, -162), accent);
+            Label(boss.DisplayName, panel.transform, new Vector2(700, 105),
+                new Vector2(180, 55), 61, new Color(1f, 0.91f, 0.7f));
+            Label(EnglishBossName(boss), panel.transform, new Vector2(760, 120),
+                new Vector2(180, -65), 104, accent, true);
+            Image progress = Image("Entrance Countdown", panel.transform, new Vector2(616, 3), new Vector2(-128, -180), accent);
             progress.rectTransform.pivot = new Vector2(0f, 0.5f);
             CanvasGroup group = overlay.GetComponent<CanvasGroup>();
             group.interactable = false;
@@ -87,6 +90,7 @@ public class BossEntranceSequence : MonoBehaviour
         finally { Cancel(); }
     }
 
+    // 지정한 위치와 크기의 UI 이미지를 생성함.
     private Image Image(string name, Transform parent, Vector2 size, Vector2 position, Color color)
     {
         RectTransform rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -100,7 +104,21 @@ public class BossEntranceSequence : MonoBehaviour
         return image;
     }
 
-    private void Label(string text, Transform parent, Vector2 size, Vector2 position, int fontSize, Color color)
+    // 현재 보스 이름을 영어 이름으로 바꿔 필기체로 표시함.
+    private string EnglishBossName(Enemy boss)
+    {
+        switch (boss.DisplayName)
+        {
+            case "마왕": return "Demon King";
+            case "외눈박이 거인": return "Cyclops";
+            case "네크로맨서": return "Necromancer";
+            default: return boss.DisplayName;
+        }
+    }
+
+    // 지정한 크기와 색상의 가운데 정렬 텍스트를 생성함.
+    private void Label(string text, Transform parent, Vector2 size, Vector2 position, int fontSize, Color color,
+        bool scriptFont = false)
     {
         RectTransform rect = new GameObject(text, typeof(RectTransform)).GetComponent<RectTransform>();
         rect.SetParent(parent, false);
@@ -108,7 +126,8 @@ public class BossEntranceSequence : MonoBehaviour
         rect.sizeDelta = size;
         rect.anchoredPosition = position;
         TMP_Text label = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        KoreanUIFont.Apply(label);
+        if (scriptFont) BossScriptUIFont.Apply(label);
+        else KoreanUIFont.Apply(label);
         label.text = text;
         label.fontSize = fontSize;
         label.alignment = TextAlignmentOptions.Center;
@@ -119,13 +138,14 @@ public class BossEntranceSequence : MonoBehaviour
         label.raycastTarget = false;
     }
 
+    // 연출 UI를 지우고 자신이 소유한 일시정지만 해제함.
     public void Cancel()
     {
         if (overlay != null) Destroy(overlay);
         overlay = null;
         if (!ownsPause) return;
         ownsPause = false;
-        // A cancelled older sequence must not release another sequence's pause.
+        // 현재 연출의 일시정지만 해제함.
         if (pauseOwner == this)
         {
             PauseManager.Release(this);
@@ -135,5 +155,4 @@ public class BossEntranceSequence : MonoBehaviour
     }
 
     private void OnDisable() { Cancel(); }
-    private void OnDestroy() { Cancel(); }
 }
