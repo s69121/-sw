@@ -36654,7 +36654,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 752ee1796c36469bb170ef40c0c30e86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  maxHealth: 50
+  maxHealth: 1000
   regenPerSecond: 2
   regenDelay: 4
 --- !u!1 &466187665
@@ -39247,15 +39247,17 @@ MonoBehaviour:
   font: {fileID: 0}
   panelSize: {x: 760, y: 142}
   topMargin: 14
-  panelColor: {r: 0.05, g: 0.05, b: 0.07, a: 0.72}
-  bossColor: {r: 1, g: 0.36, b: 0.3, a: 1}
-  textColor: {r: 0.92, g: 0.92, b: 0.95, a: 1}
-  dimColor: {r: 0.62, g: 0.64, b: 0.7, a: 1}
-  warnColor: {r: 1, g: 0.78, b: 0.25, a: 1}
-  segBack: {r: 1, g: 1, b: 1, a: 0.12}
-  segDone: {r: 0.55, g: 0.56, b: 0.62, a: 0.9}
-  segCurrent: {r: 1, g: 0.72, b: 0.25, a: 1}
-  segBoss: {r: 0.95, g: 0.3, b: 0.28, a: 1}
+  holoPanel: {r: 0.02, g: 0.06, b: 0.14, a: 0.82}
+  holoFrame: {r: 0.2, g: 0.82, b: 1, a: 0.45}
+  holoCorner: {r: 0.3, g: 0.9, b: 1, a: 1}
+  holoBoss: {r: 1, g: 0.33, b: 0.28, a: 1}
+  holoText: {r: 0.86, g: 0.96, b: 1, a: 1}
+  holoDim: {r: 0.42, g: 0.68, b: 0.82, a: 1}
+  holoWarn: {r: 1, g: 0.78, b: 0.25, a: 1}
+  holoSegBack: {r: 0.2, g: 0.82, b: 1, a: 0.1}
+  holoSegDone: {r: 0.16, g: 0.52, b: 0.72, a: 0.85}
+  holoSegCurrent: {r: 0.35, g: 0.92, b: 1, a: 1}
+  holoSegBoss: {r: 1, g: 0.3, b: 0.26, a: 1}
 --- !u!4 &1586805451
 Transform:
   m_ObjectHideFlags: 0
