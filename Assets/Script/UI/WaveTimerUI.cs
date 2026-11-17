@@ -65,7 +65,7 @@ public class WaveTimerUI : MonoBehaviour
         canvasRoot = canvasGo;
         var canvas = canvasGo.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 400;
+        canvas.sortingOrder = -1;   // 지도·인벤토리(기본 Canvas, 0)보다 뒤에 그려서 전체 화면 UI에 가려지게
         var scaler = canvasGo.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
