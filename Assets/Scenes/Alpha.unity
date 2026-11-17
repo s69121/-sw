@@ -6016,6 +6016,354 @@ MonoBehaviour:
       spawnDuration: 100
       groupSize: 2
       spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
+    - enemyPrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+      EnemyCount: 100
+      startTime: 30
+      spawnDuration: 100
+      groupSize: 2
+      spawnArea: 0
     maxDuration: 150
     waveDelay: 20
     healthMultiplier: 1
@@ -36160,7 +36508,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2a17adf715584dddb70717f4a970a104, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  moveSpeed: 4
+  moveSpeed: 3
 --- !u!212 &465117682
 SpriteRenderer:
   serializedVersion: 3
@@ -36306,7 +36654,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 752ee1796c36469bb170ef40c0c30e86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  maxHealth: 200
+  maxHealth: 50
   regenPerSecond: 2
   regenDelay: 4
 --- !u!1 &466187665

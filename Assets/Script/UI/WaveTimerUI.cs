@@ -27,6 +27,7 @@ public class WaveTimerUI : MonoBehaviour
     public Color segCurrent = new Color(1f, 0.72f, 0.25f, 1f);
     public Color segBoss = new Color(0.95f, 0.3f, 0.28f, 1f);
 
+    private GameObject canvasRoot;
     private TextMeshProUGUI bossLabel, bossTime, status;
     private RectTransform barArea;
     private readonly List<Image> segFills = new List<Image>();
@@ -47,6 +48,7 @@ public class WaveTimerUI : MonoBehaviour
     {
         var canvasGo = new GameObject("WaveTimerCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasGo.transform.SetParent(transform, false);
+        canvasRoot = canvasGo;
         var canvas = canvasGo.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 400;
@@ -126,6 +128,13 @@ public class WaveTimerUI : MonoBehaviour
     private void Update()
     {
         if (waveSystem == null || bossTime == null || waveSystem.TotalWaves == 0) return;
+
+        // 게임 오버 화면이 뜨면 타이머 UI를 끔
+        if (waveSystem.IsGameOver)
+        {
+            if (canvasRoot != null && canvasRoot.activeSelf) canvasRoot.SetActive(false);
+            return;
+        }
 
         // 웨이브 설정이 바뀌면 막대 다시 만들기
         float signature = waveSystem.firstWaveDelay;
