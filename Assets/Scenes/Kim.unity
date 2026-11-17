@@ -36171,6 +36171,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   moveSpeed: 3
+  waveSpeedMultiplier: 0.5
 --- !u!212 &465117682
 SpriteRenderer:
   serializedVersion: 3
