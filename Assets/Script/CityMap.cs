@@ -38,6 +38,8 @@ public class CityMap : MonoBehaviour
     {
         Instance = this;
         ApplyLayerRules();
+        if (GetComponent<CityZoneAnnouncement>() == null)
+            gameObject.AddComponent<CityZoneAnnouncement>();
     }
 
     private void OnDestroy()

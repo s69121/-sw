@@ -92,6 +92,7 @@ public class WaveSystem : MonoBehaviour
     // ===== UI용 진행 상황 =====
     public enum WavePhase { NotStarted, Prepare, Announcing, Wave, Break, Cleared }
     public WavePhase Phase { get; private set; } = WavePhase.NotStarted;
+    public bool IsWaveActive => isActiveAndEnabled && Phase == WavePhase.Wave && !IsCleared && !IsGameOver;
     public bool FinalBossSpawned { get; private set; }
     private float phaseEndTime;
 
@@ -279,6 +280,7 @@ public class WaveSystem : MonoBehaviour
             phaseEndTime = Time.time + wave.waveDelay;
             if (wave.waveDelay > 0f) yield return new WaitForSeconds(wave.waveDelay);
         }
+        if (!IsCleared) Phase = WavePhase.NotStarted;
     }
 
     // 웨이브에 중간 보스 / 최종 보스가 포함돼 있는지

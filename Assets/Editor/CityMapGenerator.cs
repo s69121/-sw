@@ -1504,23 +1504,40 @@ public static class CityMapGenerator
         // ----- 벽 / 문 / 울타리 / 창살 -----
         public static Px Wall(Color32 baseCol, Color32 edge, Color32 stripe)
         {
-            Px p = new Px().Fill(baseCol).Speckle(24, 0.06f, edge);
-            p.Frame(0, 0, 31, 31, edge, 2);
-            p.Rect(2, 14, 29, 17, stripe);
-            p.Speckle(25, 0.25f, baseCol, (x, y) => y >= 14 && y <= 17); // 바랜 띠
-            p.Crack(24, 2, edge, 12);
-            p.Disc(8, 24, 6, Soot);
+            // Raised coping, staggered masonry and a recessed footing read as a wall.
+            Px p = new Px().Fill(baseCol);
+            for (int row = 0; row < 3; row++)
+            {
+                int y = 5 + row * 6;
+                p.Rect(0, y, 31, y, edge);
+                p.Rect(0, y + 1, 31, y + 1, new Color32(255, 255, 240, 28));
+                for (int x = (row % 2) * 8; x < 32; x += 16)
+                    p.Rect(x, y + 1, x, y + 5, edge);
+            }
+            p.Speckle(24, 0.04f, edge, (x, y) => y > 4 && y < 23);
+            p.Rect(0, 12, 31, 13, stripe);
+            p.Rect(0, 0, 31, 2, edge);
+            p.Rect(0, 3, 31, 4, new Color32(0, 0, 0, 80));
+            p.Rect(0, 23, 31, 23, edge);
+            p.Rect(0, 24, 31, 30, baseCol);
+            p.Rect(0, 24, 31, 30, new Color32(235, 233, 217, 85));
+            p.Rect(0, 29, 31, 30, new Color32(255, 253, 231, 85));
+            p.Rect(15, 25, 15, 28, edge);
+            p.Rect(0, 22, 31, 22, new Color32(0, 0, 0, 70));
             return p;
         }
 
         public static Px CorrugatedWall()
         {
             Px p = new Px();
-            for (int x = 0; x < 32; x++) p.Rect(x, 0, x, 31, (x / 3) % 2 == 0 ? C(104, 96, 84) : C(84, 78, 68));
-            p.Speckle(26, 0.12f, Rust);
-            p.Speckle(27, 0.05f, C(150, 90, 50));
-            p.Frame(0, 0, 31, 31, C(50, 46, 40), 1);
-            p.Disc(22, 8, 7, C(120, 64, 34, 150));
+            for (int x = 0; x < 32; x++) p.Rect(x, 4, x, 23, x % 6 == 0 ? C(54, 52, 48) : x % 6 == 1 ? C(144, 136, 118) : C(101, 96, 84));
+            p.Speckle(26, 0.07f, Rust, (x, y) => y > 4 && y < 22);
+            p.Rect(0, 0, 31, 3, C(42, 40, 36));
+            p.Rect(0, 4, 31, 5, C(66, 62, 54));
+            p.Rect(0, 23, 31, 24, C(44, 42, 38));
+            p.Rect(0, 25, 31, 30, C(150, 145, 128));
+            p.Rect(0, 29, 31, 30, C(185, 178, 156));
+            for (int x = 4; x < 32; x += 12) { p.Set(x, 21, C(192, 186, 164)); p.Set(x, 7, C(54, 50, 44)); }
             return p;
         }
 
@@ -1594,16 +1611,15 @@ public static class CityMapGenerator
         // ----- 폐허 소품 -----
         public static Px RuinWall()
         {
-            // 위에서 본 벽 단면: 밝은 윗면 + 진한 테두리/그림자로 바닥과 구분
-            Px p = new Px().Fill(C(36, 34, 32));
-            p.Rect(2, 4, 29, 29, C(168, 162, 150));
-            p.Speckle(33, 0.1f, C(146, 140, 130), (x, y) => x >= 2 && x <= 29 && y >= 4 && y <= 29);
-            p.Rect(2, 26, 29, 29, C(186, 180, 168));
-            p.Crack(33, 3, C(70, 66, 60), 16);
-            p.Line(7, 6, 12, 26, C(130, 70, 42)); // 드러난 철근
-            p.Line(21, 5, 25, 24, C(130, 70, 42));
-            p.Disc(22, 14, 6, Soot);
-            p.Chip(35, 5, 5);
+            Px p = Wall(C(136, 119, 101), C(61, 54, 46), C(116, 99, 83));
+            p.Rect(0, 24, 31, 30, C(170, 163, 145));
+            p.Rect(0, 29, 31, 30, C(199, 190, 169));
+            p.Speckle(33, 0.07f, C(109, 101, 87));
+            p.Line(22, 30, 19, 25, C(59, 53, 45));
+            p.Line(19, 25, 23, 18, C(59, 53, 45));
+            p.Line(23, 18, 21, 13, C(59, 53, 45));
+            p.Rect(5, 21, 10, 24, C(91, 77, 62));
+            p.Line(7, 22, 8, 28, C(119, 66, 40));
             return p;
         }
 

@@ -9,6 +9,7 @@ public sealed class PlayerMovementEditor : Editor
     {
         serializedObject.Update();
         EditorGUILayout.PropertyField(serializedObject.FindProperty("moveSpeed"), new GUIContent("이동 속도"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("waveSpeedMultiplier"), new GUIContent("웨이브 중 이동 속도 배율", "0.75 = 기본 이동 속도의 75%"));
         serializedObject.ApplyModifiedProperties();
     }
 }

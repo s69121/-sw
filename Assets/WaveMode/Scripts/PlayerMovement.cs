@@ -7,8 +7,10 @@ public sealed class PlayerMovement : MonoBehaviour
 {
     // 플레이어 이동 속도를 설정함.
     [SerializeField, Min(0f)] private float moveSpeed = 3.5f;
+    [SerializeField, Range(0f, 1f)] private float waveSpeedMultiplier = 0.75f;
 
     private Rigidbody2D body;
+    private WaveSystem waveSystem;
     private Vector2 moveInput;
     private float stunnedUntil;
     private float nextCollisionRefresh;
@@ -145,7 +147,10 @@ public sealed class PlayerMovement : MonoBehaviour
             body.linearVelocity = Vector2.zero;
             return;
         }
-        body.MovePosition(body.position + moveInput * moveSpeed * Time.fixedDeltaTime);
+        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
+        float speedMultiplier = waveSystem != null && waveSystem.IsWaveActive
+            ? Mathf.Clamp01(waveSpeedMultiplier) : 1f;
+        body.MovePosition(body.position + moveInput * moveSpeed * speedMultiplier * Time.fixedDeltaTime);
     }
 
     // 기절 시간 동안 이동 입력을 멈춤.

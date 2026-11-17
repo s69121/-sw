@@ -28,6 +28,7 @@ public sealed class PlayerVignette : MonoBehaviour
     private Camera sceneCamera;
     private Material vignetteMaterial;
     private Canvas canvas;
+    private WaveSystem waveSystem;
 
     // 씬에 비네팅이 없으면 Main Camera에 자동으로 붙임.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -73,6 +74,7 @@ public sealed class PlayerVignette : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.overrideSorting = true;
         canvas.sortingOrder = -1000;
+        canvas.enabled = false;
         Image overlay = new GameObject("비네팅 화면").AddComponent<Image>();
         overlay.transform.SetParent(canvas.transform, false);
         RectTransform rect = overlay.rectTransform;
@@ -90,10 +92,17 @@ public sealed class PlayerVignette : MonoBehaviour
     private void LateUpdate()
     {
         if (vignetteMaterial == null) return;
+        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
+        canvas.enabled = waveSystem != null && waveSystem.IsWaveActive;
+        if (!canvas.enabled) return;
         if (player == null)
         {
             player = FindPlayer();
-            if (player == null) return;
+            if (player == null)
+            {
+                canvas.enabled = false;
+                return;
+            }
         }
         Vector3 center = sceneCamera.WorldToViewportPoint(player.position);
         vignetteMaterial.SetVector("_Center", new Vector4(center.x, center.y, 0f, 0f));
@@ -104,6 +113,11 @@ public sealed class PlayerVignette : MonoBehaviour
     }
 
     // 런타임에 만든 머티리얼과 캔버스를 해제함.
+    private void OnDisable()
+    {
+        if (canvas != null) canvas.enabled = false;
+    }
+
     private void OnDestroy()
     {
         if (vignetteMaterial != null) Destroy(vignetteMaterial);
