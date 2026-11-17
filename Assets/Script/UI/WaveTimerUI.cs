@@ -16,16 +16,30 @@ public class WaveTimerUI : MonoBehaviour
     public Vector2 panelSize = new Vector2(760f, 142f);
     public float topMargin = 14f;
 
-    [Header("색")]
-    public Color panelColor = new Color(0.05f, 0.05f, 0.07f, 0.72f);
-    public Color bossColor = new Color(1f, 0.36f, 0.3f);
-    public Color textColor = new Color(0.92f, 0.92f, 0.95f);
-    public Color dimColor = new Color(0.62f, 0.64f, 0.7f);
-    public Color warnColor = new Color(1f, 0.78f, 0.25f);
-    public Color segBack = new Color(1f, 1f, 1f, 0.12f);
-    public Color segDone = new Color(0.55f, 0.56f, 0.62f, 0.9f);
-    public Color segCurrent = new Color(1f, 0.72f, 0.25f, 1f);
-    public Color segBoss = new Color(0.95f, 0.3f, 0.28f, 1f);
+    // 홀로그램 테마 (E/M 버튼의 시안 네온 + 제작대 청사진 테두리와 맞춤)
+    // 필드 이름을 바꿔서 씬에 저장된 예전 색 대신 아래 기본값이 적용되게 함
+    [Header("색 (홀로그램 테마)")]
+    public Color holoPanel = new Color(0.02f, 0.06f, 0.14f, 0.82f);    // 어두운 남색 반투명 (맵 바닥과 같은 톤)
+    public Color holoFrame = new Color(0.2f, 0.82f, 1f, 0.45f);        // 얇은 시안 테두리
+    public Color holoCorner = new Color(0.3f, 0.9f, 1f, 1f);           // 모서리 브래킷 (청사진 타일 느낌)
+    public Color holoBoss = new Color(1f, 0.33f, 0.28f);               // 마왕 카운트다운 (위협 색은 빨강 유지)
+    public Color holoText = new Color(0.86f, 0.96f, 1f);
+    public Color holoDim = new Color(0.42f, 0.68f, 0.82f);
+    public Color holoWarn = new Color(1f, 0.78f, 0.25f);
+    public Color holoSegBack = new Color(0.2f, 0.82f, 1f, 0.1f);
+    public Color holoSegDone = new Color(0.16f, 0.52f, 0.72f, 0.85f);
+    public Color holoSegCurrent = new Color(0.35f, 0.92f, 1f, 1f);
+    public Color holoSegBoss = new Color(1f, 0.3f, 0.26f, 1f);
+
+    private Color panelColor => holoPanel;
+    private Color bossColor => holoBoss;
+    private Color textColor => holoText;
+    private Color dimColor => holoDim;
+    private Color warnColor => holoWarn;
+    private Color segBack => holoSegBack;
+    private Color segDone => holoSegDone;
+    private Color segCurrent => holoSegCurrent;
+    private Color segBoss => holoSegBoss;
 
     private GameObject canvasRoot;
     private TextMeshProUGUI bossLabel, bossTime, status;
@@ -66,6 +80,7 @@ public class WaveTimerUI : MonoBehaviour
         var bg = panel.gameObject.AddComponent<Image>();
         bg.color = panelColor;
         bg.raycastTarget = false;
+        BuildFrame(panel);
 
         // 1줄: 마왕 등장까지
         bossLabel = NewText("BossLabel", panel, "마왕 등장까지", 22, dimColor, TextAlignmentOptions.Right);
@@ -81,6 +96,44 @@ public class WaveTimerUI : MonoBehaviour
         // 3줄: 웨이브 상태
         status = NewText("Status", panel, "", 22, textColor, TextAlignmentOptions.Center);
         Place(status.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(panelSize.x - 24f, 34f), new Vector2(0.5f, 0f));
+    }
+
+    // 얇은 시안 테두리 + 네 모서리 브래킷 (제작대 청사진 타일과 같은 모양)
+    private void BuildFrame(RectTransform panel)
+    {
+        const float edge = 1.5f, arm = 22f, thick = 3f;
+        Line(panel, "FrameTop", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, edge), holoFrame);
+        Line(panel, "FrameBottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, edge), holoFrame);
+        Line(panel, "FrameLeft", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(edge, 0f), holoFrame);
+        Line(panel, "FrameRight", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(edge, 0f), holoFrame);
+
+        for (int cx = 0; cx <= 1; cx++)
+            for (int cy = 0; cy <= 1; cy++)
+            {
+                var corner = new Vector2(cx, cy);
+                Corner(panel, corner, new Vector2(arm, thick));   // 가로 팔
+                Corner(panel, corner, new Vector2(thick, arm));   // 세로 팔
+            }
+    }
+
+    private void Line(RectTransform parent, string name, Vector2 aMin, Vector2 aMax, Vector2 size, Color color)
+    {
+        RectTransform rt = NewRect(name, parent);
+        rt.anchorMin = aMin; rt.anchorMax = aMax;
+        rt.pivot = new Vector2(aMin.x == aMax.x ? aMin.x : 0.5f, aMin.y == aMax.y ? aMin.y : 0.5f);
+        rt.sizeDelta = size;
+        rt.anchoredPosition = Vector2.zero;
+        var img = rt.gameObject.AddComponent<Image>(); img.color = color; img.raycastTarget = false;
+    }
+
+    private void Corner(RectTransform parent, Vector2 corner, Vector2 size)
+    {
+        RectTransform rt = NewRect("Corner", parent);
+        rt.anchorMin = rt.anchorMax = corner;
+        rt.pivot = corner;
+        rt.sizeDelta = size;
+        rt.anchoredPosition = Vector2.zero;
+        var img = rt.gameObject.AddComponent<Image>(); img.color = holoCorner; img.raycastTarget = false;
     }
 
     // 타임라인 칸: [준비] [W1] [W2] ... [W5(마왕 등장까지)]
