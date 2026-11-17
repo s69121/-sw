@@ -27,7 +27,23 @@ public class MapUIManager : MonoBehaviour
             ToggleMap();
         }
 
-        if (isMapOpen) UpdateMarker();
+        if (isMapOpen)
+        {
+            UpdateItemBadges();
+            UpdateMarker();   // 마커가 배지보다 위에 오도록 나중에
+        }
+    }
+
+    // 구역별 재료 아이콘 + 개수 (MiniMapItemBadges)
+    private MiniMapItemBadges itemBadges;
+    private void UpdateItemBadges()
+    {
+        if (itemBadges == null)
+        {
+            itemBadges = GetComponent<MiniMapItemBadges>();
+            if (itemBadges == null) itemBadges = gameObject.AddComponent<MiniMapItemBadges>();
+        }
+        itemBadges.Refresh(this);
     }
 
     void ToggleMap()
@@ -40,7 +56,11 @@ public class MapUIManager : MonoBehaviour
         if (isMapOpen) PauseManager.Request(this);
         else PauseManager.Release(this);
 
-        if (isMapOpen) UpdateMarker();
+        if (isMapOpen)
+        {
+            UpdateItemBadges();
+            UpdateMarker();
+        }
     }
 
     // 지도가 열린 채로 오브젝트가 꺼지거나 씬이 바뀌어도 멈춤이 남지 않게
@@ -57,14 +77,7 @@ public class MapUIManager : MonoBehaviour
         if (player == null || map == null || mapPanel == null) return;
         if (marker == null) BuildMarker();
 
-        // 월드 좌표 → 미니맵 UI 좌표
-        Rect b = map.Bounds;
-        Vector2 n = new Vector2(
-            (player.position.x - b.center.x) / b.width,
-            (player.position.y - b.center.y) / b.height);
-        n.x = Mathf.Clamp(n.x, -0.5f, 0.5f);
-        n.y = Mathf.Clamp(n.y, -0.5f, 0.5f);
-        marker.anchoredPosition = mapAreaCenter + Vector2.Scale(n, mapAreaSize);
+        marker.anchoredPosition = WorldToMapUI(player.position);
         marker.SetAsLastSibling();
 
         // 일시정지 중에도 깜빡이도록 unscaledTime 사용
@@ -72,6 +85,18 @@ public class MapUIManager : MonoBehaviour
         float s = Mathf.Lerp(1f, 2.6f, t);
         markerRing.sizeDelta = new Vector2(markerSize * s, markerSize * s);
         ringImage.color = new Color(markerRingColor.r, markerRingColor.g, markerRingColor.b, markerRingColor.a * (1f - t));
+    }
+
+    // 월드 좌표 → 미니맵 UI 좌표 (지도 패널 중심 기준). 맵 밖은 가장자리로 붙임
+    public Vector2 WorldToMapUI(Vector2 world)
+    {
+        CityMap map = CityMap.Instance;
+        if (map == null) return mapAreaCenter;
+        Rect b = map.Bounds;
+        Vector2 n = new Vector2((world.x - b.center.x) / b.width, (world.y - b.center.y) / b.height);
+        n.x = Mathf.Clamp(n.x, -0.5f, 0.5f);
+        n.y = Mathf.Clamp(n.y, -0.5f, 0.5f);
+        return mapAreaCenter + Vector2.Scale(n, mapAreaSize);
     }
 
     private Transform FindPlayer()
