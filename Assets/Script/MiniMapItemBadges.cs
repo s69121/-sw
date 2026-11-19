@@ -1,165 +1,265 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// 미니맵(M) 위에 구역별 재료 아이콘 + 지금 떠 있는 개수를 표시
-//   - 목록은 MaterialSpawner의 규칙에서 자동으로 가져옴 (구역 이름이 있는 재료만, 맵 전체 재료는 제외)
-//   - 위치는 CityMap 구역 위쪽 가장자리 (MapUIManager.WorldToMapUI로 변환)
+// 미니맵(M) 아래쪽에 아이템 목록(철광석, 화약 ...)을 표시.
+//   - 목록: MaterialSpawner 규칙의 아이템 + 지금 맵에 떨어져 있는 모든 ItemPickup
+//   - 아이템을 클릭하면 맵 위에 그 아이템의 실제 위치를 실제 모양(스프라이트)으로 표시. 다시 클릭하면 끔
 //   - MapUIManager가 지도가 열려 있는 동안 Refresh를 호출함. 씬에 따로 붙일 필요 없음
 public class MiniMapItemBadges : MonoBehaviour
 {
-    public float iconSize = 13f;
-    public float fontSize = 9f;
-    public Color badgeColor = new Color(0.02f, 0.06f, 0.14f, 0.88f);
+    [Header("아래쪽 아이템 목록")]
+    public float slotSize = 36f;
+    public float iconSize = 22f;
+    public float slotGap = 3f;
+    public float listBottomMargin = 4f;
+    public Color slotColor = new Color(0.02f, 0.06f, 0.14f, 0.9f);
+    public Color selectedColor = new Color(0.1f, 0.35f, 0.5f, 0.95f);
     public Color frameColor = new Color(0.3f, 0.9f, 1f, 0.8f);
     public Color countColor = new Color(0.86f, 0.96f, 1f);
     public Color emptyColor = new Color(0.45f, 0.55f, 0.62f);
 
+    [Header("지도 위 위치 표시")]
+    public float markerSize = 18f;
+    public Color markerGlow = new Color(1f, 0.85f, 0.25f, 0.85f);
+
     private class Entry
     {
         public ItemData item;
-        public readonly List<MaterialSpawner.SpawnRule> rules = new List<MaterialSpawner.SpawnRule>();
-        public TextMeshProUGUI countText;
-        public Image icon;
+        public Image slotBg, icon, frame;
+        public TextMeshProUGUI countText, nameText;
         public int shown = -1;
     }
 
-    private class Badge
+    private readonly List<Entry> entries = new List<Entry>();
+    private readonly List<ItemPickup> found = new List<ItemPickup>();
+    private readonly List<RectTransform> markers = new List<RectTransform>();
+    private MapUIManager owner;
+    private RectTransform listRoot;
+    private Entry selected;
+    private float nextScan;
+    private TMP_FontAsset font;
+    private Sprite glowSprite;
+
+    public void Refresh(MapUIManager mapUI)
     {
-        public string zone;
-        public RectTransform root;
-        public readonly List<Entry> entries = new List<Entry>();
+        owner = mapUI;
+        if (listRoot == null) Build();
+        if (listRoot == null) return;
+        listRoot.gameObject.SetActive(true);
+        listRoot.SetAsLastSibling();
+
+        if (Time.unscaledTime >= nextScan)
+        {
+            nextScan = Time.unscaledTime + 0.25f;
+            Scan();
+        }
+        UpdateMarkers();
     }
 
-    private readonly List<Badge> badges = new List<Badge>();
-    private bool built;
-    private TMP_FontAsset font;
-
-    public void Refresh(MapUIManager owner)
+    // 지도가 닫히면 목록도 숨김 (목록은 지도 패널 밖, 화면 아래에 있으므로)
+    private void LateUpdate()
     {
-        if (!built) Build(owner);
-        foreach (Badge b in badges)
+        if (listRoot != null && owner != null && owner.mapPanel != null && !owner.mapPanel.activeInHierarchy)
+            listRoot.gameObject.SetActive(false);
+    }
+
+    // ───────── 맵의 아이템 찾기 ─────────
+    private void Scan()
+    {
+        found.Clear();
+        foreach (ItemPickup p in FindObjectsByType<ItemPickup>(FindObjectsSortMode.None))
+            if (p != null && p.itemData != null && p.itemData.itemType == ItemType.Material && p.amount > 0 && p.isActiveAndEnabled) found.Add(p);
+
+        foreach (ItemPickup p in found)
+            if (entries.Find(e => e.item == p.itemData) == null) AddEntry(p.itemData);
+
+        foreach (Entry e in entries)
         {
-            b.root.SetAsLastSibling();
-            foreach (Entry e in b.entries)
-            {
-                int count = 0;
-                foreach (var rule in e.rules)
-                    foreach (GameObject go in rule.alive)
-                        if (go != null) count++;
-                if (count == e.shown) continue;
-                e.shown = count;
-                e.countText.text = "×" + count;
-                e.countText.color = count > 0 ? countColor : emptyColor;
-                e.icon.color = count > 0 ? Color.white : new Color(1f, 1f, 1f, 0.35f);
-            }
+            int count = 0;
+            foreach (ItemPickup p in found) if (p.itemData == e.item) count++;
+            if (count == e.shown) continue;
+            e.shown = count;
+            e.countText.text = "×" + count;
+            e.countText.color = count > 0 ? countColor : emptyColor;
+            e.icon.color = count > 0 ? Color.white : new Color(1f, 1f, 1f, 0.35f);
+        }
+        RebuildMarkers();
+    }
+
+    // ───────── 지도 위 실제 위치 표시 ─────────
+    private void RebuildMarkers()
+    {
+        foreach (RectTransform m in markers) if (m != null) Destroy(m.gameObject);
+        markers.Clear();
+        if (selected == null || owner == null || owner.mapPanel == null) return;
+
+        foreach (ItemPickup p in found)
+        {
+            if (p.itemData != selected.item) continue;
+            Sprite sprite = ActualSprite(p);
+            if (sprite == null) continue;
+
+            RectTransform m = NewRect("ItemMarker_" + p.itemData.itemName, owner.mapPanel.transform);
+            m.anchorMin = m.anchorMax = new Vector2(0.5f, 0.5f);
+            m.pivot = new Vector2(0.5f, 0.5f);
+            m.sizeDelta = new Vector2(markerSize, markerSize);
+            m.anchoredPosition = owner.WorldToMapUI(p.transform.position);
+
+            RectTransform glow = NewRect("Glow", m);
+            glow.anchorMin = glow.anchorMax = new Vector2(0.5f, 0.5f);
+            AddImage(glow, markerGlow).sprite = GlowSprite();
+
+            RectTransform icon = NewRect("Icon", m);
+            icon.anchorMin = Vector2.zero; icon.anchorMax = Vector2.one;
+            icon.offsetMin = icon.offsetMax = Vector2.zero;
+            Image img = AddImage(icon, Color.white);
+            img.sprite = sprite;
+            img.preserveAspect = true;
+            markers.Add(m);
         }
     }
 
-    private void Build(MapUIManager owner)
+    private void UpdateMarkers()
     {
-        MaterialSpawner spawner = MaterialSpawner.Instance;
-        CityMap map = CityMap.Instance;
-        if (spawner == null || map == null || owner.mapPanel == null) return;
-        built = true;
+        float t = Mathf.Repeat(Time.unscaledTime * 1.4f, 1f);
+        float s = markerSize * Mathf.Lerp(1.3f, 2.4f, t);
+        foreach (RectTransform m in markers)
+        {
+            if (m == null) continue;
+            m.SetAsLastSibling();
+            var glow = (RectTransform)m.GetChild(0);
+            glow.sizeDelta = new Vector2(s, s);
+            var g = glow.GetComponent<Image>();
+            g.color = new Color(markerGlow.r, markerGlow.g, markerGlow.b, markerGlow.a * (1f - t));
+        }
+    }
+
+    // 맵에 놓인 실제 모양: 오브젝트의 SpriteRenderer 스프라이트, 없으면 아이템 아이콘
+    private static Sprite ActualSprite(ItemPickup p)
+    {
+        SpriteRenderer sr = p.GetComponentInChildren<SpriteRenderer>();
+        if (sr != null && sr.sprite != null) return sr.sprite;
+        return p.itemData.icon;
+    }
+
+    private void Select(Entry e)
+    {
+        selected = selected == e ? null : e;
+        foreach (Entry x in entries)
+        {
+            bool on = x == selected;
+            x.slotBg.color = on ? selectedColor : slotColor;
+            x.frame.color = on ? Color.white : frameColor;
+            x.nameText.color = on ? Color.white : countColor;
+        }
+        RebuildMarkers();
+    }
+
+    // ───────── 목록 UI ─────────
+    private void Build()
+    {
+        if (owner == null || owner.mapPanel == null) return;
+        Canvas canvas = owner.mapPanel.GetComponentInParent<Canvas>();
+        if (canvas == null) return;
+        canvas = canvas.rootCanvas;
         font = Resources.Load<TMP_FontAsset>("Fonts/NotoSansKR-SemiBold SDF");
 
-        // 구역 → 재료 묶기 (같은 재료가 여러 규칙에 있으면 합산)
-        var byZone = new Dictionary<string, Badge>();
-        foreach (var rule in spawner.rules)
-        {
-            if (rule == null || rule.prefab == null || string.IsNullOrEmpty(rule.zoneName)) continue;
-            ItemPickup pickup = rule.prefab.GetComponent<ItemPickup>();
-            ItemData item = pickup != null ? pickup.itemData : null;
-            if (item == null || item.icon == null) continue;
+        listRoot = NewRect("MapItemList", canvas.transform);
+        listRoot.anchorMin = listRoot.anchorMax = new Vector2(0.5f, 0f);
+        listRoot.pivot = new Vector2(0.5f, 0f);
+        listRoot.anchoredPosition = new Vector2(0f, listBottomMargin);
+        var layout = listRoot.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = slotGap;
+        layout.padding = new RectOffset(4, 4, 3, 3);
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = layout.childControlHeight = false;
+        var fit = listRoot.gameObject.AddComponent<ContentSizeFitter>();
+        fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        AddImage(listRoot, new Color(0f, 0f, 0f, 0.55f));
 
-            if (!byZone.TryGetValue(rule.zoneName, out Badge badge))
+        // 스포너에 등록된 아이템은 처음부터 (0개여도) 목록에 표시
+        MaterialSpawner spawner = MaterialSpawner.Instance;
+        if (spawner != null)
+            foreach (var rule in spawner.rules)
             {
-                badge = new Badge { zone = rule.zoneName };
-                byZone.Add(rule.zoneName, badge);
-                badges.Add(badge);
+                if (rule == null || rule.prefab == null) continue;
+                ItemPickup pickup = rule.prefab.GetComponent<ItemPickup>();
+                if (pickup != null && pickup.itemData != null && pickup.itemData.itemType == ItemType.Material && entries.Find(e => e.item == pickup.itemData) == null)
+                    AddEntry(pickup.itemData);
             }
-            Entry entry = badge.entries.Find(x => x.item == item);
-            if (entry == null) { entry = new Entry { item = item }; badge.entries.Add(entry); }
-            entry.rules.Add(rule);
-        }
-
-        foreach (Badge badge in badges)
-        {
-            Rect zoneRect = default;
-            bool found = false;
-            foreach (CityMap.Zone z in map.zones)
-                if (z.name == badge.zone) { zoneRect = z.rect; found = true; break; }
-            if (!found) continue;
-            CreateBadge(owner, badge, zoneRect.center);
-        }
     }
 
-    // 구역 건물 한가운데에 세로 목록: [아이콘] ×개수
-    private void CreateBadge(MapUIManager owner, Badge badge, Vector2 worldCenter)
+    private void AddEntry(ItemData item)
     {
-        const float pad = 2f, rowGap = 1f, textW = 20f;
-        float rowH = iconSize;
-        float w = pad * 2f + iconSize + 2f + textW;
-        float h = pad * 2f + badge.entries.Count * rowH + (badge.entries.Count - 1) * rowGap;
+        if (listRoot == null) return;
+        var e = new Entry { item = item };
 
-        RectTransform root = NewRect("ItemBadge_" + badge.zone, owner.mapPanel.transform);
-        root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
-        root.pivot = new Vector2(0.5f, 0.5f);
-        root.sizeDelta = new Vector2(w, h);
-        root.anchoredPosition = owner.WorldToMapUI(worldCenter);
-        AddImage(root, badgeColor);
-        // 얇은 시안 테두리 (위/아래)
-        Edge(root, new Vector2(0f, 1f), new Vector2(1f, 1f));
-        Edge(root, new Vector2(0f, 0f), new Vector2(1f, 0f));
-        badge.root = root;
+        RectTransform slot = NewRect("Item_" + item.itemName, listRoot);
+        slot.sizeDelta = new Vector2(slotSize, slotSize + 10f);
+        e.slotBg = AddImage(slot, slotColor);
+        e.slotBg.raycastTarget = true;
+        slot.gameObject.AddComponent<SlotClick>().onClick = () => Select(e);
 
-        float y = -pad;
-        foreach (Entry e in badge.entries)
-        {
-            RectTransform row = NewRect("Row", root);
-            row.anchorMin = new Vector2(0f, 1f); row.anchorMax = new Vector2(1f, 1f);
-            row.pivot = new Vector2(0.5f, 1f);
-            row.sizeDelta = new Vector2(0f, rowH);
-            row.anchoredPosition = new Vector2(0f, y);
-            float x = pad;
+        RectTransform frame = NewRect("Frame", slot);
+        frame.anchorMin = new Vector2(0f, 1f); frame.anchorMax = new Vector2(1f, 1f);
+        frame.pivot = new Vector2(0.5f, 1f);
+        frame.sizeDelta = new Vector2(0f, 2f);
+        frame.anchoredPosition = Vector2.zero;
+        e.frame = AddImage(frame, frameColor);
 
-            RectTransform icon = NewRect("Icon", row);
-            icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
-            icon.pivot = new Vector2(0f, 0.5f);
-            icon.sizeDelta = new Vector2(iconSize, iconSize);
-            icon.anchoredPosition = new Vector2(x, 0f);
-            e.icon = AddImage(icon, Color.white);
-            e.icon.sprite = e.item.icon;
-            e.icon.preserveAspect = true;
+        RectTransform icon = NewRect("Icon", slot);
+        icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 1f);
+        icon.pivot = new Vector2(0.5f, 1f);
+        icon.sizeDelta = new Vector2(iconSize, iconSize);
+        icon.anchoredPosition = new Vector2(0f, -4f);
+        e.icon = AddImage(icon, Color.white);
+        e.icon.sprite = item.icon;
+        e.icon.preserveAspect = true;
 
-            RectTransform txt = NewRect("Count", row);
-            txt.anchorMin = txt.anchorMax = new Vector2(0f, 0.5f);
-            txt.pivot = new Vector2(0f, 0.5f);
-            txt.sizeDelta = new Vector2(textW, rowH);
-            txt.anchoredPosition = new Vector2(x + iconSize + 2f, 0f);
-            var t = txt.gameObject.AddComponent<TextMeshProUGUI>();
-            if (font != null) t.font = font;
-            t.fontSize = fontSize;
-            t.alignment = TextAlignmentOptions.Left;
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.overflowMode = TextOverflowModes.Overflow;
-            t.raycastTarget = false;
-            e.countText = t;
+        e.countText = Label(slot, "×0", 8f, new Vector2(1f, 1f), new Vector2(-1f, -1f), TextAlignmentOptions.TopRight);
+        e.nameText = Label(slot, item.itemName, 7f, new Vector2(0.5f, 0f), new Vector2(0f, 2f), TextAlignmentOptions.Bottom);
+        e.nameText.color = countColor;
 
-            y -= rowH + rowGap;
-        }
+        entries.Add(e);
     }
 
-    private void Edge(RectTransform parent, Vector2 aMin, Vector2 aMax)
+    private TextMeshProUGUI Label(RectTransform parent, string text, float size, Vector2 anchor, Vector2 pos, TextAlignmentOptions align)
     {
-        RectTransform rt = NewRect("Edge", parent);
-        rt.anchorMin = aMin; rt.anchorMax = aMax;
-        rt.pivot = new Vector2(0.5f, aMin.y);
-        rt.sizeDelta = new Vector2(0f, 1.5f);
-        rt.anchoredPosition = Vector2.zero;
-        AddImage(rt, frameColor);
+        RectTransform rt = NewRect("Text", parent);
+        rt.anchorMin = rt.anchorMax = anchor;
+        rt.pivot = anchor;
+        rt.sizeDelta = new Vector2(slotSize + 6f, 12f);
+        rt.anchoredPosition = pos;
+        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+        if (font != null) t.font = font;
+        t.text = text;
+        t.fontSize = size;
+        t.alignment = align;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.overflowMode = TextOverflowModes.Overflow;
+        t.raycastTarget = false;
+        return t;
+    }
+
+    private Sprite GlowSprite()
+    {
+        if (glowSprite != null) return glowSprite;
+        const int size = 32;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        float r = size * 0.5f;
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(r, r)) / r;
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(1f - d) * Mathf.Clamp01(1f - d)));
+            }
+        tex.Apply();
+        glowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        return glowSprite;
     }
 
     private static RectTransform NewRect(string name, Transform parent)
@@ -175,5 +275,20 @@ public class MiniMapItemBadges : MonoBehaviour
         img.color = color;
         img.raycastTarget = false;   // 구역 마우스오버(MapRegionHover)를 가리지 않게
         return img;
+    }
+
+    private void OnDestroy()
+    {
+        if (listRoot != null) Destroy(listRoot.gameObject);
+    }
+
+    // 목록 칸 클릭 처리
+    private class SlotClick : MonoBehaviour, IPointerClickHandler
+    {
+        public System.Action onClick;
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (e.button == PointerEventData.InputButton.Left) onClick?.Invoke();
+        }
     }
 }
