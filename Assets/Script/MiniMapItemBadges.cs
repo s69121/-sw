@@ -10,11 +10,14 @@ using UnityEngine.UI;
 //   - MapUIManager가 지도가 열려 있는 동안 Refresh를 호출함. 씬에 따로 붙일 필요 없음
 public class MiniMapItemBadges : MonoBehaviour
 {
-    [Header("아래쪽 아이템 목록")]
-    public float slotSize = 36f;
-    public float iconSize = 22f;
+    [Header("아이템 목록 (지도 왼쪽 '스폰 아이템' 칸)")]
+    [Tooltip("목록 영역 중심 - 지도 패널 중심 기준 UI 좌표")]
+    public Vector2 listAreaCenter = new Vector2(-282.5f, -18f);
+    public Vector2 listAreaSize = new Vector2(151f, 258f);
+    public int columns = 3;
+    public float slotSize = 47f;
+    public float iconSize = 30f;
     public float slotGap = 3f;
-    public float listBottomMargin = 4f;
     public Color slotColor = new Color(0.02f, 0.06f, 0.14f, 0.9f);
     public Color selectedColor = new Color(0.1f, 0.35f, 0.5f, 0.95f);
     public Color frameColor = new Color(0.3f, 0.9f, 1f, 0.8f);
@@ -38,6 +41,8 @@ public class MiniMapItemBadges : MonoBehaviour
     private readonly List<RectTransform> markers = new List<RectTransform>();
     private MapUIManager owner;
     private RectTransform listRoot;
+    private CanvasGroup listGroup;
+    private MapRegionHover[] hovers = new MapRegionHover[0];
     private Entry selected;
     private float nextScan;
     private TMP_FontAsset font;
@@ -48,8 +53,12 @@ public class MiniMapItemBadges : MonoBehaviour
         owner = mapUI;
         if (listRoot == null) Build();
         if (listRoot == null) return;
-        listRoot.gameObject.SetActive(true);
-        listRoot.SetAsLastSibling();
+        // 구역에 마우스를 올리면 같은 칸에 구역 아이템 정보가 뜨므로 그동안 목록은 숨김
+        bool hovering = false;
+        foreach (MapRegionHover h in hovers)
+            if (h != null && h.itemPanel != null && h.itemPanel.activeInHierarchy) { hovering = true; break; }
+        listGroup.alpha = hovering ? 0f : 1f;
+        listGroup.blocksRaycasts = !hovering;
 
         if (Time.unscaledTime >= nextScan)
         {
@@ -57,13 +66,6 @@ public class MiniMapItemBadges : MonoBehaviour
             Scan();
         }
         UpdateMarkers();
-    }
-
-    // 지도가 닫히면 목록도 숨김 (목록은 지도 패널 밖, 화면 아래에 있으므로)
-    private void LateUpdate()
-    {
-        if (listRoot != null && owner != null && owner.mapPanel != null && !owner.mapPanel.activeInHierarchy)
-            listRoot.gameObject.SetActive(false);
     }
 
     // ───────── 맵의 아이템 찾기 ─────────
@@ -167,19 +169,20 @@ public class MiniMapItemBadges : MonoBehaviour
         canvas = canvas.rootCanvas;
         font = Resources.Load<TMP_FontAsset>("Fonts/NotoSansKR-SemiBold SDF");
 
-        listRoot = NewRect("MapItemList", canvas.transform);
-        listRoot.anchorMin = listRoot.anchorMax = new Vector2(0.5f, 0f);
-        listRoot.pivot = new Vector2(0.5f, 0f);
-        listRoot.anchoredPosition = new Vector2(0f, listBottomMargin);
-        var layout = listRoot.gameObject.AddComponent<HorizontalLayoutGroup>();
-        layout.spacing = slotGap;
-        layout.padding = new RectOffset(4, 4, 3, 3);
-        layout.childAlignment = TextAnchor.MiddleCenter;
-        layout.childControlWidth = layout.childControlHeight = false;
-        var fit = listRoot.gameObject.AddComponent<ContentSizeFitter>();
-        fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        AddImage(listRoot, new Color(0f, 0f, 0f, 0.55f));
+        // 지도 왼쪽 '스폰 아이템' 칸 안 (지도 패널 중심 기준 UI 좌표)
+        listRoot = NewRect("MapItemList", owner.mapPanel.transform);
+        listRoot.anchorMin = listRoot.anchorMax = new Vector2(0.5f, 0.5f);
+        listRoot.pivot = new Vector2(0.5f, 0.5f);
+        listRoot.sizeDelta = listAreaSize;
+        listRoot.anchoredPosition = listAreaCenter;
+        var grid = listRoot.gameObject.AddComponent<GridLayoutGroup>();
+        grid.cellSize = new Vector2(slotSize, slotSize + 13f);
+        grid.spacing = new Vector2(slotGap, slotGap);
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = columns;
+        grid.childAlignment = TextAnchor.UpperCenter;
+        listGroup = listRoot.gameObject.AddComponent<CanvasGroup>();
+        hovers = owner.mapPanel.GetComponentsInChildren<MapRegionHover>(true);
 
         // 스포너에 등록된 아이템은 처음부터 (0개여도) 목록에 표시
         MaterialSpawner spawner = MaterialSpawner.Instance;
@@ -220,8 +223,8 @@ public class MiniMapItemBadges : MonoBehaviour
         e.icon.sprite = item.icon;
         e.icon.preserveAspect = true;
 
-        e.countText = Label(slot, "×0", 8f, new Vector2(1f, 1f), new Vector2(-1f, -1f), TextAlignmentOptions.TopRight);
-        e.nameText = Label(slot, item.itemName, 7f, new Vector2(0.5f, 0f), new Vector2(0f, 2f), TextAlignmentOptions.Bottom);
+        e.countText = Label(slot, "×0", 9f, new Vector2(1f, 1f), new Vector2(-1f, -1f), TextAlignmentOptions.TopRight);
+        e.nameText = Label(slot, item.itemName, 8f, new Vector2(0.5f, 0f), new Vector2(0f, 2f), TextAlignmentOptions.Bottom);
         e.nameText.color = countColor;
 
         entries.Add(e);
