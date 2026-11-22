@@ -88,7 +88,6 @@ public class Enemy : MonoBehaviour
     [InspectorName("공격력"), Min(0f)] public float attackDamage = 1f;
     [InspectorName("공격 간격(초)"), Min(0.05f)] public float attackInterval = 1f;
     [InspectorName("플레이어 공격 사거리"), Min(0f)] public float playerAttackRange = 0.8f;
-    [InspectorName("타워 탐지 사거리"), Min(0f)] public float towerDetectionRange = 4f;
     [InspectorName("최대 체력"), Min(1f)] public float maxHealth = 100f;
     [InspectorName("기존 체력바 위치")] public Transform healthBar;
 
@@ -495,7 +494,6 @@ public class Enemy : MonoBehaviour
     private int flankSide;
     private bool flankAssigned;
     private TowerStat nearbyTower;
-    private float nextTowerSearchTime;
 
     // 타워 체력 컴포넌트 위치를 공격 목표로 반환함.
     private Vector3 TowerPosition(TowerStat tower)
@@ -505,30 +503,20 @@ public class Enemy : MonoBehaviour
         return health != null ? health.transform.position : tower.transform.position;
     }
 
-    // 탐지 범위 안에서 가장 가까운 타워를 찾음.
-    private TowerStat FindNearbyTower()
+    // 현재 적과 가장 가까운 타워를 찾음. 플레이어와의 비교는 호출부에서 매 프레임 수행함.
+    private TowerStat FindNearestTower()
     {
-        float rangeSquared = towerDetectionRange * towerDetectionRange;
-        if (Time.time >= nextTowerSearchTime)
-        {
-            nextTowerSearchTime = Time.time + 0.25f;
-            nearbyTower = null;
-            float nearestDistance = rangeSquared;
-            foreach (TowerStat tower in FindObjectsOfType<TowerStat>())
-            {
-                float distance = ((Vector2)(TowerPosition(tower) - transform.position)).sqrMagnitude;
-                if (distance <= nearestDistance)
-                {
-                    nearestDistance = distance;
-                    nearbyTower = tower;
-                }
-            }
-        }
-
-        if (nearbyTower != null && ((Vector2)(TowerPosition(nearbyTower) - transform.position)).sqrMagnitude <= rangeSquared)
-            return nearbyTower;
         nearbyTower = null;
-        return null;
+        float nearestDistance = float.PositiveInfinity;
+        foreach (TowerStat tower in FindObjectsOfType<TowerStat>())
+        {
+            if (tower == null || !tower.isActiveAndEnabled) continue;
+            TowerHealth health = tower.GetComponentInParent<TowerHealth>();
+            if (health != null && health.currentHealth <= 0f) continue;
+            float distance = ((Vector2)(TowerPosition(tower) - transform.position)).sqrMagnitude;
+            if (distance < nearestDistance) { nearestDistance = distance; nearbyTower = tower; }
+        }
+        return nearbyTower;
     }
 
     // 벽 회피 지점과 측면 접근 방향을 계산함.
@@ -567,11 +555,14 @@ public class Enemy : MonoBehaviour
         {
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
-            TowerStat towerTarget = FindNearbyTower();
+            TowerStat towerTarget = FindNearestTower();
+            bool towerIsCloser = !IsMidBoss && !IsFinalBoss && towerTarget != null &&
+                ((Vector2)(TowerPosition(towerTarget) - transform.position)).sqrMagnitude <
+                ((Vector2)(chaseTarget.position - transform.position)).sqrMagnitude;
             float attackRange = traitSettings.rangedAttackRange > 0f
                 ? traitSettings.rangedAttackRange
                 : playerAttackRange;
-            if (towerTarget != null && Vector2.Distance(transform.position, TowerPosition(towerTarget)) <= attackRange)
+            if (towerIsCloser && Vector2.Distance(transform.position, TowerPosition(towerTarget)) <= attackRange)
             {
                 Vector3 targetPosition = TowerPosition(towerTarget);
                 if (spriteRenderer != null && Mathf.Abs(targetPosition.x - transform.position.x) > 0.001f)
@@ -579,9 +570,8 @@ public class Enemy : MonoBehaviour
                 yield return PlayAttackAndDamageTower(towerTarget);
                 continue;
             }
-            Vector3 target = towerTarget != null ? TowerPosition(towerTarget) :
-                chaseTarget.position;
-            if (towerTarget == null && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange &&
+            Vector3 target = towerIsCloser ? TowerPosition(towerTarget) : chaseTarget.position;
+            if (!towerIsCloser && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange &&
                 HasLineOfSight(target))
             {
                 if (spriteRenderer != null && Mathf.Abs(target.x - transform.position.x) > 0.001f)
