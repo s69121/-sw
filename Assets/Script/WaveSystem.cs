@@ -22,6 +22,7 @@ public class Wave
     [Min(0f)] public float maxDuration = 240f;
     [Tooltip("웨이브가 끝난 뒤 다음 웨이브까지 쉬는 시간(초)")]
     [Min(0f)] public float waveDelay = 20f;
+    public WaveStartAnnouncement announcement = new WaveStartAnnouncement();
     [InspectorName("보스 처치 보상 프리팹")] public GameObject bossDropPrefab;
     [HideInInspector] [Min(0.1f)] public float healthMultiplier = 1f;
     [HideInInspector] [Min(0.1f)] public float speedMultiplier = 1f;
@@ -209,6 +210,8 @@ public class WaveSystem : MonoBehaviour
             Wave wave = waves[w];
             InBreak = false;
             Phase = WavePhase.Announcing;
+            if (wave.announcement == null) wave.announcement = new WaveStartAnnouncement();
+            yield return wave.announcement.Show(w + 1);
             Phase = WavePhase.Wave;
             waveStartTime = Time.time;
             List<SpawnEvent> events = BuildSchedule(wave);

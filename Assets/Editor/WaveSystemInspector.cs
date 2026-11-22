@@ -57,9 +57,6 @@ public class WaveSystemInspector : Editor
         EditorGUILayout.Space(6f);
         EditorGUILayout.LabelField(new GUIContent("웨이브 목록", "아래 웨이브 설정은 항상 펼쳐서 표시합니다."), EditorStyles.boldLabel);
         EditorGUI.indentLevel++;
-        int waveCount = Mathf.Max(0, EditorGUILayout.IntField(new GUIContent("웨이브 수", "진행할 웨이브의 개수입니다."), waves.arraySize));
-        if (waveCount != waves.arraySize) waves.arraySize = waveCount;
-
         for (int i = 0; i < waves.arraySize; i++)
             DrawWave(waves.GetArrayElementAtIndex(i), i);
         EditorGUI.indentLevel--;
