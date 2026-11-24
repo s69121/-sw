@@ -81,7 +81,6 @@ public class WaveTimerUI : MonoBehaviour
         fill.pivot = new Vector2(0f, 0.5f);
         fill.offsetMin = fill.offsetMax = Vector2.zero;
         progressFill = fill.gameObject.AddComponent<Image>();
-        progressFill.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd");
         progressFill.type = Image.Type.Simple;
         progressFill.color = holoCorner;
     }
