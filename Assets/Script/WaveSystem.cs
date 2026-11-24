@@ -2,84 +2,41 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 
-// 생성 위치
-public enum WaveSpawnArea
-{
-    [InspectorName("화면 바로 바깥")] ScreenEdge,
-    [InspectorName("스폰 포인트 (플레이어에게서 먼 곳)")] SpawnPoints,
-    [InspectorName("플레이어 주변 먼 거리 랜덤")] FarFromPlayer,
-}
-
 [System.Serializable]
 public class Monster
 {
     public GameObject enemyPrefab;
-    [Tooltip("이 웨이브에서 나오는 총 마리 수")]
-    [Min(0)] public int EnemyCount = 5;
-    [Tooltip("웨이브 시작 후 몇 초에 첫 생성")]
-    [Min(0f)] public float startTime = 0f;
-    [Tooltip("총 마리 수를 몇 초에 걸쳐 나눠 생성할지 (0 = 한 번에 전부)")]
-    [Min(0f)] public float spawnDuration = 60f;
-    [Tooltip("한 번에 몇 마리씩 무리지어 생성할지")]
-    [Min(1)] public int groupSize = 1;
-    public WaveSpawnArea spawnArea = WaveSpawnArea.ScreenEdge;
+    [InspectorName("이 웨이브에서 생성")]
+    public bool enabled = true;
+    [InspectorName("생성 가중치"), Min(0f)]
+    public float spawnWeight = 1f;
 }
 
 [System.Serializable]
 public class Wave
 {
-    public string name = "Wave";
+    public string name = "wave1";
     public Monster[] monster;
-    [Tooltip("이 웨이브의 최대 진행 시간(초). 시간이 지나면 남은 적이 있어도 다음 웨이브 시작. 0 = 다 잡을 때까지")]
+    [InspectorName("일반 적 생성 주기(초)"), Min(0.1f)] public float spawnInterval = 1f;
+    [Tooltip("일반 적 생성이 진행되는 시간입니다. 보스는 이 시간이 끝날 때 생성됩니다.")]
     [Min(0f)] public float maxDuration = 240f;
     [Tooltip("웨이브가 끝난 뒤 다음 웨이브까지 쉬는 시간(초)")]
     [Min(0f)] public float waveDelay = 20f;
-    [Tooltip("이 웨이브 적들의 체력 배율")]
-    [Min(0.1f)] public float healthMultiplier = 1f;
-    [Tooltip("이 웨이브 적들의 이동 속도 배율")]
-    [Min(0.1f)] public float speedMultiplier = 1f;
     public WaveStartAnnouncement announcement = new WaveStartAnnouncement();
+    [InspectorName("보스 처치 보상 프리팹")] public GameObject bossDropPrefab;
+    [HideInInspector] [Min(0.1f)] public float healthMultiplier = 1f;
+    [HideInInspector] [Min(0.1f)] public float speedMultiplier = 1f;
 }
 
 // 웨이브 매니저
-//   waves 배열에서 웨이브마다 몬스터 종류 / 총 마리 수 / 등장 시점 / 나눠 나오는 시간 / 무리 크기 / 생성 위치를 설정
-//   - 웨이브 종료: 예정된 적이 전부 나오고 다 잡으면 끝. maxDuration이 지나면 남은 적이 있어도 다음 웨이브
+//   waves 배열에서 웨이브별 적 종류, 생성 주기, 진행 시간, 휴식 시간을 설정
+//   - 보스 웨이브는 보스 등장 후 보스가 처치되면 다음 단계로 진행
 //   - 마지막 웨이브의 최종 보스(마왕)를 잡으면 게임 클리어
 public class WaveSystem : MonoBehaviour
 {
     public Wave[] waves;
-    public Transform[] waypoints;
-
-    [Header("생성 위치")]
-    [Tooltip("SpawnPoints 모드에서 쓰는 지점들 (비우면 화면 바깥 생성)")]
-    public Transform[] spawnPoints;
-    [Tooltip("SpawnPoints 모드: 플레이어에게서 최소 이 거리 이상 떨어진 지점만 사용")]
-    [Min(0f)] public float spawnPointMinDistance = 20f;
-    [Tooltip("FarFromPlayer 모드: 플레이어로부터의 거리 범위")]
-    public Vector2 farSpawnDistance = new Vector2(18f, 30f);
-
-    [Header("충돌")]
-    [Tooltip("체크하면 적 몸이 플레이어를 막음 (많이 몰리면 갇혀서 빠져나올 수 없음). 해제하면 적 사이를 뚫고 지나갈 수 있고 닿으면 공격만 받음")]
-    public bool enemiesBlockPlayer = false;
-    [Tooltip("체크하면 적끼리 겹치지 않고 서로 밀어냄 → 좁은 골목/문에서 한 줄로 늘어섬")]
-    public bool enemySeparation = true;
-    [Tooltip("적끼리 밀어내는 세기 (유닛/초)")]
-    [Min(0f)] public float separationStrength = 4f;
-
-    [Header("제한")]
-    [Tooltip("동시에 살아 있는 적 최대 수 (넘으면 생성을 잠시 멈춤). 보스는 예외")]
-    [Min(1)] public int maxAliveEnemies = 60;
     [Tooltip("게임 시작 후 첫 웨이브까지 대기 시간(초)")]
-    [Min(0f)] public float firstWaveDelay = 5f;
-    [Tooltip("보스 없는 웨이브가 끝날 때 남은 적을 1초간 사라지게 함 (Wave 브랜치 기능). 끄면 남은 적이 다음 웨이브로 이어짐")]
-    public bool clearEnemiesOnWaveEnd = true;
-
-    [Header("Final boss presentation")]
-    public bool showFinalBossHealthBar = true;
-    public bool showGameClearScreen = true;
-
-    public RandomMapGenerator mapGenerator;
-    public BaseHealth baseHealth;
+    [Min(0f)] public float firstWaveDelay = 30f;
     public Transform playerTarget;
 
     public bool IsCleared { get; private set; }
@@ -94,6 +51,7 @@ public class WaveSystem : MonoBehaviour
     public WavePhase Phase { get; private set; } = WavePhase.NotStarted;
     public bool IsWaveActive => isActiveAndEnabled && Phase == WavePhase.Wave && !IsCleared && !IsGameOver;
     public bool FinalBossSpawned { get; private set; }
+    public bool BossSpawnedThisWave { get; private set; }
     private float phaseEndTime;
 
     public Wave CurrentWaveData => waves != null && w >= 0 && w < waves.Length ? waves[w] : null;
@@ -108,7 +66,7 @@ public class WaveSystem : MonoBehaviour
             {
                 Wave cur = CurrentWaveData;
                 if (cur == null) return -1f;
-                if (w == waves.Length - 1) return -1f;                 // 마지막 웨이브는 마왕을 잡을 때까지
+                if (BossSpawnedThisWave) return -1f;
                 return cur.maxDuration > 0f ? Mathf.Max(0f, waveStartTime + cur.maxDuration - Time.time) : -1f;
             }
             if (Phase == WavePhase.Prepare || Phase == WavePhase.Break) return Mathf.Max(0f, phaseEndTime - Time.time);
@@ -116,7 +74,7 @@ public class WaveSystem : MonoBehaviour
         }
     }
 
-    // 마지막 웨이브에서 최종 보스가 나오는 시각(웨이브 시작 후 초). 없으면 0
+    // 마지막 웨이브에서 최종 보스가 나오는 시각은 웨이브 진행 시간이 끝나는 시점임.
     public float FinalBossStartTime
     {
         get
@@ -126,9 +84,9 @@ public class WaveSystem : MonoBehaviour
             if (last.monster != null)
                 foreach (Monster m in last.monster)
                 {
-                    if (m == null || m.enemyPrefab == null || m.EnemyCount <= 0) continue;
+                    if (m == null || !m.enabled || m.enemyPrefab == null) continue;
                     Enemy e = m.enemyPrefab.GetComponent<Enemy>();
-                    if (e != null && e.IsFinalBoss) return m.startTime;
+                    if (e != null && e.IsFinalBoss) return last.maxDuration;
                 }
             return 0f;
         }
@@ -185,17 +143,29 @@ public class WaveSystem : MonoBehaviour
         {
             if (waves == null || waves.Length == 0) return 0f;
             float total = firstWaveDelay + SumPlanned(0, waves.Length - 1);
-            if (FinalBossSpawned || IsCleared || total <= 0f) return 1f;
-            float left = FinalBossCountdown;
-            return left < 0f ? 1f : Mathf.Clamp01(1f - left / total);
+            if (IsCleared || total <= 0f) return 1f;
+            if (FinalBossSpawned) return 0.98f;
+            float elapsed = 0f;
+            if (Phase == WavePhase.Prepare)
+                elapsed = firstWaveDelay - PhaseRemaining;
+            else if (Phase == WavePhase.Announcing || Phase == WavePhase.Wave || Phase == WavePhase.Break)
+            {
+                elapsed = firstWaveDelay + SumPlanned(0, w - 1);
+                if (Phase == WavePhase.Wave)
+                    elapsed += Mathf.Min(WaveElapsed, PlannedWaveLength(w));
+                else if (Phase == WavePhase.Break)
+                    elapsed += Mathf.Max(0f, waves[w].maxDuration + waves[w].waveDelay - PhaseRemaining);
+            }
+            return Mathf.Clamp01(elapsed / total);
         }
     }
 
     private readonly List<Enemy> livingEnemies = new List<Enemy>();
     private int w = 0;
     private float waveStartTime;
-    private FinalBossPresentation bossPresentation;
     private BossEntranceSequence entranceSequence;
+    private bool midBossDefeated;
+    private Vector3 defeatedBossPosition;
 
     private void OnDisable()
     {
@@ -205,24 +175,19 @@ public class WaveSystem : MonoBehaviour
 
     void Start()
     {
-        ApplyEnemyCollision();
+        if (playerTarget == null)
+        {
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if (player != null) playerTarget = player.transform;
+        }
+        int playerLayer = LayerMask.NameToLayer(CityMap.PlayerLayer);
+        int enemy = LayerMask.NameToLayer(CityMap.EnemyLayer);
+        if (playerLayer >= 0 && enemy >= 0) Physics2D.IgnoreLayerCollision(playerLayer, enemy, true);
+        Enemy.SeparationEnabled = true;
         StartCoroutine(WaveRoutine());
     }
 
-    public void ApplyEnemyCollision()
-    {
-        int player = LayerMask.NameToLayer(CityMap.PlayerLayer);
-        int enemy = LayerMask.NameToLayer(CityMap.EnemyLayer);
-        if (player >= 0 && enemy >= 0) Physics2D.IgnoreLayerCollision(player, enemy, !enemiesBlockPlayer);
-        Enemy.SeparationEnabled = enemySeparation;
-        Enemy.SeparationStrength = separationStrength;
-    }
-
-    // 플레이어 추적 모드(playerTarget 지정)면 경로용 맵 생성기를 기다리지 않음
-    private bool MapReady =>
-        playerTarget != null ||
-        (mapGenerator != null && mapGenerator.isGenerated && !mapGenerator.isGenerating &&
-         mapGenerator.enemyPath != null && mapGenerator.enemyPath.Count > 0);
+    private bool MapReady => playerTarget != null;
 
     private struct SpawnEvent
     {
@@ -245,36 +210,48 @@ public class WaveSystem : MonoBehaviour
             Wave wave = waves[w];
             InBreak = false;
             Phase = WavePhase.Announcing;
-            if (wave.announcement != null) yield return wave.announcement.Show(w + 1);
-
+            if (wave.announcement == null) wave.announcement = new WaveStartAnnouncement();
+            yield return wave.announcement.Show(w + 1);
             Phase = WavePhase.Wave;
             waveStartTime = Time.time;
             List<SpawnEvent> events = BuildSchedule(wave);
             int next = 0;
             bool lastWave = w == waves.Length - 1;
+            bool hasBoss = HasBoss(wave);
+            float nextRegularSpawn = 0f;
+            midBossDefeated = false;
+            BossSpawnedThisWave = false;
 
             while (true)
             {
                 float t = Time.time - waveStartTime;
+                float bossTime = GetBossStartTime(wave);
+                float regularEnd = hasBoss ? bossTime : wave.maxDuration;
+                if (!midBossDefeated && t < regularEnd && Time.time - waveStartTime >= nextRegularSpawn)
+                {
+                    SpawnWeightedRegular(wave);
+                    nextRegularSpawn += Mathf.Max(0.1f, wave.spawnInterval);
+                }
                 // 예정 시각이 된 생성 처리
                 while (next < events.Count && events[next].time <= t)
                 {
                     SpawnEvent ev = events[next];
-                    if (!ev.boss && AliveCount >= maxAliveEnemies) break; // 너무 많으면 잠시 보류
                     next++;
                     if (ev.boss) yield return SpawnBoss(wave, ev.monster);
                     else SpawnGroup(wave, ev.monster, ev.count);
                 }
 
+                if (midBossDefeated) break;
+
                 bool allSpawned = next >= events.Count;
-                if (allSpawned && AliveCount == 0) break;
-                if (!lastWave && wave.maxDuration > 0f && t >= wave.maxDuration) break;
+                if (!hasBoss && !lastWave && wave.maxDuration > 0f && t >= wave.maxDuration) break;
+                if (hasBoss && allSpawned && AliveCount == 0 && t >= bossTime) break;
                 if (IsCleared) yield break;
                 yield return null;
             }
 
             if (w >= waves.Length - 1) break;
-            if (clearEnemiesOnWaveEnd && !HasBoss(wave)) ClearLivingEnemies();
+            if (!hasBoss) ClearLivingEnemies();
             InBreak = true;
             Phase = WavePhase.Break;
             phaseEndTime = Time.time + wave.waveDelay;
@@ -289,11 +266,16 @@ public class WaveSystem : MonoBehaviour
         if (wave.monster == null) return false;
         foreach (Monster m in wave.monster)
         {
-            if (m == null || m.enemyPrefab == null || m.EnemyCount <= 0) continue;
+            if (m == null || !m.enabled || m.enemyPrefab == null) continue;
             Enemy e = m.enemyPrefab.GetComponent<Enemy>();
             if (e != null && (e.IsMidBoss || e.IsFinalBoss)) return true;
         }
         return false;
+    }
+
+    private static float GetBossStartTime(Wave wave)
+    {
+        return HasBoss(wave) ? wave.maxDuration : float.PositiveInfinity;
     }
 
     // 살아 있는 적을 사라지게 함 (체력 소진 후 1초 페이드아웃)
@@ -305,7 +287,7 @@ public class WaveSystem : MonoBehaviour
         livingEnemies.Clear();
     }
 
-    // 몬스터별 (startTime, spawnDuration, groupSize)로 생성 일정을 만듦
+    // 체크된 보스만 지정된 시각에 생성함.
     private List<SpawnEvent> BuildSchedule(Wave wave)
     {
         var list = new List<SpawnEvent>();
@@ -313,34 +295,45 @@ public class WaveSystem : MonoBehaviour
         for (int i = 0; i < wave.monster.Length; i++)
         {
             Monster m = wave.monster[i];
-            if (m == null || m.enemyPrefab == null || m.EnemyCount <= 0) continue;
+            if (m == null || !m.enabled || m.enemyPrefab == null) continue;
             Enemy profile = m.enemyPrefab.GetComponent<Enemy>();
             bool boss = profile != null && (profile.IsMidBoss || profile.IsFinalBoss);
             if (boss)
             {
-                for (int n = 0; n < m.EnemyCount; n++)
-                    list.Add(new SpawnEvent { time = m.startTime + n * Mathf.Max(0f, m.spawnDuration) / Mathf.Max(1, m.EnemyCount), monster = i, count = 1, boss = true });
+                list.Add(new SpawnEvent { time = wave.maxDuration, monster = i, count = 1, boss = true });
                 continue;
-            }
-            int group = Mathf.Max(1, m.groupSize);
-            int groups = Mathf.CeilToInt(m.EnemyCount / (float)group);
-            int remaining = m.EnemyCount;
-            for (int g = 0; g < groups; g++)
-            {
-                float time = groups <= 1 || m.spawnDuration <= 0f ? m.startTime : m.startTime + m.spawnDuration * g / (groups - 1);
-                int c = Mathf.Min(group, remaining);
-                remaining -= c;
-                list.Add(new SpawnEvent { time = time, monster = i, count = c });
             }
         }
         list.Sort((a, b) => a.time.CompareTo(b.time));
         return list;
     }
 
+    private void SpawnWeightedRegular(Wave wave)
+    {
+        if (wave.monster == null) return;
+        float total = 0f;
+        foreach (Monster m in wave.monster)
+        {
+            Enemy profile = m != null && m.enemyPrefab != null ? m.enemyPrefab.GetComponent<Enemy>() : null;
+            if (m != null && m.enabled && m.spawnWeight > 0f && profile != null && !profile.IsMidBoss && !profile.IsFinalBoss)
+                total += m.spawnWeight;
+        }
+        if (total <= 0f) return;
+        float roll = Random.value * total;
+        for (int i = 0; i < wave.monster.Length; i++)
+        {
+            Monster m = wave.monster[i];
+            Enemy profile = m != null && m.enemyPrefab != null ? m.enemyPrefab.GetComponent<Enemy>() : null;
+            if (m == null || !m.enabled || m.spawnWeight <= 0f || profile == null || profile.IsMidBoss || profile.IsFinalBoss) continue;
+            roll -= m.spawnWeight;
+            if (roll <= 0f) { SpawnGroup(wave, i, 1); return; }
+        }
+    }
+
     private void SpawnGroup(Wave wave, int index, int count)
     {
         Monster m = wave.monster[index];
-        Vector3 center = GetSpawnPosition(m.spawnArea);
+        Vector3 center = GetScreenEdgePosition();
         for (int n = 0; n < count; n++)
         {
             Vector3 pos = center;
@@ -357,7 +350,7 @@ public class WaveSystem : MonoBehaviour
     {
         while (!MapReady) yield return null;
         Monster m = wave.monster[index];
-        Enemy boss = SpawnEnemy(wave, m, GetSpawnPosition(m.spawnArea));
+        Enemy boss = SpawnEnemy(wave, m, GetScreenEdgePosition());
         MidBossEffects effects = boss != null ? boss.GetComponent<MidBossEffects>() : null;
         if (boss == null || effects == null || !effects.showEntrance) yield break;
         if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
@@ -387,41 +380,7 @@ public class WaveSystem : MonoBehaviour
         return enemy;
     }
 
-    // ===================== 생성 위치 =====================
-    private Vector3 GetSpawnPosition(WaveSpawnArea area)
-    {
-        if (area == WaveSpawnArea.SpawnPoints && TryPickSpawnPoint(out Vector3 p)) return p;
-        if (area == WaveSpawnArea.FarFromPlayer && TryPickFar(out Vector3 f)) return f;
-        return GetScreenEdgePosition();
-    }
-
-    private bool TryPickSpawnPoint(out Vector3 pos)
-    {
-        pos = default;
-        if (spawnPoints == null || spawnPoints.Length == 0) return false;
-        var candidates = new List<Vector3>();
-        Vector3 player = playerTarget != null ? playerTarget.position : Vector3.zero;
-        foreach (Transform t in spawnPoints)
-            if (t != null && Vector2.Distance(t.position, player) >= spawnPointMinDistance && IsValidSpawn(t.position))
-                candidates.Add(t.position);
-        if (candidates.Count == 0) return false;
-        pos = candidates[Random.Range(0, candidates.Count)];
-        return true;
-    }
-
-    private bool TryPickFar(out Vector3 pos)
-    {
-        pos = default;
-        Vector3 player = playerTarget != null ? playerTarget.position : Vector3.zero;
-        for (int i = 0; i < 30; i++)
-        {
-            Vector2 dir = Random.insideUnitCircle.normalized;
-            Vector3 c = player + (Vector3)(dir * Random.Range(farSpawnDistance.x, farSpawnDistance.y));
-            if (IsValidSpawn(c)) { pos = c; return true; }
-        }
-        return false;
-    }
-
+    // 화면 바깥에서만 적을 생성함.
     private Vector3 GetScreenEdgePosition()
     {
         Camera cam = Camera.main;
@@ -477,20 +436,24 @@ public class WaveSystem : MonoBehaviour
         if (enemy == null || livingEnemies.Contains(enemy)) return;
         livingEnemies.Add(enemy);
         enemy.SetWaveSystem(this);
+        if (enemy.IsMidBoss || enemy.IsFinalBoss) BossSpawnedThisWave = true;
         if (enemy.IsFinalBoss) FinalBossSpawned = true;
-        if (enemy.IsFinalBoss && showFinalBossHealthBar)
-        {
-            if (bossPresentation == null) bossPresentation = gameObject.AddComponent<FinalBossPresentation>();
-            bossPresentation.ShowBoss(enemy);
-        }
     }
 
     public void NotifyEnemyDefeated(Enemy enemy)
     {
-        // Only a defeated final boss counts: scene unloads and despawns do not trigger victory.
-        // 플레이어 추적 모드에서는 기지(baseHealth)가 없을 수 있으므로 없으면 기지 체크를 건너뜀
-        if (IsCleared || enemy == null || !enemy.IsFinalBoss || enemy.health > 0) return;
-        if (baseHealth != null && baseHealth.currentHealth <= 0f) return;
+        if (IsCleared || enemy == null || enemy.health > 0) return;
+        if (enemy.IsMidBoss)
+        {
+            defeatedBossPosition = enemy.transform.position;
+            midBossDefeated = true;
+            if (CurrentWaveData != null && CurrentWaveData.bossDropPrefab != null)
+                Instantiate(CurrentWaveData.bossDropPrefab, defeatedBossPosition, Quaternion.identity);
+            ClearLivingEnemies();
+            return;
+        }
+        if (!enemy.IsFinalBoss) return;
+        ClearLivingEnemies();
         CompleteGame();
     }
 
@@ -501,27 +464,20 @@ public class WaveSystem : MonoBehaviour
         if (IsCleared || IsGameOver) return;
         IsGameOver = true;
         StopGame();
-        if (bossPresentation == null) bossPresentation = gameObject.AddComponent<FinalBossPresentation>();
-        bossPresentation.ShowGameOver();
     }
 
     private void CompleteGame()
     {
         if (IsCleared || IsGameOver) return;
-        if (baseHealth != null && baseHealth.currentHealth <= 0f) return;
         IsCleared = true;
         Phase = WavePhase.Cleared;
         StopGame();
-        if (!showGameClearScreen) return;
-        if (bossPresentation == null) bossPresentation = gameObject.AddComponent<FinalBossPresentation>();
-        bossPresentation.ShowVictory();
     }
 
     // 웨이브·몹·타워 동작을 멈춤.
     private void StopGame()
     {
         StopAllCoroutines();
-        if (baseHealth != null) baseHealth.EndCombat();
         foreach (Enemy living in livingEnemies)
             if (living != null) living.StopCombat();
         foreach (Tower tower in FindObjectsByType<Tower>(FindObjectsSortMode.None)) tower.StopForVictory();

@@ -3,9 +3,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 상단 웨이브 UI (WaveSystem과 연동)
-//   준비 / 쉬는 시간: 다음 웨이브까지 남은 준비 시간만 크게 표시
-//   웨이브 진행 중  : 시간 표시 없이 웨이브 번호와 남은 적 수만 표시
-//   (전체 타임라인 · 마왕 등장까지 카운트다운은 표시하지 않음)
+//   준비 / 쉬는 시간: 다음 웨이브까지 남은 시간과 감소 게이지 표시
+//   웨이브 진행 중  : 웨이브 종료까지 남은 시간과 감소 게이지 표시
 // 씬에 빈 오브젝트를 만들고 이 컴포넌트만 붙이면 됨 (Canvas는 실행 시 자동 생성)
 public class WaveTimerUI : MonoBehaviour
 {
@@ -29,7 +28,8 @@ public class WaveTimerUI : MonoBehaviour
     public Color holoWarn = new Color(1f, 0.78f, 0.25f);
 
     private GameObject canvasRoot;
-    private TextMeshProUGUI headline, status;
+    private TextMeshProUGUI headline;
+    private Image progressFill;
 
     private void Start()
     {
@@ -66,11 +66,23 @@ public class WaveTimerUI : MonoBehaviour
         // 1줄: 다음 웨이브까지 준비 시간 (또는 현재 웨이브 번호)
         headline = NewText("Headline", panel, "", 38, holoText, TextAlignmentOptions.Center);
         headline.fontStyle = FontStyles.Bold;
+        headline.enableAutoSizing = true;
+        headline.fontSizeMin = 24f;
+        headline.fontSizeMax = 38f;
         Place(headline.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(compactPanelSize.x - 24f, 48f), new Vector2(0.5f, 1f));
 
-        // 2줄: 보조 설명 (웨이브 이름, 남은 적 등)
-        status = NewText("Status", panel, "", 22, holoDim, TextAlignmentOptions.Center);
-        Place(status.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(compactPanelSize.x - 24f, 32f), new Vector2(0.5f, 0f));
+        RectTransform track = NewRect("ProgressTrack", panel);
+        Place(track, new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(compactPanelSize.x - 40f, 10f), new Vector2(0.5f, 0f));
+        Image trackImage = track.gameObject.AddComponent<Image>();
+        trackImage.color = holoFrame;
+        RectTransform fill = NewRect("ProgressFill", track);
+        fill.anchorMin = Vector2.zero;
+        fill.anchorMax = Vector2.one;
+        fill.pivot = new Vector2(0f, 0.5f);
+        fill.offsetMin = fill.offsetMax = Vector2.zero;
+        progressFill = fill.gameObject.AddComponent<Image>();
+        progressFill.type = Image.Type.Simple;
+        progressFill.color = holoCorner;
     }
 
     // 얇은 시안 테두리 + 네 모서리 브래킷 (제작대 청사진 타일과 같은 모양)
@@ -129,78 +141,113 @@ public class WaveTimerUI : MonoBehaviour
 
         if (waveSystem.IsCleared || waveSystem.Phase == WaveSystem.WavePhase.Cleared)
         {
-            headline.text = "클리어!";
-            headline.color = holoWarn;
-            status.text = "마왕을 쓰러뜨렸습니다!";
+            SetGaugeProgress(1f);
+            if (canvasRoot != null) canvasRoot.SetActive(false);
             return;
         }
 
         switch (waveSystem.Phase)
         {
             case WaveSystem.WavePhase.NotStarted:
-                headline.text = "준비 중...";
-                headline.color = holoText;
-                status.text = "";
+                headline.text = "";
                 break;
 
             // 첫 웨이브 전 준비 시간
             case WaveSystem.WavePhase.Prepare:
-                ShowCountdown("WAVE 1 시작까지", waveSystem.PhaseRemaining, pulse);
-                status.text = "재료를 모아 타워를 세우세요";
+                ShowCountdown("다음 웨이브까지", waveSystem.PhaseRemaining, pulse);
                 break;
 
             // 웨이브 사이 쉬는 시간
             case WaveSystem.WavePhase.Break:
             {
-                ShowCountdown($"WAVE {wv + 1} 시작까지", waveSystem.PhaseRemaining, pulse);
-                string next = CleanName(waveSystem.NextWaveData);
-                status.text = string.IsNullOrEmpty(next) ? "타워를 정비하세요" : $"다음 웨이브 · {next}";
+                ShowCountdown("다음 웨이브까지", waveSystem.PhaseRemaining, pulse);
                 break;
             }
 
             case WaveSystem.WavePhase.Announcing:
                 headline.text = $"WAVE {wv} / {n}";
                 headline.color = holoText;
-                status.text = CleanName(waveSystem.CurrentWaveData);
                 break;
 
             // 웨이브 진행 중: 시간은 표시하지 않음
             case WaveSystem.WavePhase.Wave:
             {
-                if (waveSystem.FinalBossSpawned)
+                if (waveSystem.BossSpawnedThisWave)
                 {
-                    headline.text = "마왕 출현 · 처치하라!";
-                    headline.color = new Color(holoBoss.r, holoBoss.g, holoBoss.b, pulse);
+                    ShowUnknownCountdown($"{wv} 웨이브 종료까지", pulse);
                 }
                 else
                 {
-                    headline.text = $"WAVE {wv} / {n}";
-                    headline.color = holoText;
+                    float left = waveSystem.PhaseRemaining;
+                    if (left >= 0f) ShowCountdown($"{wv} 웨이브 종료까지", left, pulse);
+                    else { headline.text = $"WAVE {wv} / {n}"; headline.color = holoText; }
                 }
-                string name = CleanName(waveSystem.CurrentWaveData);
-                string alive = $"남은 적 <b><color=#{Hex(holoText)}>{waveSystem.AliveCount}</color></b>";
-                status.text = string.IsNullOrEmpty(name) ? alive : $"{name}   ·   {alive}";
                 break;
             }
         }
-        status.color = holoDim;
+        SetGaugeProgress(GetCountdownProgress());
     }
 
-    // "다음 웨이브까지 0:25" 형태로 표시. 남은 시간이 적으면 경고색으로 깜박임
+    // 남은 시간이 적으면 경고색으로 깜박임
     private void ShowCountdown(string label, float remaining, float pulse)
     {
         bool hurry = remaining >= 0f && remaining <= hurrySeconds;
         Color valueColor = hurry ? new Color(holoWarn.r, holoWarn.g, holoWarn.b, pulse) : holoText;
         headline.color = Color.white;
-        headline.text = $"<size=24><color=#{Hex(holoDim)}>{label}</color></size>  " +
+        headline.text = $"<color=#{Hex(holoDim)}>{label}</color>  " +
                         $"<color=#{ColorUtility.ToHtmlStringRGBA(valueColor)}>{Format(remaining)}</color>";
+    }
+
+    private void ShowUnknownCountdown(string label, float pulse)
+    {
+        Color valueColor = new Color(holoBoss.r, holoBoss.g, holoBoss.b, pulse);
+        headline.color = Color.white;
+        headline.text = $"<color=#{Hex(holoDim)}>{label}</color>  " +
+                        $"<color=#{ColorUtility.ToHtmlStringRGBA(valueColor)}>???초</color>";
+    }
+
+    private float GetCountdownProgress()
+    {
+        float duration;
+        float remaining;
+        switch (waveSystem.Phase)
+        {
+            case WaveSystem.WavePhase.Prepare:
+                duration = waveSystem.firstWaveDelay;
+                remaining = waveSystem.PhaseRemaining;
+                break;
+            case WaveSystem.WavePhase.Break:
+                Wave current = waveSystem.CurrentWaveData;
+                duration = current != null ? current.waveDelay : 0f;
+                remaining = waveSystem.PhaseRemaining;
+                break;
+            case WaveSystem.WavePhase.Wave:
+                if (waveSystem.BossSpawnedThisWave) return 0f;
+                Wave active = waveSystem.CurrentWaveData;
+                duration = active != null ? active.maxDuration : 0f;
+                remaining = waveSystem.PhaseRemaining;
+                break;
+            case WaveSystem.WavePhase.NotStarted:
+                return 1f;
+            default:
+                return 1f;
+        }
+
+        if (duration <= 0f) return remaining > 0f ? 1f : 0f;
+        return Mathf.Clamp01(remaining / duration);
+    }
+
+    private void SetGaugeProgress(float remainingRatio)
+    {
+        RectTransform fillRect = progressFill.rectTransform;
+        fillRect.localScale = new Vector3(Mathf.Clamp01(remainingRatio), 1f, 1f);
     }
 
     // ===================== 도우미 =====================
     private static string Format(float seconds)
     {
         int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
-        return $"{s / 60}:{s % 60:00}";
+        return $"{s}초";
     }
 
     // "2. 거인의 발소리" → "거인의 발소리"

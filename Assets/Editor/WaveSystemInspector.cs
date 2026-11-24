@@ -1,70 +1,164 @@
 using UnityEditor;
 using UnityEngine;
+using System.Collections.Generic;
 
 [CustomEditor(typeof(WaveSystem))]
 public class WaveSystemInspector : Editor
 {
+    private static readonly List<GameObject> enemyPrefabs = new List<GameObject>();
+    private SerializedProperty waves;
+    private SerializedProperty firstWaveDelay;
+    private SerializedProperty playerTarget;
+
+    private void OnEnable()
+    {
+        waves = serializedObject.FindProperty("waves");
+        firstWaveDelay = serializedObject.FindProperty("firstWaveDelay");
+        playerTarget = serializedObject.FindProperty("playerTarget");
+        RefreshEnemyPrefabs();
+        EditorApplication.projectChanged += OnProjectChanged;
+    }
+
+    private void OnDisable()
+    {
+        EditorApplication.projectChanged -= OnProjectChanged;
+    }
+
+    private void OnProjectChanged()
+    {
+        RefreshEnemyPrefabs();
+        Repaint();
+    }
+
+    private static void RefreshEnemyPrefabs()
+    {
+        enemyPrefabs.Clear();
+        foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab != null && prefab.GetComponent<Enemy>() != null)
+                enemyPrefabs.Add(prefab);
+        }
+        enemyPrefabs.Sort((a, b) => string.Compare(a.name, b.name, System.StringComparison.OrdinalIgnoreCase));
+    }
+
     public override void OnInspectorGUI()
     {
         serializedObject.Update();
+        EnsureEnemyEntries();
 
-        SerializedProperty property =
-            serializedObject.GetIterator();
+        using (new EditorGUI.DisabledScope(true))
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Script"), new GUIContent("스크립트", "웨이브 진행을 관리하는 스크립트입니다."));
 
-        bool enterChildren = true;
+        EditorGUILayout.PropertyField(firstWaveDelay, new GUIContent("첫 웨이브 전 대기(초)", "게임 시작 후 첫 웨이브가 시작되기 전까지 기다리는 시간입니다."));
+        EditorGUILayout.PropertyField(playerTarget, new GUIContent("플레이어 대상", "비워 두면 Player 태그가 붙은 오브젝트를 자동으로 찾습니다."));
 
-        while (property.NextVisible(enterChildren))
-        {
-            enterChildren = false;
-
-            if (property.name == "m_Script")
-            {
-                using (new EditorGUI.DisabledScope(true))
-                {
-                    EditorGUILayout.PropertyField(
-                        property,
-                        new GUIContent("스크립트")
-                    );
-                }
-
-                continue;
-            }
-
-            EditorGUILayout.PropertyField(
-                property,
-                new GUIContent(Translate(property)),
-                true
-            );
-        }
+        EditorGUILayout.Space(6f);
+        EditorGUILayout.LabelField(new GUIContent("웨이브 목록", "아래 웨이브 설정은 항상 펼쳐서 표시합니다."), EditorStyles.boldLabel);
+        EditorGUI.indentLevel++;
+        for (int i = 0; i < waves.arraySize; i++)
+            DrawWave(waves.GetArrayElementAtIndex(i), i);
+        EditorGUI.indentLevel--;
 
         serializedObject.ApplyModifiedProperties();
     }
 
-    private static string Translate(SerializedProperty property)
+    private void EnsureEnemyEntries()
     {
-        switch (property.name)
+        for (int waveIndex = 0; waveIndex < waves.arraySize; waveIndex++)
         {
-            case "waves": return "웨이브 목록";
-            case "monster": return "등장 몹";
-            case "enemyPrefab": return "몹 프리팹";
-            case "EnemyCount": return "총 마리 수";
-            case "startTime": return "첫 생성 시점(초)";
-            case "spawnDuration": return "나눠 생성할 시간(초)";
-            case "groupSize": return "무리 크기";
-            case "spawnArea": return "생성 위치";
-            case "maxDuration": return "최대 진행 시간(초)";
-            case "waveDelay": return "다음 웨이브까지 휴식(초)";
-            case "healthMultiplier": return "체력 배율";
-            case "speedMultiplier": return "이동 속도 배율";
-            case "firstWaveDelay": return "첫 웨이브 전 대기(초)";
-            case "maxAliveEnemies": return "동시 생존 최대 수";
-            case "playerTarget": return "플레이어 대상";
-            case "spawnPoints": return "생성 지점 목록";
-            case "waypoints": return "경로 지점 목록";
-            case "announcement": return "시작 알림";
+            SerializedProperty monsters = waves.GetArrayElementAtIndex(waveIndex).FindPropertyRelative("monster");
+            foreach (GameObject prefab in enemyPrefabs)
+            {
+                if (FindMonster(monsters, prefab) >= 0) continue;
 
-            default:
-                return property.displayName;
+                int newIndex = monsters.arraySize;
+                monsters.InsertArrayElementAtIndex(newIndex);
+                SerializedProperty added = monsters.GetArrayElementAtIndex(newIndex);
+                added.FindPropertyRelative("enemyPrefab").objectReferenceValue = prefab;
+                added.FindPropertyRelative("enabled").boolValue = false;
+                added.FindPropertyRelative("spawnWeight").floatValue = 1f;
+            }
         }
+    }
+
+    private static int FindMonster(SerializedProperty monsters, GameObject prefab)
+    {
+        for (int i = 0; i < monsters.arraySize; i++)
+        {
+            if (monsters.GetArrayElementAtIndex(i).FindPropertyRelative("enemyPrefab").objectReferenceValue == prefab)
+                return i;
+        }
+        return -1;
+    }
+
+    private static void DrawWave(SerializedProperty wave, int index)
+    {
+        SerializedProperty name = wave.FindPropertyRelative("name");
+        name.stringValue = $"wave{index + 1}";
+
+        EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+        EditorGUILayout.LabelField(name.stringValue, EditorStyles.boldLabel);
+
+        EditorGUI.indentLevel++;
+        EditorGUILayout.PropertyField(wave.FindPropertyRelative("spawnInterval"),
+            new GUIContent("일반 적 생성 주기(초)", "체크된 일반 적을 생성하는 시간 간격입니다."));
+        EditorGUILayout.PropertyField(wave.FindPropertyRelative("maxDuration"),
+            new GUIContent("웨이브 진행 시간(초)", "일반 적 생성이 진행되는 시간입니다. 보스 웨이브는 보스 등장 시점까지 적용됩니다."));
+        EditorGUILayout.PropertyField(wave.FindPropertyRelative("waveDelay"),
+            new GUIContent("다음 웨이브까지 휴식(초)", "이 웨이브가 끝난 뒤 다음 웨이브 시작 전까지 기다리는 시간입니다."));
+
+        SerializedProperty monsters = wave.FindPropertyRelative("monster");
+        EditorGUILayout.Space(3f);
+        EditorGUILayout.LabelField(new GUIContent("등장 적", "프로젝트에서 적 프리팹을 자동으로 찾아 표시합니다. 체크한 적만 등장하며 일반 적은 가중치를 설정합니다. 보스는 웨이브 진행 시간이 끝날 때 등장합니다."), EditorStyles.boldLabel);
+        HashSet<int> displayedIndices = new HashSet<int>();
+        foreach (GameObject prefab in enemyPrefabs)
+        {
+            int monsterIndex = FindMonster(monsters, prefab);
+            if (monsterIndex < 0) continue;
+            displayedIndices.Add(monsterIndex);
+            DrawMonster(monsters.GetArrayElementAtIndex(monsterIndex), prefab);
+        }
+        for (int i = 0; i < monsters.arraySize; i++)
+        {
+            if (displayedIndices.Contains(i)) continue;
+            SerializedProperty entry = monsters.GetArrayElementAtIndex(i);
+            GameObject prefab = entry.FindPropertyRelative("enemyPrefab").objectReferenceValue as GameObject;
+            if (prefab != null) DrawMonster(entry, prefab);
+        }
+
+        SerializedProperty drop = wave.FindPropertyRelative("bossDropPrefab");
+        EditorGUILayout.LabelField(new GUIContent("보스 처치 보상 프리팹", "중간 보스를 처치했을 때 드롭할 아이템 프리팹입니다. 지정하지 않으면 보상이 없습니다."));
+        EditorGUILayout.PropertyField(drop, new GUIContent("", "중간 보스 처치 보상으로 사용할 프리팹입니다."));
+        EditorGUI.indentLevel--;
+        EditorGUILayout.EndVertical();
+    }
+
+    private static void DrawMonster(SerializedProperty monster, GameObject prefab)
+    {
+        SerializedProperty enabledProperty = monster.FindPropertyRelative("enabled");
+        SerializedProperty weightProperty = monster.FindPropertyRelative("spawnWeight");
+        Enemy profile = prefab != null ? prefab.GetComponent<Enemy>() : null;
+        bool isBoss = profile != null && (profile.IsMidBoss || profile.IsFinalBoss);
+
+        EditorGUILayout.BeginVertical();
+        enabledProperty.boolValue = EditorGUILayout.ToggleLeft(
+            new GUIContent(prefab.name, "체크하면 이 적이 해당 웨이브에 등장합니다."),
+            enabledProperty.boolValue);
+
+        using (new EditorGUI.DisabledScope(!enabledProperty.boolValue || prefab == null))
+        {
+            if (enabledProperty.boolValue && !isBoss)
+            {
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.Space(18f);
+                EditorGUILayout.LabelField(new GUIContent("생성 가중치", "체크된 일반 적들 사이에서 상대적으로 선택될 비율입니다."), GUILayout.Width(125f));
+                weightProperty.floatValue = Mathf.Max(0f, EditorGUILayout.FloatField(weightProperty.floatValue));
+                EditorGUILayout.EndHorizontal();
+            }
+        }
+
+        EditorGUILayout.EndVertical();
     }
 }
