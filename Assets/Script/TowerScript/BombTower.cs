@@ -11,12 +11,16 @@ public sealed class BombTower : MonoBehaviour
     public Sprite bombSprite;
     public Sprite explosionSprite;
     private TowerStat stats;
+    private TowerSound towerSound;
     private float cooldown;
     private float Range => Mathf.Max(0f, stats.Range * stats.RangePlus);
 
     private void Awake()
     {
         stats = GetComponent<TowerStat>();
+
+        towerSound = GetComponent<TowerSound>();
+
         if (rangeCircle != null) rangeCircle.SetActive(false);
     }
 
@@ -42,6 +46,9 @@ public sealed class BombTower : MonoBehaviour
         BombProjectile projectile = new GameObject("Bomb").AddComponent<BombProjectile>();
         SpriteRenderer source = GetComponent<SpriteRenderer>();
         projectile.Launch(origin, destination, Mathf.Max(0.05f, flightDuration), Mathf.Max(0f, arcHeight),Mathf.Max(0.05f, explosionRadius), Mathf.Max(0f, stats.Damage * stats.DamagePlus),bombSprite, explosionSprite, source);
+        
+        towerSound?.PlayAttackSound();
+
         cooldown = Mathf.Max(0.05f, stats.Interval / Mathf.Max(0.01f, stats.SpeedPlus));
     }
 

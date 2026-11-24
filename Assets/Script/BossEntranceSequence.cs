@@ -38,6 +38,11 @@ public class BossEntranceSequence : MonoBehaviour
         if (!Prepare()) yield break;
         try
         {
+            if (boss.IsMidBoss)
+            {
+                AudioManager.Instance?.PlayBossAppear();
+            }
+
             overlay = new GameObject("Mid Boss Entrance", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
             Canvas canvas = overlay.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;

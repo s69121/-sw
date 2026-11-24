@@ -393,6 +393,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7158510065024763777}
   - component: {fileID: 1974907432291627288}
+  - component: {fileID: -4248790602027404639}
   m_Layer: 0
   m_Name: BladeTowe
   m_TagString: Untagged
@@ -433,6 +434,24 @@ MonoBehaviour:
   currentHealth: 0
   healthDecayPerSecond: 1
   healthBarFill: {fileID: 9110298496893165158}
+--- !u!114 &-4248790602027404639
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5769286301158108721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30e5dc43cc75d53468d41ce9df7b2aec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerSound
+  attackClip: {fileID: 8300000, guid: 683893db3e6a7d440b426297492f6ccd, type: 3}
+  player: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  volume: 0.7
+  minSoundInterval: 0.12
 --- !u!1 &6900259452395121804
 GameObject:
   m_ObjectHideFlags: 0

@@ -12,6 +12,10 @@ public sealed class BuffTower : MonoBehaviour
     public SpriteRenderer coreGlow;
 
     private TowerStat stats;
+    private TowerSound towerSound;
+    [Header("버프 효과음 설정")]
+    public float buffSoundInterval = 2f;
+    private float buffSoundTimer;
     private float refreshTimer;
     private float animationTime;
     private bool emphasizeRange;
@@ -29,6 +33,10 @@ public sealed class BuffTower : MonoBehaviour
     }
 
     public int AffectedTowerCount => applied.Count;
+    private void Awake()
+    {
+        towerSound = GetComponent<TowerSound>();
+    }
 
     private void OnEnable() { refreshTimer = 0f; }
 
@@ -43,6 +51,40 @@ public sealed class BuffTower : MonoBehaviour
         }
         // BladeTower caches its damage in Start; adapt it without editing that script.
         foreach (TowerStat target in applied.Keys) RefreshCachedDamage(target);
+
+        if (AffectedTowerCount > 0 && damageBonus > 0f)
+        {
+            buffSoundTimer -= Time.deltaTime;
+
+            if (buffSoundTimer <= 0f)
+            {
+                if (towerSound == null)
+                {
+                    towerSound = GetComponent<TowerSound>();
+                }
+
+                if (towerSound == null)
+                {
+                    towerSound = GetComponentInChildren<TowerSound>();
+                }
+
+                if (towerSound == null)
+                {
+                    towerSound = GetComponentInParent<TowerSound>();
+                }
+
+                towerSound?.PlayAttackSound();
+
+                buffSoundTimer = Mathf.Max(
+                    0.1f, buffSoundInterval
+                );
+            }
+        }
+        else
+        {
+            buffSoundTimer = 0f;
+        }
+
         animationTime += Time.deltaTime;
         UpdateVisuals();
     }
@@ -77,13 +119,16 @@ public sealed class BuffTower : MonoBehaviour
         }
         foreach (TowerStat target in removed) applied.Remove(target);
 
+        
+
         foreach (TowerStat target in inRange)
         {
-            applied.TryGetValue(target, out float previousBonus);
+             applied.TryGetValue(target, out float previousBonus);
             target.DamagePlus += bonus - previousBonus;
             applied[target] = bonus;
             RefreshCachedDamage(target);
         }
+       
     }
 
     public void ReleaseBuffs()

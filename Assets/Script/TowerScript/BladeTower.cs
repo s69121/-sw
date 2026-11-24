@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 public class BladeTower : MonoBehaviour
 {
     private TowerStat stats;
+    private TowerSound towerSound;
     public float attackRange = 2f;
     public float attackDamage = 10;
     public float attackInterval = 1f;
@@ -16,6 +17,9 @@ public class BladeTower : MonoBehaviour
     void Start()
     {
         stats = GetComponent<TowerStat>();
+
+        towerSound = GetComponent<TowerSound>();
+
         attackDamage = stats.Damage * stats.DamagePlus;
         attackRange = stats.Range * stats.RangePlus;
         attackInterval = stats.Interval / stats.SpeedPlus;
@@ -38,6 +42,8 @@ public class BladeTower : MonoBehaviour
     {
         Collider2D[] colliders = Physics2D.OverlapCircleAll(transform.position,attackRange);
 
+        bool hasAttacked = false;
+
         foreach (Collider2D col in colliders)
         {
             Enemy enemy = col.GetComponent<Enemy>();
@@ -45,7 +51,28 @@ public class BladeTower : MonoBehaviour
             if (enemy != null)
             {
                 enemy.TakeDamageBlade(attackDamage);
+
+                hasAttacked = true;
             }
+        }
+        if (hasAttacked)
+        {
+            if (towerSound == null)
+            {
+                towerSound = GetComponent<TowerSound>();
+            }
+
+            if (towerSound == null)
+            {
+                towerSound = GetComponentInChildren<TowerSound>();
+            }
+
+            if (towerSound == null)
+            {
+                towerSound = GetComponentInParent<TowerSound>();
+            }
+
+            towerSound?.PlayAttackSound();
         }
     }
 

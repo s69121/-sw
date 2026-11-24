@@ -15,6 +15,7 @@ public sealed class LaserTower : MonoBehaviour
     [Min(1f)] public float rotateSpeed = 360f;
 
     private TowerStat stats;
+    private TowerSound towerSound;
     private float cooldown;
     private float visibleTime;
     private float chargeRemaining;
@@ -26,7 +27,12 @@ public sealed class LaserTower : MonoBehaviour
 
     private void Awake()
     {
+        Debug.Log("레이저 타워 Awake 실행됨");
         stats = GetComponent<TowerStat>();
+
+        towerSound = GetComponent<TowerSound>();
+        Debug.Log($"TowerSound 연결 여부: {towerSound != null}");
+
         if (beamRenderer != null) beamRenderer.enabled = false;
         if (rangeCircle != null) rangeCircle.SetActive(false);
         if (visuals != null) visuals.Stop();
@@ -87,6 +93,32 @@ public sealed class LaserTower : MonoBehaviour
 
     private void Fire()
     {
+        Debug.Log("레이저 타워 실제 발사");
+        if (towerSound == null)
+        {
+            towerSound = GetComponent<TowerSound>();
+        }
+
+        if (towerSound == null)
+        {
+            towerSound = GetComponentInChildren<TowerSound>();
+        }
+
+        if (towerSound == null)
+        {
+            towerSound = GetComponentInParent<TowerSound>();
+        }
+
+        if (towerSound != null)
+        {
+            Debug.Log("레이저 TowerSound 연결 성공");
+            towerSound.PlayAttackSound();
+        }
+        else
+        {
+            Debug.LogWarning("레이저 TowerSound를 찾을 수 없음");
+        }
+
         float length = Range;
         float width = Mathf.Max(0.05f, beamWidth);
         Vector2 center = Origin + (Vector2)transform.up * (length * 0.5f);

@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 481062115968039631}
   - component: {fileID: 6483266828736545177}
   - component: {fileID: -3936586313327422989}
+  - component: {fileID: 200113029588769600}
   m_Layer: 0
   m_Name: Minigun
   m_TagString: Untagged
@@ -182,6 +183,24 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.9895833, y: 1.4291667}
   m_EdgeRadius: 0
+--- !u!114 &200113029588769600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4828925159145497523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30e5dc43cc75d53468d41ce9df7b2aec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerSound
+  attackClip: {fileID: 8300000, guid: 5df4976abf4d01948b08bd32f03d9def, type: 3}
+  player: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  volume: 0.7
+  minSoundInterval: 0.08
 --- !u!1 &6355391291738575166
 GameObject:
   m_ObjectHideFlags: 0

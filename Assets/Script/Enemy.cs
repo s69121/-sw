@@ -94,6 +94,7 @@ public class Enemy : MonoBehaviour
 
     // 화면 체력바 크기와 피해 표시 지연을 설정함.
     [Header("화면 체력바")]
+    private bool deathSoundPlayed = false;
     [InspectorName("체력바 크기"), Tooltip("화면에 표시되는 체력바의 너비와 높이입니다.")] public Vector2 healthBarScreenSize = new Vector2(56f, 5f);
     [InspectorName("화면 가장자리 여백"), Min(0f)] public float healthBarEdgePadding = 18f;
     [InspectorName("피해 표시 대기 시간(초)"), Min(0f)] public float damageTrailHold = 0.035f;
@@ -325,7 +326,10 @@ public class Enemy : MonoBehaviour
         if (health == 0)
         {
             if (owningWave != null) owningWave.NotifyEnemyDefeated(this);
-            Destroy(gameObject);
+            {
+                PlayDeathSound();
+                Destroy(gameObject);
+            }
         }
     }
 
@@ -745,5 +749,15 @@ public class Enemy : MonoBehaviour
         if (frames[index] != null)
             spriteRenderer.sprite = frames[index];
     }
+    private void PlayDeathSound()
+    {
+        if (deathSoundPlayed)
+            return;
 
+        deathSoundPlayed = true;
+
+        AudioManager.Instance?.PlayEnemyDeath(
+            transform.position
+        );
+    }
 }
