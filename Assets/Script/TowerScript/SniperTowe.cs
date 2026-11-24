@@ -4,6 +4,7 @@ using UnityEngine;
 public class SniperTowe : MonoBehaviour
 {
     private TowerStat stats;
+    private TowerSound towerSound;
 
     public float attackRange = 8f;
     public float attackDamage = 30f;
@@ -22,6 +23,7 @@ public class SniperTowe : MonoBehaviour
     private void Start()
     {
         stats = GetComponent<TowerStat>();
+        towerSound = GetComponent<TowerSound>();
         rangeCircle.SetActive(false);
         attackTimer = 0f;
     }
@@ -85,6 +87,7 @@ public class SniperTowe : MonoBehaviour
         effect.transform.rotation = Quaternion.Euler(0, 0, angle);
         effect.transform.localScale = new Vector3(distance, bulletSize, 1f);
 
+        towerSound?.PlayAttackSound();
 
         if (target != null)
             target.TakeDamage(attackDamage);

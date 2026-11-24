@@ -37,6 +37,9 @@ public sealed class PlayerHealth : MonoBehaviour
         if (damage <= 0f || currentHealth <= 0f) return false;
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         lastHitTime = Time.time;
+
+        AudioManager.Instance?.PlayPlayerHit();
+
         healthBar.SetHealth(currentHealth / maxHealth);
         if (currentHealth == 0f)
         {

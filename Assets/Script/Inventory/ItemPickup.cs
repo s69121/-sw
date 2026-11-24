@@ -36,6 +36,11 @@ public class ItemPickup : MonoBehaviour
 
         amount -= added;
 
+        if (added > 0)
+        {
+            AudioManager.Instance?.PlayItemPickup();
+        }
+
         if (added > 0 && showTowerAcquisition && itemData.itemType == ItemType.Tower)
             TowerAcquisitionPopup.Show(itemData, added);
 

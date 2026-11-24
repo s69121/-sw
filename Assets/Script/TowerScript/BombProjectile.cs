@@ -53,6 +53,9 @@ public sealed class BombProjectile : MonoBehaviour
         exploded = true;
         elapsed = 0f;
         transform.SetPositionAndRotation(destination, Quaternion.identity);
+
+        AudioManager.Instance?.PlayBombExplosion(destination);
+
         visual.sprite = explosionSprite;
         Fit(radius * 2f);
         // An enemy with several colliders receives exactly one hit per explosion.
