@@ -36259,7 +36259,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   moveSpeed: 3
-  waveSpeedMultiplier: 0.75
+  waveSpeedMultiplier: 0.5
 --- !u!212 &465117682
 SpriteRenderer:
   serializedVersion: 3
@@ -36405,7 +36405,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 752ee1796c36469bb170ef40c0c30e86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  maxHealth: 1000
+  maxHealth: 100
   regenPerSecond: 2
   regenDelay: 4
 --- !u!81 &465117686
