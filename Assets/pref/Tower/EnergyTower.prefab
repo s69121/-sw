@@ -173,11 +173,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eeef7f82da0142978026101b6acf5cf6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnergyTower
+  beamRenderer: {fileID: 1485553493779293628}
+  rangeRing: {fileID: 904358263132998598}
   muzzleDistance: 0.68
   rampDuration: 3
   maxDamageMultiplier: 3
-  rangeRing: {fileID: 904358263132998598}
-  beamRenderer: {fileID: 1485553493779293628}
 --- !u!1 &859248568244921499
 GameObject:
   m_ObjectHideFlags: 0
@@ -493,7 +493,7 @@ SpriteRenderer:
   m_SortingLayer: 12
   m_SortingOrder: -2
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 1179124ce4b699f4eac6ad450e299966, type: 3}
+  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
   m_Color: {r: 1, g: 0.48, b: 0.92, a: 0.4}
   m_FlipX: 0
   m_FlipY: 0
