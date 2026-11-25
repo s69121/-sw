@@ -1,12 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 // 게임 중 스토리 자막을 띄우는 감독.
 //   - 밤(웨이브)이 시작될 때 / 처음 탑을 세웠을 때 / 보스 등장·처치 때 StoryBook의 대사를 자동 자막으로 보여 줌
-//   - WaveSystem 코드는 건드리지 않고 상태만 읽음. 씬이 로드되면 WaveSystem 오브젝트에 자동으로 붙음.
+//   - WaveSystem 코드는 건드리지 않고 상태만 읽음. StoryManager가 자동으로 붙여 줌.
 [DisallowMultipleComponent]
-[RequireComponent(typeof(WaveSystem))]
 public sealed class StoryDirector : MonoBehaviour
 {
     private WaveSystem waves;
@@ -20,30 +18,15 @@ public sealed class StoryDirector : MonoBehaviour
     private readonly List<TrackedBoss> bosses = new List<TrackedBoss>();
     private readonly HashSet<Enemy> seen = new HashSet<Enemy>();
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void Register()
+    private void Start()
     {
-        SceneManager.sceneLoaded -= Install;
-        SceneManager.sceneLoaded += Install;
-    }
-
-    private static void Install(Scene scene, LoadSceneMode mode)
-    {
-        foreach (GameObject root in scene.GetRootGameObjects())
-            foreach (WaveSystem ws in root.GetComponentsInChildren<WaveSystem>(true))
-                if (ws.GetComponent<StoryDirector>() == null)
-                    ws.gameObject.AddComponent<StoryDirector>();
-    }
-
-    private void Awake()
-    {
-        waves = GetComponent<WaveSystem>();
+        waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>();
         book = StoryBook.Get();
     }
 
     private void Update()
     {
-        if (waves == null || waves.IsCleared || waves.IsGameOver) return;
+        if (waves == null || book == null || waves.IsCleared || waves.IsGameOver) return;
 
         // 밤 시작: 웨이브 알림 연출이 끝나고 전투가 시작된 뒤
         if (waves.Phase == WaveSystem.WavePhase.Wave && waves.CurrentWave != lastNight && !BossEntranceSequence.IsPlaying)

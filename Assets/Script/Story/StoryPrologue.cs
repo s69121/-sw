@@ -1,14 +1,12 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // 게임 시작 직후 검은 화면에서 프롤로그(StoryBook의 prologue)를 클릭으로 넘기며 보여 줌.
 //   - 보는 동안 게임은 일시정지 (PauseManager 사용, 첫 웨이브 타이머도 멈춤)
 //   - 한 번 보면 '다시 도전'으로 씬을 다시 불러올 때는 건너뜀
-//   - WaveSystem 코드는 건드리지 않음. 씬이 로드되면 WaveSystem 오브젝트에 자동으로 붙음.
+//   - WaveSystem 코드는 건드리지 않음. StoryManager가 자동으로 붙여 줌.
 [DisallowMultipleComponent]
-[RequireComponent(typeof(WaveSystem))]
 public sealed class StoryPrologue : MonoBehaviour
 {
     private static bool shown;
@@ -16,34 +14,22 @@ public sealed class StoryPrologue : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => shown = false;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void Register()
+    // 씬이 시작되자마자(첫 프레임 전에) 멈춰야 첫 웨이브 타이머가 흐르지 않음
+    private void Awake()
     {
-        SceneManager.sceneLoaded -= Install;
-        SceneManager.sceneLoaded += Install;
-    }
-
-    private static void Install(Scene scene, LoadSceneMode mode)
-    {
-        if (shown) return;
         var book = StoryBook.Get();
-        if (book.prologue == null || book.prologue.IsEmpty) return;
-        foreach (GameObject root in scene.GetRootGameObjects())
-            foreach (WaveSystem ws in root.GetComponentsInChildren<WaveSystem>(true))
-                if (ws.GetComponent<StoryPrologue>() == null)
-                {
-                    shown = true;
-                    ws.gameObject.AddComponent<StoryPrologue>();
-                    return;
-                }
+        if (shown || book == null || book.prologue == null || book.prologue.IsEmpty) { enabled = false; return; }
+        shown = true;
+        PauseManager.Request(this);
     }
 
-    private void Start() => StartCoroutine(Play());
+    private void Start()
+    {
+        if (enabled) StartCoroutine(Play());
+    }
 
     private IEnumerator Play()
     {
-        PauseManager.Request(this);
-
         var canvas = ScreenKit.CreateCanvas("Prologue", 31000);
         Transform root = canvas.transform;
         var shade = ScreenKit.Box("Shade", root, Color.black);
@@ -71,7 +57,6 @@ public sealed class StoryPrologue : MonoBehaviour
             yield return null;
         }
         Destroy(canvas.gameObject);
-        Destroy(this);
     }
 
     private void OnDestroy() => PauseManager.Release(this);

@@ -84,7 +84,7 @@ public class StorySubtitles : MonoBehaviour
     void Build(Transform root)
     {
         var panel = ScreenKit.Box("Subtitle", root, ScreenKit.Hex(0x0c0909, 0.82f));
-        ScreenKit.Place(panel.rectTransform, new Vector2(0.5f, 0f), new Vector2(820f, 92f), new Vector2(0f, 240f), new Vector2(0.5f, 0f));   // 하단 타워 슬롯 위
+        ScreenKit.Place(panel.rectTransform, new Vector2(0.5f, 0f), new Vector2(820f, 92f), new Vector2(0f, 12f), new Vector2(0.5f, 0f));    // 화면 맨 아래
         group = panel.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
         group.blocksRaycasts = false;

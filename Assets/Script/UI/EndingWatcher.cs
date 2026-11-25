@@ -1,14 +1,12 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // WaveSystem의 클리어 / 게임 오버 상태를 감시하다가
 //   1) 엔딩 대화(StoryBook의 트루/배드 엔딩, 클릭으로 넘김)를 보여 주고
 //   2) 엔딩 화면(EndingScreen)을 띄움.
-// WaveSystem 코드는 건드리지 않음. 씬이 로드되면 WaveSystem 오브젝트에 자동으로 붙음.
+// WaveSystem 코드는 건드리지 않음. StoryManager가 자동으로 붙여 줌.
 [DisallowMultipleComponent]
-[RequireComponent(typeof(WaveSystem))]
 public sealed class EndingWatcher : MonoBehaviour
 {
     [Tooltip("전투가 멈춘 뒤 엔딩이 시작되기까지 기다리는 시간(초, 실제 시간)")]
@@ -18,22 +16,8 @@ public sealed class EndingWatcher : MonoBehaviour
     private bool started;
     private float endedAt = -1f;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void Register()
-    {
-        SceneManager.sceneLoaded -= Install;
-        SceneManager.sceneLoaded += Install;
-    }
-
-    private static void Install(Scene scene, LoadSceneMode mode)
-    {
-        foreach (GameObject root in scene.GetRootGameObjects())
-            foreach (WaveSystem ws in root.GetComponentsInChildren<WaveSystem>(true))
-                if (ws.GetComponent<EndingWatcher>() == null)
-                    ws.gameObject.AddComponent<EndingWatcher>();
-    }
-
-    private void Awake() => waves = GetComponent<WaveSystem>();
+    private void Start() =>
+        waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>();
 
     private void Update()
     {

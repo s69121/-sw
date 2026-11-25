@@ -191,6 +191,13 @@ public class StoryBook : ScriptableObject
     // ───────────────────────── 불러오기 ─────────────────────────
 
     static StoryBook cached;
+
+    // StoryManager에 연결된 대사 파일을 사용하도록 지정
+    public static void Use(StoryBook book)
+    {
+        if (book != null) cached = book;
+    }
+
     public static StoryBook Get()
     {
         if (cached != null) return cached;
