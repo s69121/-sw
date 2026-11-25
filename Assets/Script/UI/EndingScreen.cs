@@ -79,7 +79,7 @@ public class EndingScreen : MonoBehaviour
         bar.color = new Color(bar.color.r, bar.color.g, bar.color.b, 0f);
 
         var sub = ScreenKit.Text("Subtitle", root,
-            win ? "마왕이 쓰러지고, 폐허 위로 새벽이 밝았다." : "도시는 끝내 어둠에 삼켜졌다...",
+            win ? StoryBook.Get().clearSubtitle : StoryBook.Get().gameOverSubtitle,     // 문구는 StoryBook에서 수정
             26f, win ? ScreenKit.Hex(0xfff0d0) : ScreenKit.Hex(0xd8b0a8));
         ScreenKit.Place(sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(900f, 40f), new Vector2(0f, -52f));
         sub.characterSpacing = 4f;

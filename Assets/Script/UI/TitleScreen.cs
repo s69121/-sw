@@ -176,7 +176,10 @@ public class TitleScreen : MonoBehaviour
     {
         for (int i = 0; ; i++)
         {
-            string line = Broadcasts[i % Broadcasts.Length];
+            // 방송 문구는 StoryBook에서 수정. 비어 있으면 기본 문구 사용
+            string[] lines = StoryBook.Get().titleBroadcasts;
+            if (lines == null || lines.Length == 0) lines = Broadcasts;
+            string line = lines[i % lines.Length] ?? "";
             for (int c = 1; c <= line.Length; c++)
             {
                 broadcast.text = line.Substring(0, c);
