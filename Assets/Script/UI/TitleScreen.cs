@@ -32,6 +32,8 @@ public class TitleScreen : MonoBehaviour
     void Start()
     {
         Time.timeScale = 1f;
+        var book = StoryBook.Get();    // 화면의 글은 StoryBook(StoryManager)에서 수정
+        string titleText = StoryBook.Or(book.titleText, "TOWER MAKER");
         Transform root = ScreenKit.CreateCanvas("Title Screen Canvas", 100).transform;
 
         ScreenKit.BuildScene(root, ScreenKit.Dusk, backgroundSeed);
@@ -39,11 +41,11 @@ public class TitleScreen : MonoBehaviour
 
         // ── 타이틀 ──
         titleGroup = ScreenKit.Place(ScreenKit.Rect("Title", root), new Vector2(0.5f, 1f), new Vector2(900f, 220f), new Vector2(0f, -150f));
-        var shadow = ScreenKit.Text("Shadow", titleGroup, "TOWER MAKER", 104f, new Color(0f, 0f, 0f, 0.75f));
+        var shadow = ScreenKit.Text("Shadow", titleGroup, titleText, 104f, new Color(0f, 0f, 0f, 0.75f));
         ScreenKit.Place(shadow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(1000f, 130f), new Vector2(8f, 22f));
         shadow.fontStyle = FontStyles.Bold;
         shadow.characterSpacing = 4f;
-        title = ScreenKit.Text("Main", titleGroup, "TOWER MAKER", 104f, Color.white);
+        title = ScreenKit.Text("Main", titleGroup, titleText, 104f, Color.white);
         ScreenKit.Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(1000f, 130f), new Vector2(0f, 30f));
         title.fontStyle = FontStyles.Bold;
         title.characterSpacing = 4f;
@@ -53,7 +55,7 @@ public class TitleScreen : MonoBehaviour
         title.outlineColor = new Color32(26, 12, 10, 255);
 
         ScreenKit.HazardBar(titleGroup, 640f, new Vector2(0.5f, 0.5f), new Vector2(0f, -46f), new Vector2(0.5f, 0.5f));
-        var sub = ScreenKit.Text("Subtitle", titleGroup, "폐허 도시  ·  생존 디펜스", 26f, ScreenKit.Hex(0xe8d6c0));
+        var sub = ScreenKit.Text("Subtitle", titleGroup, book.titleSubtitle ?? "", 26f, ScreenKit.Hex(0xe8d6c0));
         ScreenKit.Place(sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(700f, 40f), new Vector2(0f, -84f));
         sub.characterSpacing = 14f;
 
@@ -65,9 +67,9 @@ public class TitleScreen : MonoBehaviour
         layout.childControlWidth = layout.childControlHeight = false;
         menu = menuRect.gameObject.AddComponent<MenuList>();
         Vector2 size = new Vector2(320f, 56f);
-        menu.Add("게임 시작", size, StartGame);
-        menu.Add("게임 방법", size, () => ShowHowTo(true));
-        menu.Add("종료", size, Quit);
+        menu.Add(StoryBook.Or(book.menuStart, "게임 시작"), size, StartGame);
+        menu.Add(StoryBook.Or(book.menuHowTo, "게임 방법"), size, () => ShowHowTo(true));
+        menu.Add(StoryBook.Or(book.menuQuit, "종료"), size, Quit);
 
         // ── 하단 긴급 방송 자막 ──
         var bar = ScreenKit.Box("Broadcast Bar", root, new Color(0f, 0f, 0f, 0.7f));
@@ -81,7 +83,7 @@ public class TitleScreen : MonoBehaviour
         ScreenKit.Place(broadcast.rectTransform, new Vector2(0f, 0.5f), new Vector2(1100f, 40f), new Vector2(50f, 0f), new Vector2(0f, 0.5f));
         StartCoroutine(BroadcastLoop());
 
-        var hint = ScreenKit.Text("Hint", root, "↑↓ 선택   Enter 결정", 15f, new Color(1f, 1f, 1f, 0.45f), TextAlignmentOptions.Right);
+        var hint = ScreenKit.Text("Hint", root, book.titleHint ?? "", 15f, new Color(1f, 1f, 1f, 0.45f), TextAlignmentOptions.Right);
         ScreenKit.Place(hint.rectTransform, new Vector2(1f, 0f), new Vector2(400f, 30f), new Vector2(-24f, 52f), new Vector2(1f, 0f));
 
         BuildHowTo(root);
@@ -152,22 +154,17 @@ public class TitleScreen : MonoBehaviour
         ScreenKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(720f, 420f), Vector2.zero);
         ScreenKit.HazardBar(panel.transform, 720f, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0.5f, 1f));
 
-        var h = ScreenKit.Text("Heading", panel.transform, "생존 수칙", 34f, ScreenKit.Hex(0xffb35a));
+        var book = StoryBook.Get();
+        var h = ScreenKit.Text("Heading", panel.transform, book.howToHeading ?? "", 34f, ScreenKit.Hex(0xffb35a));
         ScreenKit.Place(h.rectTransform, new Vector2(0.5f, 1f), new Vector2(680f, 50f), new Vector2(0f, -50f));
         h.characterSpacing = 10f;
 
-        string body =
-            "<color=#ffb35a>WASD</color>   폐허를 누비며 몰려오는 괴물을 피하기\n" +
-            "<color=#ffb35a>자재 수집</color>   건물 깊은 곳일수록 귀한 자재\n" +
-            "<color=#ffb35a>E</color>   인벤토리를 열어 자재로 타워 제작\n" +
-            "<color=#ffb35a>마우스 왼쪽</color>   타워 설치 — 타워가 알아서 싸운다\n\n" +
-            "밤마다 커지는 무리를 버티고 <color=#ff5a3a>마왕</color>을 쓰러뜨려라!";
-        var b = ScreenKit.Text("Body", panel.transform, body, 21f, ScreenKit.Hex(0xe0d6ca), TextAlignmentOptions.TopLeft);
+        var b = ScreenKit.Text("Body", panel.transform, book.howToBody ?? "", 21f, ScreenKit.Hex(0xe0d6ca), TextAlignmentOptions.TopLeft);
         b.textWrappingMode = TextWrappingModes.Normal;
         b.lineSpacing = 22f;
         ScreenKit.Place(b.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(620f, 260f), new Vector2(0f, -20f));
 
-        var close = ScreenKit.Text("Close", panel.transform, "아무 키나 눌러 닫기", 15f, new Color(1f, 1f, 1f, 0.45f));
+        var close = ScreenKit.Text("Close", panel.transform, book.howToClose ?? "", 15f, new Color(1f, 1f, 1f, 0.45f));
         ScreenKit.Place(close.rectTransform, new Vector2(0.5f, 0f), new Vector2(400f, 30f), new Vector2(0f, 26f));
         howTo.SetActive(false);
     }

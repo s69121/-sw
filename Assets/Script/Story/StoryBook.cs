@@ -71,6 +71,27 @@ public class StoryBook : ScriptableObject
 
     // ───────────────────────── 시작 화면 ─────────────────────────
 
+    [Header("시작 화면 (StartPage 씬)")]
+    public string titleText = "TOWER MAKER";
+    public string titleSubtitle = "폐허 도시  ·  생존 디펜스";
+    public string menuStart = "게임 시작";
+    public string menuHowTo = "게임 방법";
+    public string menuQuit = "종료";
+    [Tooltip("오른쪽 아래 조작 안내")]
+    public string titleHint = "↑↓ 선택   Enter 결정";
+
+    [Header("시작 화면 - 게임 방법 창")]
+    public string howToHeading = "생존 수칙";
+    [Tooltip("<color=#ffb35a>글자</color> 처럼 쓰면 색을 바꿀 수 있음")]
+    [TextArea(5, 10)]
+    public string howToBody =
+        "<color=#ffb35a>WASD</color>   폐허를 누비며 몰려오는 괴물을 피하기\n" +
+        "<color=#ffb35a>자재 수집</color>   건물 깊은 곳일수록 귀한 자재\n" +
+        "<color=#ffb35a>E</color>   인벤토리를 열어 자재로 타워 제작\n" +
+        "<color=#ffb35a>마우스 왼쪽</color>   타워 설치 — 타워가 알아서 싸운다\n\n" +
+        "밤마다 커지는 무리를 버티고 <color=#ff5a3a>마왕</color>을 쓰러뜨려라!";
+    public string howToClose = "아무 키나 눌러 닫기";
+
     [Header("시작 화면 하단 방송 자막 (반복)")]
     [TextArea(1, 3)]
     public string[] titleBroadcasts =
@@ -184,9 +205,22 @@ public class StoryBook : ScriptableObject
         L("코코로", "...그거면 됐어."),
         L("", "작은 심장 소리가 점점 느려지다가, 멈췄다.", Effect.HeartStop));
 
-    [Header("엔딩 화면 문구")]
+    [Header("엔딩 화면 - 클리어")]
+    [Tooltip("Resources/UI/GameClearTitle 이미지가 있으면 이미지가 대신 나옴")]
+    public string clearTitle = "SURVIVED";
     public string clearSubtitle = "인간은 신을 만들었다.";
+    public string clearRetry = "다시 하기";
+
+    [Header("엔딩 화면 - 게임 오버")]
+    public string gameOverTitle = "GAME OVER";
     public string gameOverSubtitle = "이 세계의 신은, 마왕 하나뿐이다.";
+    public string gameOverRetry = "다시 도전";
+
+    [Header("엔딩 화면 - 공통")]
+    public string toTitleButton = "타이틀로";
+
+    // 비어 있으면 기본 글자 사용
+    public static string Or(string text, string fallback) => string.IsNullOrEmpty(text) ? fallback : text;
 
     // ───────────────────────── 불러오기 ─────────────────────────
 
