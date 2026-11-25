@@ -52,10 +52,6 @@ public class MapUIManager : MonoBehaviour
 
         mapPanel.SetActive(isMapOpen);
 
-        // 지도가 열려 있는 동안 게임 일시정지 (닫으면 다시 진행)
-        if (isMapOpen) PauseManager.Request(this);
-        else PauseManager.Release(this);
-
         if (isMapOpen)
         {
             UpdateItemBadges();

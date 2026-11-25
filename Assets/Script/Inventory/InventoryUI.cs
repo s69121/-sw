@@ -88,7 +88,6 @@ public class InventoryUI : MonoBehaviour
     {
         if (open && BossEntranceSequence.IsPlaying) return; // 보스 등장 연출 중에는 열 수 없음
         inventoryPanel.SetActive(open);
-        SetPause(open);
     }
 
     void OnDisable()
