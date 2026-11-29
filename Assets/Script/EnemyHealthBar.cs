@@ -55,9 +55,8 @@ public class EnemyHealthBar : MonoBehaviour
             sharedCanvas = canvasObject.GetComponent<RectTransform>();
         }
         Canvas canvas = sharedCanvas.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceCamera;
-        canvas.worldCamera = Camera.main;
-        canvas.planeDistance = Mathf.Abs(canvas.worldCamera.transform.position.z);
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.worldCamera = null;
         canvas.overrideSorting = true;
         canvas.sortingLayerName = "Monster";
         canvas.sortingOrder = 1000;
@@ -204,7 +203,7 @@ public class EnemyHealthBar : MonoBehaviour
         }
         group.alpha = alpha;
         float y = desired.y;
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(sharedCanvas, new Vector2(desired.x, y), camera, out Vector2 position);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(sharedCanvas, new Vector2(desired.x, y), null, out Vector2 position);
         panel.localPosition = new Vector3(position.x, position.y, 0f);
     }
     // 카메라 영역과 안전 영역이 겹치는 부분을 구함.

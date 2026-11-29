@@ -49,6 +49,9 @@ TagManager:
   - name: Way
     uniqueID: 3981185071
     locked: 0
+  - name: Player
+    uniqueID: 123456789
+    locked: 0
   - name: Monster
     uniqueID: 3599871041
     locked: 0

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 // 도시 맵 정보 + 충돌 레이어 규칙 (Tools > City Map > Generate City Map 으로 생성된 CityMap 오브젝트에 붙음)
 //
@@ -38,6 +39,7 @@ public class CityMap : MonoBehaviour
     {
         Instance = this;
         ApplyLayerRules();
+        EnsurePlayerSortingLayerIsLit();
         if (GetComponent<CityZoneAnnouncement>() == null)
             gameObject.AddComponent<CityZoneAnnouncement>();
     }
@@ -91,5 +93,28 @@ public class CityMap : MonoBehaviour
         if (enemy >= 0 && wall >= 0) Physics2D.IgnoreLayerCollision(enemy, wall, false);
         if (player >= 0 && bounds >= 0) Physics2D.IgnoreLayerCollision(player, bounds, false);
         if (enemy >= 0 && bounds >= 0) Physics2D.IgnoreLayerCollision(enemy, bounds, false);
+    }
+
+    // 플레이어를 Monster에서 Player 정렬 레이어로 분리해도 기존 2D 조명을 그대로 받게 함.
+    private static void EnsurePlayerSortingLayerIsLit()
+    {
+        int playerSortingLayer = SortingLayer.NameToID(PlayerLayer);
+        int monsterSortingLayer = SortingLayer.NameToID("Monster");
+        if (!SortingLayer.IsValid(playerSortingLayer) || !SortingLayer.IsValid(monsterSortingLayer)) return;
+
+        Light2D[] lights = FindObjectsByType<Light2D>(FindObjectsSortMode.None);
+        foreach (Light2D light in lights)
+        {
+            int[] targets = light.targetSortingLayers;
+            if (targets == null) continue;
+            bool lightsMonster = false;
+            bool lightsPlayer = false;
+            for (int i = 0; i < targets.Length; i++)
+            {
+                if (targets[i] == monsterSortingLayer) lightsMonster = true;
+                if (targets[i] == playerSortingLayer) lightsPlayer = true;
+            }
+            if (lightsMonster && !lightsPlayer) light.AddTargetSortingLayer(playerSortingLayer);
+        }
     }
 }
