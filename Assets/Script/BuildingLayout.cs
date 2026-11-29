@@ -32,10 +32,7 @@ public static class BuildingLayout
     private static Vector2 origin;
     private static readonly Dictionary<string, Building> buildings = new Dictionary<string, Building>();
     private static Tilemap wallTilemap;
-    private static Tilemap groundTilemap;
     private static int wallMask;
-    private static readonly HashSet<Vector2Int> wallEnclosedCells = new HashSet<Vector2Int>();
-    private static bool wallEnclosedCellsBuilt;
 
     // 플레이 시작마다 초기화 (도메인 리로드를 꺼둔 프로젝트라 이전 플레이의 캐시가 남음)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -43,10 +40,7 @@ public static class BuildingLayout
     {
         cachedMap = null;
         wallTilemap = null;
-        groundTilemap = null;
         buildings.Clear();
-        wallEnclosedCells.Clear();
-        wallEnclosedCellsBuilt = false;
     }
 
     public static Building Get(string zoneName)
@@ -76,19 +70,11 @@ public static class BuildingLayout
         return b != null && b.interior.Contains(CellOf(world));
     }
 
-    // 전용 건물 바닥 타일과 벽으로 완전히 둘러싸인 공간을 모두 스폰 금지로 취급함.
+    // 스폰 금지 구역은 맵 생성 시 CityMap에 명시적으로 등록한 좌표만 사용함.
     public static bool IsInsideAnyWallEnclosedSpace(Vector2 world)
     {
-        if (!Ensure()) return false;
-        Vector3Int groundCell = groundTilemap != null
-            ? groundTilemap.WorldToCell(world)
-            : Vector3Int.zero;
-        TileBase floor = groundTilemap != null ? groundTilemap.GetTile(groundCell) : null;
-        if (floor != null && floor.name.StartsWith("floor_")) return true;
-
-        BuildWallEnclosedCells();
-        Vector2Int cell = CellOf(world);
-        return wallEnclosedCells.Contains(cell) || IsWallTile(cell);
+        CityMap map = CityMap.Instance;
+        return map != null && map.IsEnemySpawnBlocked(world);
     }
 
     private static bool Ensure()
@@ -101,16 +87,12 @@ public static class BuildingLayout
         cachedMap = map;
         origin = map.min;
         buildings.Clear();
-        wallEnclosedCells.Clear();
-        wallEnclosedCellsBuilt = false;
         wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
         int wallLayer = LayerMask.NameToLayer(CityMap.BuildingWallLayer);
         wallTilemap = null;
         // 문 타일이 있는 건물 벽 타일맵 (장애물 충돌용 PropColliders 타일맵은 제외)
         GameObject wallsGo = GameObject.Find("BuildingWalls");
         if (wallsGo != null) wallTilemap = wallsGo.GetComponent<Tilemap>();
-        GameObject groundGo = GameObject.Find("Ground");
-        if (groundGo != null) groundTilemap = groundGo.GetComponent<Tilemap>();
         if (wallTilemap == null)
             foreach (Tilemap tm in Object.FindObjectsByType<Tilemap>())
                 if (tm.gameObject.layer == wallLayer && tm.GetComponent<TilemapCollider2D>() != null && tm.name != "PropColliders")
@@ -124,59 +106,6 @@ public static class BuildingLayout
     private static bool IsWall(Vector2Int cell)
     {
         return Physics2D.OverlapBox(CenterOf(cell), new Vector2(0.8f, 0.8f), 0f, wallMask) != null;
-    }
-
-    private static bool IsWallTile(Vector2Int cell)
-    {
-        if (wallTilemap == null) return false;
-        return wallTilemap.GetTile(wallTilemap.WorldToCell(CenterOf(cell))) != null;
-    }
-
-    // 맵 외곽에서 벽 타일을 통과하지 않고 닿을 수 없는 칸을 실내로 계산함.
-    private static void BuildWallEnclosedCells()
-    {
-        if (wallEnclosedCellsBuilt || cachedMap == null || wallTilemap == null) return;
-        wallEnclosedCellsBuilt = true;
-
-        int width = Mathf.Max(1, Mathf.CeilToInt(cachedMap.max.x - cachedMap.min.x));
-        int height = Mathf.Max(1, Mathf.CeilToInt(cachedMap.max.y - cachedMap.min.y));
-        bool[,] walls = new bool[width, height];
-        bool[,] outside = new bool[width, height];
-        var queue = new Queue<Vector2Int>();
-
-        for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-                walls[x, y] = IsWallTile(new Vector2Int(x, y));
-
-        void AddOutside(int x, int y)
-        {
-            if (x < 0 || x >= width || y < 0 || y >= height || walls[x, y] || outside[x, y]) return;
-            outside[x, y] = true;
-            queue.Enqueue(new Vector2Int(x, y));
-        }
-
-        for (int x = 0; x < width; x++)
-        {
-            AddOutside(x, 0);
-            AddOutside(x, height - 1);
-        }
-        for (int y = 0; y < height; y++)
-        {
-            AddOutside(0, y);
-            AddOutside(width - 1, y);
-        }
-
-        while (queue.Count > 0)
-        {
-            Vector2Int cell = queue.Dequeue();
-            foreach (Vector2Int direction in Dir4)
-                AddOutside(cell.x + direction.x, cell.y + direction.y);
-        }
-
-        for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-                if (!walls[x, y] && !outside[x, y])
-                    wallEnclosedCells.Add(new Vector2Int(x, y));
     }
 
     private static bool IsDoor(Vector2Int cell)
