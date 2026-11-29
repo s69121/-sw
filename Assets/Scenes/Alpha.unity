@@ -39688,13 +39688,13 @@ MonoBehaviour:
   compactPanelSize: {x: 560, y: 96}
   topMargin: 14
   hurrySeconds: 10
-  holoPanel: {r: 0.02, g: 0.06, b: 0.14, a: 0.82}
-  holoFrame: {r: 0.2, g: 0.82, b: 1, a: 0.45}
-  holoCorner: {r: 0.3, g: 0.9, b: 1, a: 1}
-  holoBoss: {r: 1, g: 0.33, b: 0.28, a: 1}
-  holoText: {r: 0.86, g: 0.96, b: 1, a: 1}
-  holoDim: {r: 0.42, g: 0.68, b: 0.82, a: 1}
-  holoWarn: {r: 1, g: 0.78, b: 0.25, a: 1}
+  holoPanel: {r: 0.12, g: 0.045, b: 0.018, a: 0.88}
+  holoFrame: {r: 1, g: 0.38, b: 0.08, a: 0.62}
+  holoCorner: {r: 1, g: 0.52, b: 0.12, a: 1}
+  holoBoss: {r: 1, g: 0.24, b: 0.06, a: 1}
+  holoText: {r: 1, g: 0.9, b: 0.76, a: 1}
+  holoDim: {r: 0.78, g: 0.48, b: 0.27, a: 1}
+  holoWarn: {r: 1, g: 0.62, b: 0.08, a: 1}
 --- !u!4 &1586805451
 Transform:
   m_ObjectHideFlags: 0
