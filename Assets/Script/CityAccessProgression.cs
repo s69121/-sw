@@ -39,6 +39,40 @@ public sealed class CityAccessProgression : MonoBehaviour
     private bool factoryUnlocked;
     private bool labUnlocked;
 
+    public bool KeyCollected => keyCollected;
+    public bool FactoryUnlocked => factoryUnlocked;
+    public bool GeneratorPowered => generatorPowered;
+    public bool LabUnlocked => labUnlocked;
+
+    public bool TryGetGuideTarget(Vector2 playerPosition, out Vector2 target)
+    {
+        target = default;
+        if (!isActiveAndEnabled || prompt == null || labUnlocked) return false;
+
+        if (!keyCollected)
+        {
+            target = keyPosition;
+            return true;
+        }
+        if (factoryUnlocked && !generatorPowered)
+        {
+            target = generatorPosition;
+            return true;
+        }
+
+        List<LockedEntrance> doors = factoryUnlocked ? labDoors : factoryDoors;
+        float closest = float.PositiveInfinity;
+        foreach (LockedEntrance door in doors)
+        {
+            Vector2 position = door.blocker.transform.position;
+            float distance = (position - playerPosition).sqrMagnitude;
+            if (distance >= closest) continue;
+            closest = distance;
+            target = position;
+        }
+        return doors.Count > 0;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Register()
     {

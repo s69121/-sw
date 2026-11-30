@@ -53,6 +53,7 @@ public class HUDMiniMap : MonoBehaviour
     private float nextTowerScan;
     private Transform player;
     private WaveSystem waveSystem;
+    private CityObjectiveGuide objectiveGuide;
 
     // ===================== 자동 생성 =====================
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -93,6 +94,7 @@ public class HUDMiniMap : MonoBehaviour
         UpdateTowers();
         UpdateCameraView();
         playerDot.SetAsLastSibling();   // 플레이어가 항상 맨 위
+        if (objectiveGuide != null) objectiveGuide.Refresh(player);
     }
 
     private void Build()
@@ -148,6 +150,13 @@ public class HUDMiniMap : MonoBehaviour
         dotLayer.offsetMin = dotLayer.offsetMax = Vector2.zero;
 
         playerDot = NewDot("Player", playerColor, playerDotSize, true).rectTransform;
+
+        var access = CityMap.Instance.GetComponent<CityAccessProgression>();
+        if (access != null)
+        {
+            objectiveGuide = canvasGo.AddComponent<CityObjectiveGuide>();
+            objectiveGuide.Initialize(panel, access);
+        }
     }
 
     // 맵 범위를 칸 단위로 검사해 벽/바닥/안전 구역을 그린 텍스처 (시작할 때 한 번만)

@@ -4,6 +4,8 @@ using TMPro;
 
 public class TowerCraftUI : MonoBehaviour
 {
+    public static event System.Action TowerCrafted;
+
     public GameObject craftPanel;
     public TMP_Text towerName;
     public Transform materialListParent;
@@ -131,6 +133,7 @@ public class TowerCraftUI : MonoBehaviour
         Vector3 spawnPosition = previewSpawnPoint != null ? previewSpawnPoint.position : Vector3.zero;
 
         Instantiate(selectedBlueprint.previewPrefab, spawnPosition,Quaternion. identity);
+        TowerCrafted?.Invoke();
 
         Refresh();
     }
