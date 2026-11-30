@@ -79,7 +79,7 @@ public class AudioManager : MonoBehaviour
 
         bgmSource.Stop();
         bgmSource.clip = clip;
-        bgmSource.volume = bgmVolume;
+        bgmSource.volume = SoundSettings.BGMVolume;
         bgmSource.Play();
     }
 
@@ -177,12 +177,7 @@ public class AudioManager : MonoBehaviour
 
     public void PlayBombExplosion(Vector3 position)
     {
-        PlaySFXAtPosition(
-            bombExplosionSFX,
-            position,
-            15f,
-            0.8f
-        );
+        PlaySFXAtPosition( bombExplosionSFX, position, 15f, 0.8f * SoundSettings.TowerVolume);
     }
     public void PlayEnemyDeath(Vector3 position)
     {
@@ -192,5 +187,23 @@ public class AudioManager : MonoBehaviour
             enemyDeathHearDistance,
             enemyDeathVolume
         );
+    }
+    private void ApplyBGMVolume()
+    {
+        if (bgmSource != null)
+        {
+            bgmSource.volume = SoundSettings.BGMVolume;
+        }
+    }
+    private void OnEnable()
+    {
+        SoundSettings.OnVolumeChanged += ApplyBGMVolume;
+
+        ApplyBGMVolume();
+    }
+
+    private void OnDisable()
+    {
+        SoundSettings.OnVolumeChanged -= ApplyBGMVolume;
     }
 }

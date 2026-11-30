@@ -10,6 +10,7 @@ public sealed class ShockwaveTower : MonoBehaviour
 
     private readonly HashSet<Enemy> hitEnemies = new HashSet<Enemy>();
     private TowerStat stats;
+    private TowerSound towerSound;
     private float cooldown;
     private float pulseTimeRemaining;
     private float pulseRadius;
@@ -20,6 +21,7 @@ public sealed class ShockwaveTower : MonoBehaviour
     private void Awake()
     {
         stats = GetComponent<TowerStat>();
+        towerSound = GetComponent<TowerSound>();
         if (rangeRing != null) rangeRing.enabled = false;
         if (pulseRing != null) pulseRing.enabled = false;
     }
@@ -57,6 +59,23 @@ public sealed class ShockwaveTower : MonoBehaviour
 
         pulseTimeRemaining = pulseDuration;
         UpdatePulseVisual(0f);
+
+        if (towerSound == null)
+        {
+            towerSound = GetComponent<TowerSound>();
+        }
+
+        if (towerSound == null)
+        {
+            towerSound = GetComponentInChildren<TowerSound>();
+        }
+
+        if (towerSound == null)
+        {
+            towerSound = GetComponentInParent<TowerSound>();
+        }
+
+        towerSound?.PlayAttackSound();
 
         float damage = Mathf.Max(0f, stats.Damage * stats.DamagePlus);
         foreach (Collider2D collider in Physics2D.OverlapCircleAll(transform.position, pulseRadius))

@@ -10,6 +10,7 @@ public sealed class EnergyTower : MonoBehaviour
     [SerializeField, Min(1f)] private float maxDamageMultiplier = 3f;
 
     private TowerStat stats;
+    private TowerLoopSound towerLoopSound;
     private Enemy target;
     private float contactTime;
     private float tickTimer;
@@ -20,6 +21,7 @@ public sealed class EnergyTower : MonoBehaviour
     private void Awake()
     {
         stats = GetComponent<TowerStat>();
+        towerLoopSound = GetComponent<TowerLoopSound>();
         if (rangeRing != null) rangeRing.enabled = false;
         ClearTarget();
     }
@@ -96,6 +98,7 @@ public sealed class EnergyTower : MonoBehaviour
 
     private void DrawBeam()
     {
+        SetAttackSound(true);
         Vector2 direction = target.transform.position - transform.position;
         float distance = direction.magnitude;
         if (distance > 0.001f) transform.up = direction;
@@ -124,6 +127,7 @@ public sealed class EnergyTower : MonoBehaviour
 
     private void HideBeam()
     {
+        SetAttackSound(false);
         if (beamRenderer != null) beamRenderer.enabled = false;
     }
 
@@ -144,5 +148,24 @@ public sealed class EnergyTower : MonoBehaviour
         if (rangeRing.sprite == null) return;
         Vector3 size = rangeRing.sprite.bounds.size;
         rangeRing.transform.localScale = new Vector3(range * 2f / size.x, range * 2f / size.y, 1f);
+    }
+    private void SetAttackSound(bool attacking)
+    {
+        if (towerLoopSound == null)
+        {
+            towerLoopSound = GetComponent<TowerLoopSound>();
+        }
+
+        if (towerLoopSound == null)
+        {
+            towerLoopSound = GetComponentInChildren<TowerLoopSound>();
+        }
+
+        if (towerLoopSound == null)
+        {
+            towerLoopSound =GetComponentInParent<TowerLoopSound>();
+        }
+
+        towerLoopSound?.SetAttacking(attacking);
     }
 }

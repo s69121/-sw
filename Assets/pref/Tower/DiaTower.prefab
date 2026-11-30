@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 2859636634490385415}
   - component: {fileID: 3303378600849910362}
   - component: {fileID: 1102462745738529950}
+  - component: {fileID: -385666808646209814}
   m_Layer: 0
   m_Name: DiaTower
   m_TagString: Untagged
@@ -274,6 +275,24 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1.2437499, y: 1.5601363}
   m_EdgeRadius: 0
+--- !u!114 &-385666808646209814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261979463457121251}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30e5dc43cc75d53468d41ce9df7b2aec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerSound
+  attackClip: {fileID: 8300000, guid: 462b3e96390dd614b82e6a7b81bfae21, type: 3}
+  player: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  volume: 0.7
+  minSoundInterval: 0.1
 --- !u!1 &6979816038189634110
 GameObject:
   m_ObjectHideFlags: 0

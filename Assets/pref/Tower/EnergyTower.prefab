@@ -280,6 +280,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3034941942020825690}
   - component: {fileID: 3219590772445611096}
+  - component: {fileID: -3479648435351257082}
   m_Layer: 0
   m_Name: EnergyTower
   m_TagString: Untagged
@@ -320,6 +321,23 @@ MonoBehaviour:
   currentHealth: 0
   healthDecayPerSecond: 1
   healthBarFill: {fileID: 3431058532293727626}
+--- !u!114 &-3479648435351257082
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2556909411432809807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76d899e1637525842a370116a54d331c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerLoopSound
+  attackClip: {fileID: 8300000, guid: 746c1faa76cf1c04a9ad345468f72209, type: 3}
+  player: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  volume: 0.5
 --- !u!1 &4317905850565700015
 GameObject:
   m_ObjectHideFlags: 0

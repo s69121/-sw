@@ -258,6 +258,7 @@ GameObject:
   m_Component:
   - component: {fileID: 583028863838815114}
   - component: {fileID: 7032871080478857517}
+  - component: {fileID: 8084342119545173945}
   m_Layer: 0
   m_Name: GalaxyTower
   m_TagString: Untagged
@@ -298,6 +299,24 @@ MonoBehaviour:
   currentHealth: 0
   healthDecayPerSecond: 1
   healthBarFill: {fileID: 2484655906457766673}
+--- !u!114 &8084342119545173945
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5855642715264036504}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30e5dc43cc75d53468d41ce9df7b2aec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerSound
+  attackClip: {fileID: 8300000, guid: 462b3e96390dd614b82e6a7b81bfae21, type: 3}
+  player: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  volume: 0.7
+  minSoundInterval: 0.1
 --- !u!1 &7029878030809578132
 GameObject:
   m_ObjectHideFlags: 0

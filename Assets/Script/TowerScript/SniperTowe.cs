@@ -86,7 +86,20 @@ public class SniperTowe : MonoBehaviour
         effect.transform.position = (start + end) / 2f;
         effect.transform.rotation = Quaternion.Euler(0, 0, angle);
         effect.transform.localScale = new Vector3(distance, bulletSize, 1f);
+        if (towerSound == null)
+        {
+            towerSound = GetComponent<TowerSound>();
+        }
 
+        if (towerSound == null)
+        {
+            towerSound = GetComponentInChildren<TowerSound>();
+        }
+
+        if (towerSound == null)
+        {
+            towerSound = GetComponentInParent<TowerSound>();
+        }
         towerSound?.PlayAttackSound();
 
         if (target != null)

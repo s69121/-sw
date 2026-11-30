@@ -166,6 +166,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1599462055408107776}
   - component: {fileID: 6992793081975940313}
+  - component: {fileID: -6948421303163613680}
   m_Layer: 0
   m_Name: CopperTower
   m_TagString: Untagged
@@ -206,6 +207,24 @@ MonoBehaviour:
   currentHealth: 0
   healthDecayPerSecond: 1
   healthBarFill: {fileID: 5319668043293020941}
+--- !u!114 &-6948421303163613680
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3779017822643770734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30e5dc43cc75d53468d41ce9df7b2aec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerSound
+  attackClip: {fileID: 8300000, guid: 462b3e96390dd614b82e6a7b81bfae21, type: 3}
+  player: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  volume: 0.7
+  minSoundInterval: 0.1
 --- !u!1 &4448163379078623040
 GameObject:
   m_ObjectHideFlags: 0

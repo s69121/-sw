@@ -42,48 +42,6 @@ public class TowerSound : MonoBehaviour
                 player = playerObject.transform;
         }
     }
-    /*
-    public void PlayAttackSound()
-    {
-        if (attackClip == null)
-            return;
-
-        if (player == null)
-            return;
-
-        if (Time.time - lastSoundTime < minSoundInterval)
-            return;
-
-        float distance = Vector2.Distance(
-            transform.position,
-            player.position
-        );
-
-        if (distance >= maxHearDistance)
-            return;
-
-        float distanceVolume = 1f;
-
-        if (distance > fullVolumeDistance)
-        {
-            distanceVolume = Mathf.InverseLerp(
-                maxHearDistance,
-                fullVolumeDistance,
-                distance
-            );
-        }
-
-        float globalVolume = AudioManager.Instance != null
-            ? AudioManager.Instance.sfxVolume
-            : 1f;
-
-        audioSource.PlayOneShot(
-            attackClip,
-            volume * distanceVolume * globalVolume
-        );
-
-        lastSoundTime = Time.time;
-    }*/
     public void PlayAttackSound()
     {
         Debug.Log($"[{gameObject.name}] 공격음 재생 요청");
@@ -145,5 +103,12 @@ public class TowerSound : MonoBehaviour
         lastSoundTime = Time.time;
 
         Debug.Log($"[{gameObject.name}] 효과음 재생 실행 완료");
+    }
+    private void Update()
+    {
+        if (audioSource != null)
+        {
+            audioSource.volume = SoundSettings.TowerVolume;
+        }
     }
 }

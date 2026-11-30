@@ -371,6 +371,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3034941942020825690}
   - component: {fileID: 3219590772445611096}
+  - component: {fileID: 4488522172805813963}
   m_Layer: 0
   m_Name: ShockwaveTower
   m_TagString: Untagged
@@ -411,6 +412,24 @@ MonoBehaviour:
   currentHealth: 0
   healthDecayPerSecond: 1
   healthBarFill: {fileID: 3431058532293727626}
+--- !u!114 &4488522172805813963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2556909411432809807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30e5dc43cc75d53468d41ce9df7b2aec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerSound
+  attackClip: {fileID: 8300000, guid: 3278d10d142c5534bb89cd82df67e3a5, type: 3}
+  player: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  volume: 0.7
+  minSoundInterval: 0.2
 --- !u!1 &4317905850565700015
 GameObject:
   m_ObjectHideFlags: 0

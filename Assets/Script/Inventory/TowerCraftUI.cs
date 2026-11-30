@@ -11,6 +11,8 @@ public class TowerCraftUI : MonoBehaviour
     public Button craftButton;
 
     private ItemData selectedBlueprint;
+    [Header("지도 아이템 추적")]
+    public MapTrackingToast mapTrackingToast;
 
 
     [Header("제작 버튼 이미지")]
@@ -68,12 +70,31 @@ public class TowerCraftUI : MonoBehaviour
 
             // GameObject 프리팹 생성
             GameObject materialObj = Instantiate(materialTextPrefab,materialListParent);
+
             Transform iconTransform = materialObj.transform.Find("MaterialIcon");
 
-            if (iconTransform != null && iconTransform.TryGetComponent(out Image icon))
+            if (iconTransform != null &&iconTransform.TryGetComponent(out Image icon))
             {
                 icon.sprite = material.item.icon;
+                icon.raycastTarget = true;
+
+                ItemData materialItem = material.item;
+
+                Button iconButton =  iconTransform.GetComponent<Button>();
+
+                if (iconButton != null)
+                {
+                    iconButton.onClick.AddListener(() =>
+                    {
+                        TrackMaterialOnMap(materialItem);
+                    });
+                }
+                else
+                {
+                    Debug.LogWarning( "MaterialIcon에 Button이 없습니다.");
+                }
             }
+
             // 자식에 있는 TMP_Text 가져오기
             TMP_Text materialText = materialObj.GetComponentInChildren<TMP_Text>(true);
 
@@ -134,4 +155,26 @@ public class TowerCraftUI : MonoBehaviour
 
         Refresh();
     }
+
+    private void TrackMaterialOnMap(ItemData item)
+    {
+        if (item == null)
+            return;
+
+        // 지도 추적 대상 변경
+        MaterialMapTracker.TrackItem(item);
+
+        // 기존 버튼 클릭 효과음
+        AudioManager.Instance?.PlayButtonClick();
+
+        // 화면 하단 알림
+        if (mapTrackingToast != null)
+        {
+            mapTrackingToast.ShowMessage(
+                "지도에 아이템이 표시되었습니다");
+        }
+
+        Debug.Log("지도 추적 아이템: " + item.itemName);
+    }
+
 }

@@ -12,6 +12,8 @@ public class TitleScreen : MonoBehaviour
     [Tooltip("게임 시작 시 불러올 씬 이름 (Build Settings에 등록되어 있어야 함)")]
     public string gameScene = "Alpha";
     public int backgroundSeed = 1207;
+    [Header("게임 설정")]
+    public SettingsWindow settingsWindow;
 
     static readonly string[] Broadcasts =
     {
@@ -58,7 +60,7 @@ public class TitleScreen : MonoBehaviour
         sub.characterSpacing = 14f;
 
         // ── 메뉴 ──
-        var menuRect = ScreenKit.Place(ScreenKit.Rect("Menu", root), new Vector2(0.5f, 0.5f), new Vector2(340f, 220f), new Vector2(0f, -110f));
+        var menuRect = ScreenKit.Place(ScreenKit.Rect("Menu", root), new Vector2(0.5f, 0.5f), new Vector2(340f, 288f), new Vector2(0f, -110f));
         var layout = menuRect.gameObject.AddComponent<VerticalLayoutGroup>();
         layout.spacing = 12f;
         layout.childAlignment = TextAnchor.UpperCenter;
@@ -67,6 +69,7 @@ public class TitleScreen : MonoBehaviour
         Vector2 size = new Vector2(320f, 56f);
         menu.Add("게임 시작", size, StartGame);
         menu.Add("게임 방법", size, () => ShowHowTo(true));
+        menu.Add("게임 설정", size, ShowSettings);
         menu.Add("종료", size, Quit);
 
         // ── 하단 긴급 방송 자막 ──
@@ -85,7 +88,10 @@ public class TitleScreen : MonoBehaviour
         ScreenKit.Place(hint.rectTransform, new Vector2(1f, 0f), new Vector2(400f, 30f), new Vector2(-24f, 52f), new Vector2(1f, 0f));
 
         BuildHowTo(root);
-
+        if (settingsWindow != null)
+        {
+            settingsWindow.OnClosed += OnSettingsClosed;
+        }
         fader = ScreenFader.Create(root, 1f);
         StartCoroutine(fader.Fade(1f, 0f, 1.2f));
     }
@@ -141,6 +147,39 @@ public class TitleScreen : MonoBehaviour
 
     IEnumerator EnableMenuNextFrame() { yield return null; menu.Interactable = !leaving; }
 
+    void ShowSettings()
+    {
+        if (leaving)
+            return;
+
+        if (settingsWindow == null)
+        {
+            Debug.LogWarning(
+                "SettingsWindow가 연결되지 않았습니다."
+            );
+
+            return;
+        }
+
+        if (howTo != null && howTo.activeSelf)
+            return;
+
+        menu.Interactable = false;
+
+        settingsWindow.OpenSettings();
+
+        if (!settingsWindow.IsOpen)
+        {
+            menu.Interactable = !leaving;
+        }
+    }
+
+    void OnSettingsClosed()
+    {
+        StartCoroutine(EnableMenuNextFrame());
+    }
+
+
     void BuildHowTo(Transform root)
     {
         var shade = ScreenKit.Box("How To Play", root, new Color(0f, 0f, 0f, 0.72f));
@@ -192,6 +231,13 @@ public class TitleScreen : MonoBehaviour
         {
             t.alpha = 1f; yield return new WaitForSecondsRealtime(0.6f);
             t.alpha = 0.15f; yield return new WaitForSecondsRealtime(0.4f);
+        }
+    }
+    private void OnDestroy()
+    {
+        if (settingsWindow != null)
+        {
+            settingsWindow.OnClosed -= OnSettingsClosed;
         }
     }
 }

@@ -59,12 +59,38 @@ public class MiniMapItemBadges : MonoBehaviour
             if (h != null && h.itemPanel != null && h.itemPanel.activeInHierarchy) { hovering = true; break; }
         listGroup.alpha = hovering ? 0f : 1f;
         listGroup.blocksRaycasts = !hovering;
+        // 인벤토리 또는 지도에서 선택한 아이템
+        ItemData trackedItem = MaterialMapTracker.SelectedItem;
 
-        if (Time.unscaledTime >= nextScan)
+        ItemData currentItem =
+            selected != null ? selected.item : null;
+
+        // 추적 대상이 변경되었는지 확인
+        bool selectionChanged = currentItem != trackedItem;
+
+        if (selectionChanged)
+        {
+            // 목록에 없는 재료라면 목록에 추가
+            if (trackedItem != null &&
+                entries.Find(e => e.item == trackedItem) == null)
+            {
+                AddEntry(trackedItem);
+            }
+
+            selected = trackedItem != null
+                ? entries.Find(e => e.item == trackedItem)
+                : null;
+
+            UpdateSelectionVisuals();
+        }
+
+        // 선택이 바뀌면 즉시 스폰 위치 갱신
+        if (selectionChanged || Time.unscaledTime >= nextScan)
         {
             nextScan = Time.unscaledTime + 0.25f;
             Scan();
         }
+
         UpdateMarkers();
     }
 
@@ -94,7 +120,15 @@ public class MiniMapItemBadges : MonoBehaviour
     // ───────── 지도 위 실제 위치 표시 ─────────
     private void RebuildMarkers()
     {
-        foreach (RectTransform m in markers) if (m != null) Destroy(m.gameObject);
+        foreach (RectTransform m in markers)
+        {
+            if (m != null)
+            {
+                m.gameObject.SetActive(false);
+                Destroy(m.gameObject);
+            }
+        }
+
         markers.Clear();
         if (selected == null || owner == null || owner.mapPanel == null) return;
 
@@ -147,18 +181,47 @@ public class MiniMapItemBadges : MonoBehaviour
         return p.itemData.icon;
     }
 
+
     private void Select(Entry e)
     {
-        selected = selected == e ? null : e;
+        // 이미 선택한 아이템을 다시 클릭하면 해제
+        if (selected == e)
+        {
+            selected = null;
+            MaterialMapTracker.ClearTracking();
+        }
+        else
+        {
+            selected = e;
+            MaterialMapTracker.TrackItem(e.item);
+        }
+
+        UpdateSelectionVisuals();
+
+        // 현재 스폰된 아이템 위치 즉시 갱신
+        Scan();
+
+        nextScan = Time.unscaledTime + 0.25f;
+    }
+
+    private void UpdateSelectionVisuals()
+    {
         foreach (Entry x in entries)
         {
             bool on = x == selected;
-            x.slotBg.color = on ? selectedColor : slotColor;
-            x.frame.color = on ? Color.white : frameColor;
-            x.nameText.color = on ? Color.white : countColor;
+
+            x.slotBg.color =
+                on ? selectedColor : slotColor;
+
+            x.frame.color =
+                on ? Color.white : frameColor;
+
+            x.nameText.color =
+                on ? Color.white : countColor;
         }
-        RebuildMarkers();
     }
+
+
 
     // ───────── 목록 UI ─────────
     private void Build()
