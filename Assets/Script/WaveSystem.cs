@@ -340,10 +340,19 @@ public class WaveSystem : MonoBehaviour
             if (n > 0)
             {
                 Vector3 offset = (Vector3)(Random.insideUnitCircle * 1.2f);
-                if (IsWalkable(center + offset)) pos = center + offset;
+                Vector3 candidate = center + offset;
+                if (IsValidSpawn(candidate)) pos = candidate;
             }
             SpawnEnemy(wave, m, pos);
         }
+    }
+
+    // 소환 적 등 다른 생성 경로도 CityMap의 건물 차단 구역을 피하도록 위치를 보정함.
+    public Vector3 GetSafeSpawnPosition(Vector3 preferred)
+    {
+        CityMap map = CityMap.Instance;
+        if (map == null || IsValidSpawn(preferred)) return preferred;
+        return FindFallbackSpawn(preferred);
     }
 
     private IEnumerator SpawnBoss(Wave wave, int index)
@@ -384,7 +393,12 @@ public class WaveSystem : MonoBehaviour
     private Vector3 GetScreenEdgePosition()
     {
         Camera cam = Camera.main;
-        if (cam == null) return playerTarget != null ? playerTarget.position + Vector3.right * 15f : Vector3.zero;
+        if (cam == null)
+        {
+            Vector3 fallback = playerTarget != null ? playerTarget.position + Vector3.right * 15f : Vector3.zero;
+            if (CityMap.Instance == null || IsValidSpawn(fallback)) return fallback;
+            return FindFallbackSpawn(fallback);
+        }
         float depth = Mathf.Abs(cam.transform.position.z);
         Vector3 min = cam.ViewportToWorldPoint(new Vector3(0f, 0f, depth));
         Vector3 max = cam.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
@@ -406,8 +420,48 @@ public class WaveSystem : MonoBehaviour
             if (map == null) return candidate;
             if (IsValidSpawn(candidate)) return candidate;
         }
-        // 화면 바깥 자리가 전부 막혔으면 맵 안쪽의 가장 가까운 걸을 수 있는 칸
-        return EnemyNavigator.NearestWalkable(candidate);
+        // 화면 가장자리 후보가 모두 막히면 건물 밖의 걸을 수 있는 위치를 찾아 스폰함.
+        return FindFallbackSpawn(candidate);
+    }
+
+    private Vector3 FindFallbackSpawn(Vector3 preferred)
+    {
+        CityMap map = CityMap.Instance;
+        if (map == null) return preferred;
+
+        var candidates = new List<Vector3>();
+        Vector3 nearestOutside = default;
+        float nearestOutsideDistance = float.PositiveInfinity;
+        Rect bounds = map.Bounds;
+        int minX = Mathf.CeilToInt(bounds.xMin + 1f);
+        int maxX = Mathf.FloorToInt(bounds.xMax - 1f);
+        int minY = Mathf.CeilToInt(bounds.yMin + 1f);
+        int maxY = Mathf.FloorToInt(bounds.yMax - 1f);
+
+        for (int y = minY; y <= maxY; y++)
+            for (int x = minX; x <= maxX; x++)
+            {
+                Vector3 candidate = new Vector3(x + 0.5f, y + 0.5f, 0f);
+                if (BuildingLayout.IsInsideAnyWallEnclosedSpace(candidate)) continue;
+                float distance = (candidate - preferred).sqrMagnitude;
+                if (distance < nearestOutsideDistance)
+                {
+                    nearestOutsideDistance = distance;
+                    nearestOutside = candidate;
+                }
+                if (IsWalkable(candidate)) candidates.Add(candidate);
+            }
+
+        candidates.Sort((a, b) => (a - preferred).sqrMagnitude.CompareTo((b - preferred).sqrMagnitude));
+        if (playerTarget != null)
+            foreach (Vector3 candidate in candidates)
+                if (EnemyNavigator.CanReach(candidate, playerTarget.position)) return candidate;
+        if (candidates.Count > 0) return candidates[0];
+        if (!float.IsPositiveInfinity(nearestOutsideDistance)) return nearestOutside;
+
+        // 모든 구역이 차단된 비정상적인 맵에서도 스폰 이벤트를 버리지 않음.
+        return new Vector3(Mathf.Clamp(preferred.x, bounds.xMin + 1f, bounds.xMax - 1f),
+            Mathf.Clamp(preferred.y, bounds.yMin + 1f, bounds.yMax - 1f), 0f);
     }
 
     private bool IsWalkable(Vector3 pos)
@@ -425,6 +479,7 @@ public class WaveSystem : MonoBehaviour
         Rect inner = map.Bounds;
         inner.xMin += 1f; inner.yMin += 1f; inner.xMax -= 1f; inner.yMax -= 1f;
         if (!inner.Contains(pos)) return false;
+        if (BuildingLayout.IsInsideAnyWallEnclosedSpace(pos)) return false;
         if (!IsWalkable(pos)) return false;
         return playerTarget == null || EnemyNavigator.CanReach(pos, playerTarget.position);
     }

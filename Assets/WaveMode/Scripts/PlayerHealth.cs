@@ -12,6 +12,9 @@ public sealed class PlayerHealth : MonoBehaviour
     private float currentHealth;
     private float lastHitTime = -999f;
     private EnemyHealthBar healthBar;
+    private SpriteRenderer playerRenderer;
+    private Color originalColor = Color.white;
+    private Coroutine hitFlashRoutine;
 
     public float CurrentHealth => currentHealth;
     public float MaxHealth => maxHealth;
@@ -21,6 +24,8 @@ public sealed class PlayerHealth : MonoBehaviour
     private void Awake()
     {
         currentHealth = maxHealth;
+        playerRenderer = GetComponent<SpriteRenderer>();
+        if (playerRenderer != null) originalColor = playerRenderer.color;
         healthBar = EnemyHealthBar.Create(this, Vector3.up * 0.4f);
     }
 
@@ -40,7 +45,14 @@ public sealed class PlayerHealth : MonoBehaviour
 
         AudioManager.Instance?.PlayPlayerHit();
 
-        healthBar.SetHealth(currentHealth / maxHealth);
+        if (healthBar != null) healthBar.SetHealth(currentHealth / maxHealth);
+        if (playerRenderer == null) playerRenderer = GetComponent<SpriteRenderer>();
+        if (playerRenderer != null)
+        {
+            if (hitFlashRoutine == null) originalColor = playerRenderer.color;
+            if (hitFlashRoutine != null) StopCoroutine(hitFlashRoutine);
+            hitFlashRoutine = StartCoroutine(HitFlash());
+        }
         if (currentHealth == 0f)
         {
             WaveSystem[] waveSystems = FindObjectsByType<WaveSystem>();
@@ -50,4 +62,13 @@ public sealed class PlayerHealth : MonoBehaviour
     }
 
     public void ShowStun(float seconds) => healthBar.ShowStun(seconds);
+
+    private System.Collections.IEnumerator HitFlash()
+    {
+        const float duration = 0.08f;
+        playerRenderer.color = Color.red;
+        yield return new WaitForSeconds(duration);
+        if (playerRenderer != null) playerRenderer.color = originalColor;
+        hitFlashRoutine = null;
+    }
 }

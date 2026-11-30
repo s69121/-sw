@@ -17,15 +17,15 @@ public class WaveTimerUI : MonoBehaviour
     [Tooltip("남은 준비 시간이 이 값(초) 이하가 되면 경고색으로 깜박임")]
     public float hurrySeconds = 10f;
 
-    // 홀로그램 테마 (E/M 버튼의 시안 네온 + 제작대 청사진 테두리와 맞춤)
-    [Header("색 (홀로그램 테마)")]
-    public Color holoPanel = new Color(0.02f, 0.06f, 0.14f, 0.82f);    // 어두운 남색 반투명
-    public Color holoFrame = new Color(0.2f, 0.82f, 1f, 0.45f);        // 얇은 시안 테두리
-    public Color holoCorner = new Color(0.3f, 0.9f, 1f, 1f);           // 모서리 브래킷
-    public Color holoBoss = new Color(1f, 0.33f, 0.28f);               // 마왕 출현 표시
-    public Color holoText = new Color(0.86f, 0.96f, 1f);
-    public Color holoDim = new Color(0.42f, 0.68f, 0.82f);
-    public Color holoWarn = new Color(1f, 0.78f, 0.25f);
+    // 어두운 갈색 패널에 주황색 테두리와 따뜻한 크림색 텍스트를 사용함.
+    [Header("색 (주황색 테마)")]
+    public Color holoPanel = new Color(0.12f, 0.045f, 0.018f, 0.88f);
+    public Color holoFrame = new Color(1f, 0.38f, 0.08f, 0.62f);
+    public Color holoCorner = new Color(1f, 0.52f, 0.12f, 1f);
+    public Color holoBoss = new Color(1f, 0.24f, 0.06f);
+    public Color holoText = new Color(1f, 0.9f, 0.76f);
+    public Color holoDim = new Color(0.78f, 0.48f, 0.27f);
+    public Color holoWarn = new Color(1f, 0.62f, 0.08f);
 
     private GameObject canvasRoot;
     private TextMeshProUGUI headline;
@@ -85,7 +85,7 @@ public class WaveTimerUI : MonoBehaviour
         progressFill.color = holoCorner;
     }
 
-    // 얇은 시안 테두리 + 네 모서리 브래킷 (제작대 청사진 타일과 같은 모양)
+    // 얇은 주황색 테두리와 네 모서리 브래킷
     private void BuildFrame(RectTransform panel)
     {
         const float edge = 1.5f, arm = 22f, thick = 3f;

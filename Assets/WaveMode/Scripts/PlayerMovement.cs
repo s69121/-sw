@@ -21,6 +21,7 @@ public sealed class PlayerMovement : MonoBehaviour
     // 적에게 둘러싸여 밀릴 때 벽을 통과해 튕겨 나가는 것 방지
     private int wallMask;
     private Vector2 lastSafePosition;
+    private const float ExternalRepositionDistance = 0.2f;
 
     // 애니메이션에서 이동 입력을 읽음.
     public Vector2 MoveInput => moveInput;
@@ -57,8 +58,37 @@ public sealed class PlayerMovement : MonoBehaviour
     // 직전 물리 스텝 결과, 플레이어 발 중심이 벽 타일을 가로질렀거나 벽 안에 들어갔으면 마지막 안전 위치로 되돌림
     private void KeepInsideWalls()
     {
+        Vector2 transformPosition = transform.position;
+        if ((transformPosition - body.position).sqrMagnitude > 0.0001f &&
+            (transformPosition - lastSafePosition).sqrMagnitude > ExternalRepositionDistance * ExternalRepositionDistance)
+        {
+            body.position = transformPosition;
+            Physics2D.SyncTransforms();
+        }
+
         Vector2 pos = body.position;
         Vector2 feet = FeetOffset;
+        bool externallyRepositioned = (pos - lastSafePosition).sqrMagnitude >
+                                      ExternalRepositionDistance * ExternalRepositionDistance;
+        if (externallyRepositioned)
+        {
+            // Moving the player in the Scene view while the game is paused is an intentional
+            // reposition, not movement through every wall between the old and new locations.
+            // Adopt the new point if it is clear; keep wall protection for placements inside a wall.
+            if (Physics2D.OverlapPoint(pos + feet, wallMask) != null)
+            {
+                body.position = lastSafePosition;
+                transform.position = new Vector3(lastSafePosition.x, lastSafePosition.y, transform.position.z);
+                body.linearVelocity = Vector2.zero;
+            }
+            else
+            {
+                lastSafePosition = pos;
+                body.linearVelocity = Vector2.zero;
+            }
+            return;
+        }
+
         bool crossed = (pos - lastSafePosition).sqrMagnitude > 0.000001f
                        && Physics2D.Linecast(lastSafePosition + feet, pos + feet, wallMask).collider != null;
         bool insideWall = Physics2D.OverlapPoint(pos + feet, wallMask) != null;

@@ -50,13 +50,20 @@ public static class FortressBuilder
         cache.Clear();
         string log = "";
         float half = (map.max.x - map.min.x) / 2f;
+        map.spawnBlockedAreas.RemoveAll(a => a != null && a.name.StartsWith("거점 내부:"));
         foreach (var f in Fortresses)
         {
             ClearLot(f.bx, f.by);
             switch (f.kind)
             {
-                case Kind.Bunker: Bunker(f.bx, f.by); break;
-                case Kind.TwinGate: TwinGate(f.bx, f.by); break;
+                case Kind.Bunker:
+                    Bunker(f.bx, f.by);
+                    AddSpawnBlockedArea(map, f.bx, f.by, "거점 내부: 벙커", 5, 5, 18, 18);
+                    break;
+                case Kind.TwinGate:
+                    TwinGate(f.bx, f.by);
+                    AddSpawnBlockedArea(map, f.bx, f.by, "거점 내부: 관문 요새", 4, 4, 19, 19);
+                    break;
                 case Kind.Alley: Alley(f.bx, f.by); break;
             }
             map.zones.RemoveAll(z => z.name == f.zone);
@@ -71,6 +78,18 @@ public static class FortressBuilder
         EditorUtility.SetDirty(map);
         EditorUtility.SetDirty(ground); EditorUtility.SetDirty(decor); EditorUtility.SetDirty(walls);
         return "거점 생성: " + log;
+    }
+
+    private static void AddSpawnBlockedArea(CityMap map, int bx, int by, string name,
+        int ix0, int iy0, int ix1, int iy1)
+    {
+        float half = (map.max.x - map.min.x) / 2f;
+        map.spawnBlockedAreas.Add(new CityMap.SpawnBlockedArea
+        {
+            name = name,
+            rect = new Rect(LX(bx, ix0) - half, LY(by, iy0) - half,
+                ix1 - ix0 + 1, iy1 - iy0 + 1),
+        });
     }
 
     // ===================== 거점 1: 벙커 (입구 1개) =====================

@@ -36477,7 +36477,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 594309317
-  m_SortingLayer: 15
+  m_SortingLayer: 16
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
@@ -38056,6 +38056,175 @@ MonoBehaviour:
       width: 24
       height: 24
     blockEnemy: 0
+  spawnBlockedAreas:
+  - name: "\uC57C\uC801\uC7A5 \uB0B4\uBD80"
+    rect:
+      serializedVersion: 2
+      x: -59.999577
+      y: -60.003944
+      width: 23.998493
+      height: 24.007664
+  - name: "\uD3D0\uD5C8 0,1 (3,2)"
+    rect:
+      serializedVersion: 2
+      x: -56.998924
+      y: -26.003302
+      width: 6.0053864
+      height: 7.0030403
+  - name: "\uD3D0\uD5C8 0,1 (1,14)"
+    rect:
+      serializedVersion: 2
+      x: -59.0008
+      y: -14.008089
+      width: 9.996788
+      height: 8.011798
+  - name: "\uD3D0\uD5C8 0,1 (13,13)"
+    rect:
+      serializedVersion: 2
+      x: -47.001396
+      y: -14.998903
+      width: 10.00869
+      height: 6.0035534
+  - name: "\uACF5\uC7A5 \uB0B4\uBD80"
+    rect:
+      serializedVersion: 2
+      x: -59.007027
+      y: 10.992976
+      width: 22.009144
+      height: 16.00914
+  - name: "\uD3D0\uD5C8 0,3 (2,2)"
+    rect:
+      serializedVersion: 2
+      x: -58.012703
+      y: 38.02863
+      width: 8.046074
+      height: 8.963402
+  - name: "\uD3D0\uD5C8 0,3 (2,15)"
+    rect:
+      serializedVersion: 2
+      x: -58.01336
+      y: 50.985397
+      width: 9.013363
+      height: 7.0146027
+  - name: "\uD3D0\uD5C8 0,3 (14,1)"
+    rect:
+      serializedVersion: 2
+      x: -46.030544
+      y: 37.027786
+      width: 8.080532
+      height: 5.963867
+  - name: "\uD3D0\uD5C8 0,3 (16,13)"
+    rect:
+      serializedVersion: 2
+      x: -44.097958
+      y: 48.87916
+      width: 7.1044273
+      height: 10.195919
+  - name: "\uD3D0\uD5C8 1,0 (1,2)"
+    rect:
+      serializedVersion: 2
+      x: -27.015924
+      y: -57.997787
+      width: 9.031858
+      height: 7.9774284
+  - name: "\uD3D0\uD5C8 1,0 (4,13)"
+    rect:
+      serializedVersion: 2
+      x: -24.015926
+      y: -46.97964
+      width: 6.013712
+      height: 7.9592857
+  - name: "\uD3D0\uD5C8 1,0 (14,15)"
+    rect:
+      serializedVersion: 2
+      x: -14.015925
+      y: -45.015926
+      width: 7.995572
+      height: 5.9955673
+  - name: "\uC8FC\uCC28\uC7A5 \uAD00\uB9AC \uBD80\uC2A4"
+    rect:
+      serializedVersion: 2
+      x: -26.040932
+      y: 36.939426
+      width: 3.0524025
+      height: 3.0818672
+  - name: "\uD3D0\uD5C8 2,0 (5,1)"
+    rect:
+      serializedVersion: 2
+      x: 8.986857
+      y: -59.013145
+      width: 6.026288
+      height: 8.972015
+  - name: "\uD3D0\uD5C8 2,0 (1,13)"
+    rect:
+      serializedVersion: 2
+      x: 5.013174
+      y: -46.986824
+      width: 9.989075
+      height: 6.00449
+  - name: "\uD3D0\uD5C8 2,0 (13,1)"
+    rect:
+      serializedVersion: 2
+      x: 16.988352
+      y: -58.94971
+      width: 10.002649
+      height: 9.920063
+  - name: "\uD3D0\uD5C8 2,0 (14,14)"
+    rect:
+      serializedVersion: 2
+      x: 17.968765
+      y: -46.01512
+      width: 7.04636
+      height: 8.014133
+  - name: "\uC57C\uC801\uC7A5 \uB0B4\uBD80"
+    rect:
+      serializedVersion: 2
+      x: 3.9906528
+      y: 3.993302
+      width: 24.017584
+      height: 24.017582
+  - name: "\uACBD\uCC30\uC11C \uB0B4\uBD80"
+    rect:
+      serializedVersion: 2
+      x: 37.984875
+      y: -56.01513
+      width: 20.030258
+      height: 16.09793
+  - name: "\uC8FC\uCC28\uC7A5 \uAD00\uB9AC \uBD80\uC2A4"
+    rect:
+      serializedVersion: 2
+      x: 54.990913
+      y: -27.026634
+      width: 3.026947
+      height: 3.0181713
+  - name: "\uD3D0\uD5C8 3,2 (3,14)"
+    rect:
+      serializedVersion: 2
+      x: 35.890427
+      y: 3.9052205
+      width: 24.164837
+      height: 24.17696
+  - name: "\uC5F0\uAD6C\uC18C \uB0B4\uBD80"
+    rect:
+      serializedVersion: 2
+      x: 37.99138
+      y: 38.99138
+      width: 20.018478
+      height: 18.030949
+  - name: "\uAC70\uC810 \uB0B4\uBD80: \uBC99\uCEE4"
+    rect:
+      serializedVersion: 2
+      x: -24.004927
+      y: 7.9976377
+      width: 16.014807
+      height: 16.012241
+  - name: "\uAC70\uC810 \uB0B4\uBD80: \uAD00\uBB38 \uC694\uC0C8"
+    rect:
+      serializedVersion: 2
+      x: 6.975232
+      y: -25.008501
+      width: 18.030766
+      height: 17.99827
 --- !u!4 &947159477
 Transform:
   m_ObjectHideFlags: 0
@@ -39519,13 +39688,13 @@ MonoBehaviour:
   compactPanelSize: {x: 560, y: 96}
   topMargin: 14
   hurrySeconds: 10
-  holoPanel: {r: 0.02, g: 0.06, b: 0.14, a: 0.82}
-  holoFrame: {r: 0.2, g: 0.82, b: 1, a: 0.45}
-  holoCorner: {r: 0.3, g: 0.9, b: 1, a: 1}
-  holoBoss: {r: 1, g: 0.33, b: 0.28, a: 1}
-  holoText: {r: 0.86, g: 0.96, b: 1, a: 1}
-  holoDim: {r: 0.42, g: 0.68, b: 0.82, a: 1}
-  holoWarn: {r: 1, g: 0.78, b: 0.25, a: 1}
+  holoPanel: {r: 0.12, g: 0.045, b: 0.018, a: 0.88}
+  holoFrame: {r: 1, g: 0.38, b: 0.08, a: 0.62}
+  holoCorner: {r: 1, g: 0.52, b: 0.12, a: 1}
+  holoBoss: {r: 1, g: 0.24, b: 0.06, a: 1}
+  holoText: {r: 1, g: 0.9, b: 0.76, a: 1}
+  holoDim: {r: 0.78, g: 0.48, b: 0.27, a: 1}
+  holoWarn: {r: 1, g: 0.62, b: 0.08, a: 1}
 --- !u!4 &1586805451
 Transform:
   m_ObjectHideFlags: 0

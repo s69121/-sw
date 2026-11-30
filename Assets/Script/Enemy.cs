@@ -223,8 +223,11 @@ public class Enemy : MonoBehaviour
             if (i > 0 && traitSettings.summonSpawnDelay > 0)
                 yield return new WaitForSeconds(traitSettings.summonSpawnDelay);
             if (health <= 0) yield break;
+            Vector3 spawnPosition = owningWave != null
+                ? owningWave.GetSafeSpawnPosition(transform.position)
+                : transform.position;
             GameObject instance = Instantiate(candidates[UnityEngine.Random.Range(0, candidates.Count)],
-                transform.position, Quaternion.identity);
+                spawnPosition, Quaternion.identity);
             Enemy unit = instance.GetComponent<Enemy>();
             unit.InitializeSummoned(this);
             livingSummons.Add(unit);

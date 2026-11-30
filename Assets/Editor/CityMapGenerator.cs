@@ -152,6 +152,7 @@ public static class CityMapGenerator
         mapInfo.min = new Vector2(-half, -half);
         mapInfo.max = new Vector2(half, half);
         mapInfo.zones.Clear();
+        mapInfo.spawnBlockedAreas.Clear();
 
         GameObject gridObj = new GameObject("Grid", typeof(Grid));
         gridObj.transform.SetParent(root.transform, false);
@@ -453,6 +454,18 @@ public static class CityMapGenerator
         });
     }
 
+    // Explicit no-spawn rectangle for the interior of a generated wall structure.
+    private static void AddSpawnBlockedArea(int bx, int by, string name, int ix0, int iy0, int ix1, int iy1)
+    {
+        float half = MapSize / 2f;
+        mapInfo.spawnBlockedAreas.Add(new CityMap.SpawnBlockedArea
+        {
+            name = name,
+            rect = new Rect(LX(bx, ix0) - half, LY(by, iy0) - half,
+                ix1 - ix0 + 1, iy1 - iy0 + 1),
+        });
+    }
+
     // ----- 폐허 (무너진 건물 뼈대 + 잔해) : 충돌체 없음 -----
     private static void Ruins(int bx, int by)
     {
@@ -506,6 +519,7 @@ public static class CityMapGenerator
                 occupied.Add(p);
             }
         }
+        AddSpawnBlockedArea(bx, by, $"폐허 {bx},{by} ({ix0},{iy0})", ix0 + 1, iy0 + 1, ix1 - 1, iy1 - 1);
     }
 
     // ----- 광장 (시작 지점): 부서진 분수대 + 생존자 모닥불 -----
@@ -569,6 +583,7 @@ public static class CityMapGenerator
             WallTile(bx, by, LotSize - 1, i, gate ? "gate_v" : "fence_v");
         }
         AddZone(bx, by, "공원", 0, 0, LotSize - 1, LotSize - 1, true);
+        AddSpawnBlockedArea(bx, by, "공원 내부", 1, 1, LotSize - 2, LotSize - 2);
 
         // 벤치 (일부 부서짐)
         foreach (int i in new[] { 4, 8, 15, 19 })
@@ -606,6 +621,7 @@ public static class CityMapGenerator
         WallTile(bx, by, x1, 12, "door_steel");
         WallTile(bx, by, x1, 13, "door_steel");
         AddZone(bx, by, "공장", x0, y0, x1, y1, true);
+        AddSpawnBlockedArea(bx, by, "공장 내부", x0 + 1, y0 + 1, x1 - 1, y1 - 1);
 
         // 사무실 (오른쪽 위) 칸막이 벽
         for (int ix = 16; ix <= x1 - 1; ix++) if (ix != 18) WallTile(bx, by, ix, 16, "wall_factory");
@@ -713,6 +729,7 @@ public static class CityMapGenerator
         Inside(bx, by, 14, 18, "debris");
 
         AddZone(bx, by, "경찰서", FX0, FY0, FX1, FY1, true);
+        AddSpawnBlockedArea(bx, by, "경찰서 내부", FX0 + 1, FY0 + 1, FX1 - 1, FY1 - 1);
 
         // 앞마당: 버려진 경찰차 + 모래주머니 바리케이드
         PlaceCar(LX(bx, 3), LY(by, 1), "police_car", vertical: true);
@@ -768,6 +785,7 @@ public static class CityMapGenerator
             WallTile(bx, by, 15, iy, "glass_wall");
         }
         AddZone(bx, by, "연구소", RX0, RY0, RX1, RY1, true);
+        AddSpawnBlockedArea(bx, by, "연구소 내부", RX0 + 1, RY0 + 1, RX1 - 1, RY1 - 1);
 
         // 창고: 위험물 드럼통 + 상자
         Inside(bx, by, 3, 4, "barrel_hazard");
@@ -839,6 +857,7 @@ public static class CityMapGenerator
                 if (!edge) { Set(ground, LX(bx, ix), LY(by, iy), "floor_police"); continue; }
                 WallTile(bx, by, ix, iy, ix == boothX + 1 && iy == 3 ? "door_steel" : "wall_police");
             }
+        AddSpawnBlockedArea(bx, by, "주차장 관리 부스", boothX + 1, 2, boothX + 1, 2);
 
         // 주차 칸 4줄 (각 2칸 높이, 칸마다 흰 선) + 통로
         string[] cars = { "car_burnt", "car_rust_red", "car_rust_blue", "car_burnt", "police_car" };
@@ -876,6 +895,7 @@ public static class CityMapGenerator
             WallTile(bx, by, 0, i, mid && (first == 2 || second == 2) ? "gate_v" : "fence_v");
             WallTile(bx, by, LotSize - 1, i, mid && (first == 3 || second == 3) ? "gate_v" : "fence_v");
         }
+        AddSpawnBlockedArea(bx, by, "야적장 내부", 1, 1, LotSize - 2, LotSize - 2);
 
         // 컨테이너 더미: 2칸 폭 기둥 4열 x 2단. 일부는 빠지거나 짧아져서 통로(3칸)가 갈라짐
         foreach (int cx in new[] { 3, 8, 14, 19 })

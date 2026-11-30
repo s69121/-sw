@@ -70,6 +70,13 @@ public static class BuildingLayout
         return b != null && b.interior.Contains(CellOf(world));
     }
 
+    // 스폰 금지 구역은 맵 생성 시 CityMap에 명시적으로 등록한 좌표만 사용함.
+    public static bool IsInsideAnyWallEnclosedSpace(Vector2 world)
+    {
+        CityMap map = CityMap.Instance;
+        return map != null && map.IsEnemySpawnBlocked(world);
+    }
+
     private static bool Ensure()
     {
         CityMap map = CityMap.Instance;

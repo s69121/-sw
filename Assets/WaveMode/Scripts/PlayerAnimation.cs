@@ -44,7 +44,7 @@ public sealed class PlayerAnimation : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
         if (spriteRenderer == null)
             spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
-        spriteRenderer.sortingLayerName = "Monster";
+        spriteRenderer.sortingLayerName = "Player";
 
         LoadDirection(facingDirection);
         idleFrames = LoadIdleFrames();
