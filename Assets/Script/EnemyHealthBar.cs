@@ -58,9 +58,9 @@ public class EnemyHealthBar : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.worldCamera = null;
         canvas.overrideSorting = true;
-        // 체력 바 레이어 '999'로 설정
+        // 체력 바 레이어 더 낮춤.
         canvas.sortingLayerName = "Default";
-        canvas.sortingOrder = 999;
+        canvas.sortingOrder = -2;
         GameObject item = new GameObject("Health - " + label, typeof(RectTransform), typeof(CanvasGroup));
         EnemyHealthBar bar = item.AddComponent<EnemyHealthBar>();
         bar.source = enemy;
