@@ -29,6 +29,7 @@ public class EndingScreen : MonoBehaviour
     IEnumerator Play()
     {
         bool win = victory;
+        var book = StoryBook.Get();    // 화면의 글은 StoryBook(StoryManager)에서 수정
         var canvas = ScreenKit.CreateCanvas("Ending Canvas", 32000);
         canvas.transform.SetParent(transform, false);
         Transform root = canvas.transform;
@@ -60,7 +61,7 @@ public class EndingScreen : MonoBehaviour
         }
         else
         {
-            var t = ScreenKit.Text("Text", titleRect, win ? "SURVIVED" : "GAME OVER", 120f, Color.white);
+            var t = ScreenKit.Text("Text", titleRect, win ? StoryBook.Or(book.clearTitle, "SURVIVED") : StoryBook.Or(book.gameOverTitle, "GAME OVER"), 120f, Color.white);
             ScreenKit.Stretch(t.rectTransform);
             t.fontStyle = FontStyles.Bold;
             t.characterSpacing = 6f;
@@ -79,7 +80,7 @@ public class EndingScreen : MonoBehaviour
         bar.color = new Color(bar.color.r, bar.color.g, bar.color.b, 0f);
 
         var sub = ScreenKit.Text("Subtitle", root,
-            win ? "마왕이 쓰러지고, 폐허 위로 새벽이 밝았다." : "도시는 끝내 어둠에 삼켜졌다...",
+            (win ? book.clearSubtitle : book.gameOverSubtitle) ?? "",
             26f, win ? ScreenKit.Hex(0xfff0d0) : ScreenKit.Hex(0xd8b0a8));
         ScreenKit.Place(sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(900f, 40f), new Vector2(0f, -52f));
         sub.characterSpacing = 4f;
@@ -96,8 +97,8 @@ public class EndingScreen : MonoBehaviour
         menu = menuRect.gameObject.AddComponent<MenuList>();
         menu.Interactable = false;
         Vector2 bsize = new Vector2(280f, 54f);
-        menu.Add(win ? "다시 하기" : "다시 도전", bsize, () => Leave(SceneManager.GetActiveScene().name));
-        menu.Add("타이틀로", bsize, () => Leave(TitleSceneName));
+        menu.Add(win ? StoryBook.Or(book.clearRetry, "다시 하기") : StoryBook.Or(book.gameOverRetry, "다시 도전"), bsize, () => Leave(SceneManager.GetActiveScene().name));
+        menu.Add(StoryBook.Or(book.toTitleButton, "타이틀로"), bsize, () => Leave(TitleSceneName));
 
         fader = ScreenFader.Create(root, 0f);
 

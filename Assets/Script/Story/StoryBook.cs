@@ -1,0 +1,249 @@
+using System;
+using UnityEngine;
+
+// 게임의 모든 스토리 대사를 모아 둔 파일.
+// Assets/Resources/Story/StoryBook.asset 을 클릭하면 Inspector에서 대사를 고칠 수 있음.
+//   - 이름(speaker)을 비우면 내레이션(가운데 정렬, 기울임)으로 표시
+//   - 자동 자막의 표시 시간(seconds)이 0이면 기본 시간을 사용
+[CreateAssetMenu(fileName = "StoryBook", menuName = "Story/Story Book")]
+public class StoryBook : ScriptableObject
+{
+    public enum Effect
+    {
+        [InspectorName("없음")] None,
+        [InspectorName("탑에 불이 켜짐")] TowersLight,
+        [InspectorName("하얀 섬광 (기억이 돌아옴)")] Flash,
+        [InspectorName("소녀 실루엣 등장")] Silhouette,
+        [InspectorName("탑이 꺼지며 어두워짐")] LightsOut,
+        [InspectorName("심장이 멈춤")] HeartStop,
+    }
+
+    [Serializable]
+    public class Line
+    {
+        [Tooltip("말하는 사람. 비우면 내레이션")]
+        public string speaker;
+        [TextArea(1, 4)] public string text;
+        [Tooltip("자동 자막일 때 화면에 머무는 시간(초). 0이면 기본값")]
+        [Min(0f)] public float seconds;
+        [Tooltip("이 대사가 나올 때 함께 재생할 연출 (엔딩에서만 사용)")]
+        public Effect effect;
+
+        public Line() { }
+        public Line(string speaker, string text, Effect effect = Effect.None, float seconds = 0f)
+        {
+            this.speaker = speaker; this.text = text; this.effect = effect; this.seconds = seconds;
+        }
+    }
+
+    [Serializable]
+    public class Scene
+    {
+        public Line[] lines = new Line[0];
+        public bool IsEmpty => lines == null || lines.Length == 0;
+        public Scene() { }
+        public Scene(params Line[] lines) { this.lines = lines; }
+    }
+
+    [Serializable]
+    public class BossLines
+    {
+        [Tooltip("보스 이름 (Enemy의 Display Name과 같아야 함)")]
+        public string bossName;
+        [Tooltip("보스 등장 연출이 끝난 뒤 (자동 자막)")]
+        public Scene onAppear = new Scene();
+        [Tooltip("보스가 쓰러졌을 때 (자동 자막)")]
+        public Scene onDefeated = new Scene();
+    }
+
+    static Line L(string speaker, string text, float seconds = 0f) => new Line(speaker, text, Effect.None, seconds);
+    static Line L(string speaker, string text, Effect effect) => new Line(speaker, text, effect);
+    const string Radio = "긴급 재난 방송";
+    const string Me = "나";
+
+    // ───────────────────────── 설정 ─────────────────────────
+
+    [Header("자동 자막 (전투 중)")]
+    [Tooltip("자동 자막 한 줄의 기본 표시 시간(초)")]
+    [Min(0.5f)] public float defaultSeconds = 3.2f;
+    [Tooltip("글자가 나오는 속도 (초당 글자 수)")]
+    [Min(5f)] public float charsPerSecond = 28f;
+
+    // ───────────────────────── 시작 화면 ─────────────────────────
+
+    [Header("시작 화면 (StartPage 씬)")]
+    public string titleText = "TOWER MAKER";
+    public string titleSubtitle = "폐허 도시  ·  생존 디펜스";
+    public string menuStart = "게임 시작";
+    public string menuHowTo = "게임 방법";
+    public string menuQuit = "종료";
+    [Tooltip("오른쪽 아래 조작 안내")]
+    public string titleHint = "↑↓ 선택   Enter 결정";
+
+    [Header("시작 화면 - 게임 방법 창")]
+    public string howToHeading = "생존 수칙";
+    [Tooltip("<color=#ffb35a>글자</color> 처럼 쓰면 색을 바꿀 수 있음")]
+    [TextArea(5, 10)]
+    public string howToBody =
+        "<color=#ffb35a>WASD</color>   폐허를 누비며 몰려오는 괴물을 피하기\n" +
+        "<color=#ffb35a>자재 수집</color>   건물 깊은 곳일수록 귀한 자재\n" +
+        "<color=#ffb35a>E</color>   인벤토리를 열어 자재로 타워 제작\n" +
+        "<color=#ffb35a>마우스 왼쪽</color>   타워 설치 — 타워가 알아서 싸운다\n\n" +
+        "밤마다 커지는 무리를 버티고 <color=#ff5a3a>마왕</color>을 쓰러뜨려라!";
+    public string howToClose = "아무 키나 눌러 닫기";
+
+    [Header("시작 화면 하단 방송 자막 (반복)")]
+    [TextArea(1, 3)]
+    public string[] titleBroadcasts =
+    {
+        "[긴급 재난 방송] 도시 상공에 원인 불명의 균열 발생. 시민은 즉시 실내로 대피하십시오.",
+        "[긴급 재난 방송] 균열에서 정체불명의 생명체가 출현하고 있습니다.",
+        "[긴급 재난 방송] 도시 북쪽 연구소 인근 접근을 금지합니다.",
+        "[긴급 재난 방송] ...이 방송은 자동으로 반복됩니다...",
+    };
+
+    // ───────────────────────── 프롤로그 (클릭으로 넘김) ─────────────────────────
+
+    [Header("프롤로그: 게임 시작 직후 검은 화면 (클릭)")]
+    [Tooltip("한 번 보면 '다시 도전' 때는 나오지 않음 (게임을 껐다 켜면 다시 나옴)")]
+    public Scene prologue = new Scene(
+        L("", "이 세계에 신은, 단 하나뿐이다."),
+        L("", "그런데 인간은... 두 번째 신을 만들려 했다."),
+        L("", "그리고 그날 밤, 하늘이 찢어졌다.", Effect.Flash),
+        L(Me, "...여기는... 어디지."),
+        L(Me, "아무것도... 기억나지 않아."));
+
+    // ───────────────────────── 게임 중 (자동 자막) ─────────────────────────
+
+    [Header("밤이 시작될 때 (자동 자막) - 1번째 = 첫째 밤")]
+    public Scene[] nightStart =
+    {
+        new Scene(
+            L(Radio, "도시 상공에 원인 불명의 균열 발생. 괴생명체가 출현하고 있습니다."),
+            L(Radio, "이번 사태와 시 연구소의 '인공 신 계획' 사이의 관련성은 아직 확인되지 않았습니다."),
+            L(Radio, "군 병력이 출동 중입니다. 실내에서 기다리십시오.")),
+        new Scene(
+            L(Radio, "군 병력 일부와 연락 두절. 대형 개체가 도심으로 이동 중입니다.")),
+        new Scene(
+            L(Radio, "사망자가... 다시 움직인다는 보고가... (치직)"),
+            L(Me, "탑을 세울 때마다... 누군가 부르는 것 같아.")),
+        new Scene(
+            L(Radio, "정부 기능 정지. 이 방송은 자동 송출입니다.")),
+        new Scene(
+            L(Radio, "...이 방송은 자동으로 반복됩니다... 이 방송은...", 4f),
+            L(Me, "하늘이... 붉어진다.")),
+    };
+
+    [Header("처음 탑을 세웠을 때 (자동 자막)")]
+    public Scene firstTower = new Scene(
+        L(Me, "...이상하다. 처음 해 보는 건데."),
+        L(Me, "손이... 알고 있어."));
+
+    [Header("보스 대사 (자동 자막)")]
+    public BossLines[] bosses =
+    {
+        new BossLines
+        {
+            bossName = "외눈박이 거인",
+            onAppear = new Scene(
+                L("외눈박이 거인", "그분께서 말씀하셨다..."),
+                L("외눈박이 거인", "신을 빚는 탑을... 전부 부숴라...")),
+            onDefeated = new Scene(
+                L("외눈박이 거인", "그분께서... 그 탑을... 막으라고..."),
+                L(Radio, "도심 북부에서 대형 개체 쓰러짐 확인. ...생존자가 있습니까? 응답하십시오.")),
+        },
+        new BossLines
+        {
+            bossName = "네크로맨서",
+            onAppear = new Scene(
+                L("네크로맨서", "기억을 잃고도 탑을 세우는가."),
+                L("네크로맨서", "역시 네가... 신을 빚던 자로구나."),
+                L("네크로맨서", "신은 단 하나뿐이어야 한다. 그 탑, 여기서 끝내 주마.")),
+            onDefeated = new Scene(
+                L("네크로맨서", "어리석군... 네가 쌓는 것이 무엇인지 아느냐..."),
+                L("네크로맨서", "그것은... 신을 빚는 기계다..."),
+                L(Me, "신을... 빚는다고?")),
+        },
+        new BossLines
+        {
+            bossName = "마왕",
+            onAppear = new Scene(
+                L("마왕", "신을 죽인 나조차, 신이 되지 못했다."),
+                L("마왕", "그런데 딸 하나를 살리겠다고 신을 빚어내려 한 어리석은 인간이 있었지."),
+                L("마왕", "신은 단 하나. 그 탑, 너와 함께 무너뜨려 주마."),
+                L(Me, "...딸?")),
+        },
+    };
+
+    // ───────────────────────── 엔딩 (클릭으로 넘김) ─────────────────────────
+
+    [Header("트루 엔딩: 마왕을 쓰러뜨렸을 때 (클릭)")]
+    public Scene trueEnding = new Scene(
+        L("", "마왕이 쓰러졌다. 정적."),
+        L("", "도시 곳곳의 탑에 하나씩 불이 켜진다.\n심장 박동처럼, 낮은 울림이 퍼져 나간다.", Effect.TowersLight),
+        L("???", "...아빠?"),
+        L("", "그 목소리를 듣는 순간, 모든 것이 쏟아져 들어온다.\n하얀 병실. 작은 손. 설계도. 그리고, 그 아이의 이름.", Effect.Flash),
+        L("아빠", "...코코로."),
+        L("코코로", "들려. 계속 들렸어.", Effect.Silhouette),
+        L("코코로", "아빠가 밤마다 탑 쌓는 소리."),
+        L("코코로", "아빠. 고마워."),
+        L("", "빛이 하늘로 번지고, 균열이 천천히 닫힌다."),
+        L("", "새벽. 구조대가 도시에 도착했다."),
+        L("", "연구소 지하의 아이는, 고르게 숨 쉬고 있었다."),
+        L("", "탑을 세운 사람은, 어디에도 없었다."));
+
+    [Header("배드 엔딩: 플레이어가 쓰러졌을 때 (클릭)")]
+    public Scene badEnding = new Scene(
+        L("", "몸이 무너진다. 탑들이 하나씩 꺼져 간다.", Effect.LightsOut),
+        L("???", "아빠."),
+        L("", "그 목소리를 듣는 순간, 기억이 돌아온다.\n하지만, 너무 늦었다.", Effect.Flash),
+        L("아빠", "...코코로."),
+        L("아빠", "미안해. 미안해, 코코로.\n아빠가... 끝까지 못 지켰어."),
+        L("코코로", "괜찮아. 울지 마.", Effect.Silhouette),
+        L("아빠", "너를 살리고 싶었어. 그것뿐이었는데..."),
+        L("코코로", "알아. 다 들렸어. 아빠가 밤새 탑 쌓는 소리."),
+        L("코코로", "...그거면 됐어."),
+        L("", "작은 심장 소리가 점점 느려지다가, 멈췄다.", Effect.HeartStop));
+
+    [Header("엔딩 화면 - 클리어")]
+    [Tooltip("Resources/UI/GameClearTitle 이미지가 있으면 이미지가 대신 나옴")]
+    public string clearTitle = "SURVIVED";
+    public string clearSubtitle = "인간은 신을 만들었다.";
+    public string clearRetry = "다시 하기";
+
+    [Header("엔딩 화면 - 게임 오버")]
+    public string gameOverTitle = "GAME OVER";
+    public string gameOverSubtitle = "이 세계의 신은, 마왕 하나뿐이다.";
+    public string gameOverRetry = "다시 도전";
+
+    [Header("엔딩 화면 - 공통")]
+    public string toTitleButton = "타이틀로";
+
+    // 비어 있으면 기본 글자 사용
+    public static string Or(string text, string fallback) => string.IsNullOrEmpty(text) ? fallback : text;
+
+    // ───────────────────────── 불러오기 ─────────────────────────
+
+    static StoryBook cached;
+
+    // StoryManager에 연결된 대사 파일을 사용하도록 지정
+    public static void Use(StoryBook book)
+    {
+        if (book != null) cached = book;
+    }
+
+    public static StoryBook Get()
+    {
+        if (cached != null) return cached;
+        cached = Resources.Load<StoryBook>("Story/StoryBook");
+        if (cached == null) cached = CreateInstance<StoryBook>();   // 파일이 없으면 기본 대사 사용
+        return cached;
+    }
+
+    public BossLines FindBoss(string name)
+    {
+        if (bosses == null || string.IsNullOrEmpty(name)) return null;
+        foreach (var b in bosses) if (b != null && b.bossName == name) return b;
+        return null;
+    }
+}
