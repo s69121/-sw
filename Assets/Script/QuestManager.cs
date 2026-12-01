@@ -8,7 +8,11 @@ public enum QuestType
     [InspectorName("재료 획득")] CollectMaterials,
     [InspectorName("적 처치")] DefeatEnemy,
     [InspectorName("장소 도착")] ReachLocation,
-    [InspectorName("타워 설치")] PlaceTower
+    [InspectorName("타워 설치")] PlaceTower,
+    [InspectorName("설계도 획득")] ObtainBlueprint,
+    [InspectorName("제작창 열기")] OpenCraft,
+    [InspectorName("아이템 위치 표시")] TrackItem,
+    [InspectorName("지도에서 아이템 확인")] OpenMap
 }
 
 [Serializable]
@@ -27,9 +31,14 @@ public sealed class QuestDefinition
     [InspectorName("적 프리팹")] public Enemy enemyPrefab;
     [InspectorName("목표 지점")] public Transform location;
     [InspectorName("도착 반경"), Min(0.1f)] public float radius = 2f;
+    [Tooltip("타워 설치: 설치할 타워 / 설계도 획득: 비우면 아무 설계도나 인정")]
     [InspectorName("타워 설계도")] public ItemData towerBlueprint;
     [InspectorName("목표 수량"), Min(1)] public int amount = 1;
     [InspectorName("완료 보상")] public QuestReward[] rewards = Array.Empty<QuestReward>();
+    [Tooltip("이 퀘스트가 진행 중일 때 화면 아래 TIP 상자에 보여 줄 방법 안내. 비우면 TIP 없음")]
+    [InspectorName("TIP 안내"), TextArea(1, 3)] public string tip;
+    [Tooltip("체크하면 한 번 끝낸 뒤 '다시 도전' 때는 건너뜀 (게임을 껐다 켜면 다시 나옴)")]
+    [InspectorName("튜토리얼 퀘스트")] public bool tutorialOnly;
 }
 
 [DisallowMultipleComponent]
@@ -38,20 +47,37 @@ public sealed class QuestManager : MonoBehaviour
 {
     public static QuestManager Instance { get; private set; }
 
+    // 튜토리얼 퀘스트를 한 번 끝냈는지 (다시 도전 시 건너뛰기용)
+    private static bool tutorialSeen;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => tutorialSeen = false;
+
     [SerializeField, InspectorName("퀘스트 순서")]
-    [Tooltip("목록의 위에서부터 진행합니다. 현재 퀘스트가 활성화된 이후의 행동만 집계합니다.")]
+    [Tooltip("목록의 위에서부터 진행합니다. 현재 퀘스트가 활성화된 이후의 행동만 집계합니다. (재료 획득은 이미 가진 재료도 인정)")]
     private QuestDefinition[] quests = Array.Empty<QuestDefinition>();
     [SerializeField, InspectorName("플레이어")] private Transform player;
+
+    [Tooltip("지도에서 아이템 확인: 지도를 열고 아이템 위치를 이 시간(초)만큼 보면 완료")]
+    [SerializeField, InspectorName("지도 확인 시간(초)"), Min(0f)] private float mapCheckSeconds = 1.5f;
 
     private int questIndex;
     private int progress;
     private int[] materialProgress = Array.Empty<int>();
+    private bool creditOwnedMaterials;
+    private float mapSeen;
     private readonly List<InventorySlot> pendingRewards = new List<InventorySlot>();
     private float nextRewardAttempt;
     private QuestTrackerUI tracker;
     private bool dirty;
+    private TowerCraftUI craftUI;
+    private MapUIManager mapUI;
 
     private QuestDefinition Current => questIndex < quests.Length ? quests[questIndex] : null;
+
+    // 지금 진행 중인 퀘스트 (없으면 null). TutorialGuide가 TIP·자막에 사용
+    public QuestDefinition CurrentQuest => isActiveAndEnabled ? Current : null;
+    public string CurrentTip => CurrentQuest?.tip;
 
     private void Awake()
     {
@@ -68,11 +94,13 @@ public sealed class QuestManager : MonoBehaviour
     private void OnEnable()
     {
         tracker?.SetVisible(true);
+        MaterialMapTracker.Tracked += OnItemTracked;
     }
 
     private void OnDisable()
     {
         tracker?.SetVisible(false);
+        MaterialMapTracker.Tracked -= OnItemTracked;
     }
 
     private void Update()
@@ -80,13 +108,34 @@ public sealed class QuestManager : MonoBehaviour
         DeliverPendingRewards();
 
         var quest = Current;
-        if (quest == null || quest.type != QuestType.ReachLocation || quest.location == null || PauseManager.IsPaused)
-            return;
+        if (quest == null) return;
 
-        if (player == null) player = GameObject.FindWithTag("Player")?.transform;
-        float radius = Mathf.Max(0.1f, quest.radius);
-        if (player != null && ((Vector2)(player.position - quest.location.position)).sqrMagnitude <= radius * radius)
-            Advance();
+        switch (quest.type)
+        {
+            case QuestType.CollectMaterials:
+                if (creditOwnedMaterials) CreditOwnedMaterials(quest);
+                break;
+            case QuestType.ObtainBlueprint:
+                if (HasBlueprint(quest.towerBlueprint)) Advance();   // 이미 가진 설계도도 인정
+                break;
+            case QuestType.OpenCraft:
+                if (CraftPanelOpen()) Advance();
+                break;
+            case QuestType.OpenMap:
+                if (MapPanelOpen() && MaterialMapTracker.SelectedItem != null)
+                {
+                    mapSeen += Time.unscaledDeltaTime;
+                    if (mapSeen >= mapCheckSeconds) Advance();
+                }
+                break;
+            case QuestType.ReachLocation:
+                if (quest.location == null || PauseManager.IsPaused) break;
+                if (player == null) player = GameObject.FindWithTag("Player")?.transform;
+                float radius = Mathf.Max(0.1f, quest.radius);
+                if (player != null && ((Vector2)(player.position - quest.location.position)).sqrMagnitude <= radius * radius)
+                    Advance();
+                break;
+        }
     }
 
     private void LateUpdate()
@@ -122,27 +171,17 @@ public sealed class QuestManager : MonoBehaviour
             item == null || item.itemType != ItemType.Material || amount <= 0)
             return;
 
-        bool complete = materialProgress.Length > 0;
         for (int i = 0; i < materialProgress.Length; i++)
         {
             var material = quest.materials[i];
-            if (material?.item == null || material.item.itemType != ItemType.Material)
-            {
-                complete = false;
-                continue;
-            }
-
-            int required = Mathf.Max(1, material.amount);
-            if (material.item == item && amount > 0)
-            {
-                int credited = Mathf.Min(amount, required - materialProgress[i]);
-                materialProgress[i] += credited;
-                amount -= credited;
-                dirty |= credited > 0;
-            }
-            complete &= materialProgress[i] >= required;
+            if (material?.item != item || item.itemType != ItemType.Material || amount <= 0) continue;
+            int credited = Mathf.Min(amount, Mathf.Max(1, material.amount) - materialProgress[i]);
+            if (credited <= 0) continue;
+            materialProgress[i] += credited;
+            amount -= credited;
+            dirty = true;
         }
-        if (complete) Advance();
+        if (MaterialsComplete(quest)) Advance();
     }
 
     public void RecordEnemyDefeat(Enemy enemy)
@@ -160,6 +199,12 @@ public sealed class QuestManager : MonoBehaviour
             quest.towerBlueprint != null && quest.towerBlueprint.itemType == ItemType.Tower &&
             quest.towerBlueprint.towerPrefab == prefab)
             CountObjective(quest);
+    }
+
+    // 제작창 재료 그림 / 지도 목록에서 아이템 위치 표시를 켰을 때
+    private void OnItemTracked(ItemData item)
+    {
+        if (item != null && Current?.type == QuestType.TrackItem) Advance();
     }
 
     private void CountObjective(QuestDefinition quest)
@@ -201,12 +246,74 @@ public sealed class QuestManager : MonoBehaviour
 
     private void BeginCurrentQuest()
     {
+        // 다시 도전: 이미 본 튜토리얼 퀘스트는 건너뜀
+        while (tutorialSeen && Current != null && Current.tutorialOnly) questIndex++;
+
+        // 튜토리얼 뒤의 일반 퀘스트에 도달하면 튜토리얼을 본 것으로 기록
+        if (Current != null && !Current.tutorialOnly)
+            for (int i = 0; i < questIndex; i++)
+                if (quests[i] != null && quests[i].tutorialOnly) { tutorialSeen = true; break; }
+
         progress = 0;
+        mapSeen = 0f;
         var quest = Current;
         materialProgress = quest?.type == QuestType.CollectMaterials
             ? new int[quest.materials?.Length ?? 0]
             : Array.Empty<int>();
+        creditOwnedMaterials = quest?.type == QuestType.CollectMaterials;
         dirty = true;
+    }
+
+    // 재료 획득 퀘스트가 시작될 때 이미 가진 재료를 진행도에 반영 (앞 퀘스트 중에 미리 주운 재료)
+    private void CreditOwnedMaterials(QuestDefinition quest)
+    {
+        var inventory = InventoryManager.Instance;
+        if (inventory == null) return;
+        creditOwnedMaterials = false;
+        for (int i = 0; i < materialProgress.Length; i++)
+        {
+            var material = quest.materials[i];
+            if (material?.item == null || material.item.itemType != ItemType.Material) continue;
+            int owned = Mathf.Min(inventory.GetItemCount(material.item), Mathf.Max(1, material.amount));
+            if (owned > materialProgress[i]) { materialProgress[i] = owned; dirty = true; }
+        }
+        if (MaterialsComplete(quest)) Advance();
+    }
+
+    private bool MaterialsComplete(QuestDefinition quest)
+    {
+        if (materialProgress.Length == 0) return false;
+        for (int i = 0; i < materialProgress.Length; i++)
+        {
+            var material = quest.materials[i];
+            if (material?.item == null || material.item.itemType != ItemType.Material) return false;
+            if (materialProgress[i] < Mathf.Max(1, material.amount)) return false;
+        }
+        return true;
+    }
+
+    private static bool HasBlueprint(ItemData specific)
+    {
+        var inventory = InventoryManager.Instance;
+        if (inventory == null) return false;
+        foreach (InventorySlot slot in inventory.slots)
+        {
+            if (slot?.item == null || slot.count <= 0 || slot.item.itemType != ItemType.Tower) continue;
+            if (specific == null || slot.item == specific) return true;
+        }
+        return false;
+    }
+
+    private bool CraftPanelOpen()
+    {
+        if (craftUI == null) craftUI = FindAnyObjectByType<TowerCraftUI>(FindObjectsInactive.Include);
+        return craftUI != null && craftUI.craftPanel != null && craftUI.craftPanel.activeInHierarchy;
+    }
+
+    private bool MapPanelOpen()
+    {
+        if (mapUI == null) mapUI = FindAnyObjectByType<MapUIManager>(FindObjectsInactive.Include);
+        return mapUI != null && mapUI.mapPanel != null && mapUI.mapPanel.activeInHierarchy;
     }
 
     private string Describe(QuestDefinition quest)
@@ -238,6 +345,16 @@ public sealed class QuestManager : MonoBehaviour
                     quest.towerBlueprint.towerPrefab != null
                     ? $"{quest.towerBlueprint.itemName} 설치  {progress}/{Mathf.Max(1, quest.amount)}"
                     : missingTarget;
+            case QuestType.ObtainBlueprint:
+                return quest.towerBlueprint != null
+                    ? $"{quest.towerBlueprint.itemName} 설계도 줍기  0/1"
+                    : "설계도 줍기  0/1";
+            case QuestType.OpenCraft:
+                return "E → 타워 탭에서 설계도 선택";
+            case QuestType.TrackItem:
+                return "제작창의 재료 그림 누르기";
+            case QuestType.OpenMap:
+                return "M 지도에서 아이템 위치 확인";
             default:
                 return missingTarget;
         }

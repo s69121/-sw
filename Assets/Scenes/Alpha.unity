@@ -37748,7 +37748,51 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::QuestManager
   quests:
-  - title: "\uD0C0\uC6CC \uC81C\uC791 \uC7AC\uB8CC \uBAA8\uC73C\uAE30"
+  - title: "설계도 줍기"
+    type: 4
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "<color=#ffb35a>설계도</color>를 주워야 그 타워를 만들 수 있습니다. 미니맵에서 <color=#ffb35a>금색으로 반짝이는</color> 것이 설계도입니다."
+    tutorialOnly: 1
+  - title: "제작창 열기"
+    type: 5
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "<color=#ffb35a>E</color> 인벤토리 → <color=#ffb35a>타워</color> 탭 → 설계도를 누르면 필요한 재료가 보입니다."
+    tutorialOnly: 1
+  - title: "재료 위치 표시하기"
+    type: 6
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "제작창의 <color=#ffb35a>재료 그림</color>을 누르면 그 재료의 위치가 지도와 미니맵에 표시됩니다."
+    tutorialOnly: 1
+  - title: "지도에서 아이템 확인하기"
+    type: 7
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "<color=#ffb35a>M</color> 지도를 열면 표시한 재료가 반짝입니다. 지도 왼쪽 목록의 아이템을 눌러도 스폰 위치가 보입니다."
+    tutorialOnly: 1
+  - title: "타워 제작 재료 모으기"
     type: 0
     materials:
     - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
@@ -37763,7 +37807,9 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-  - title: "\uACBD\uCC30\uC11C\uB85C \uAC00\uAE30"
+    tip: "재료 위치는 <color=#ffb35a>M</color> 지도와 미니맵에서 확인하세요. 이미 가진 재료도 인정됩니다."
+    tutorialOnly: 0
+  - title: "경찰서로 가기"
     type: 2
     materials: []
     enemyPrefab: {fileID: 0}
@@ -37772,7 +37818,9 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-  - title: "\uBC29\uC5B4 \uD0C0\uC6CC \uC124\uCE58\uD558\uAE30"
+    tip: "미니맵 가장자리의 <color=#ffb35a>화살표</color>를 따라가세요."
+    tutorialOnly: 0
+  - title: "방어 타워 설치하기"
     type: 3
     materials: []
     enemyPrefab: {fileID: 0}
@@ -37781,7 +37829,9 @@ MonoBehaviour:
     towerBlueprint: {fileID: 11400000, guid: 5268b500719d04f4184ed578966f6fcd, type: 2}
     amount: 1
     rewards: []
-  - title: "\uACE0\uBE14\uB9B0 \uCC98\uCE58\uD558\uAE30"
+    tip: "제작창에서 <color=#ffb35a>제작</color>을 누른 뒤 <color=#ffb35a>마우스 왼쪽</color>으로 원하는 곳에 설치하세요."
+    tutorialOnly: 0
+  - title: "고블린 처치하기"
     type: 1
     materials: []
     enemyPrefab: {fileID: 6950690841884966431, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
@@ -37790,6 +37840,8 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
+    tip: "적을 <color=#ffb35a>타워 근처</color>로 끌고 오면 타워가 알아서 공격합니다."
+    tutorialOnly: 0
   player: {fileID: 465117679}
 --- !u!1 &919390822
 GameObject:

@@ -141,33 +141,25 @@ public class StoryBook : ScriptableObject
 
     // ───────────────────────── 튜토리얼 (자동 자막 + 안내 박스) ─────────────────────────
 
-    [Header("튜토리얼: 설계도 → 제작창 → 재료 위치 → 지도")]
-    [Tooltip("끄면 튜토리얼이 나오지 않음. 한 번 끝까지 보면 '다시 도전' 때는 나오지 않음")]
+    // 튜토리얼 단계는 QuestManager의 퀘스트로 진행됨. 방법 안내(TIP)는 각 퀘스트의 'TIP 안내' 칸에서 고침.
+    // 여기는 그 퀘스트가 시작될 때 나오는 주인공 자막만 모아 둠.
+    [Header("튜토리얼 퀘스트 (TIP 상자 + 자막)")]
+    [Tooltip("끄면 화면 아래 TIP 상자를 보여 주지 않음 (퀘스트 자체는 그대로 진행)")]
     public bool tutorialEnabled = true;
 
-    [Tooltip("게임 시작 직후 (아직 설계도가 없을 때)")]
+    [Tooltip("'설계도 획득' 퀘스트가 시작될 때")]
     public Scene tutorialStart = new Scene(
         L(Me, "맨손으로는... 버틸 수 없어."),
         L(Me, "머릿속에 뭔가 떠오른다. 도면... 같은 것."));
-    [TextArea(1, 3)] public string hintFindBlueprint =
-        "<color=#ffb35a>설계도</color>를 주워야 그 타워를 만들 수 있습니다. 도시 곳곳에서 설계도를 찾으세요.";
 
-    [Tooltip("처음 설계도를 주웠을 때")]
+    [Tooltip("'제작창 열기' 퀘스트가 시작될 때 (= 처음 설계도를 주운 뒤)")]
     public Scene tutorialFirstBlueprint = new Scene(
         L(Me, "...이 도면, 내 글씨다."),
         L(Me, "내가 그린 거라면... 만들 수 있을지도 몰라."));
-    [TextArea(1, 3)] public string hintOpenCraft =
-        "<color=#ffb35a>E</color> 인벤토리 → <color=#ffb35a>타워</color> 탭 → 설계도를 누르면 필요한 재료가 보입니다.";
-    [TextArea(1, 3)] public string hintTrackMaterial =
-        "제작창의 <color=#ffb35a>재료 그림</color>을 누르면 그 재료의 위치가 지도에 표시됩니다.";
 
-    [Tooltip("처음 재료 위치를 표시했을 때")]
+    [Tooltip("'지도에서 아이템 확인' 퀘스트가 시작될 때 (= 처음 재료 위치를 표시한 뒤)")]
     public Scene tutorialTracked = new Scene(
         L(Me, "단말기에 신호가 잡힌다... 이 근처인가."));
-    [TextArea(1, 3)] public string hintCheckMap =
-        "<color=#ffb35a>M</color> 지도를 열면 표시한 재료가 반짝입니다. 지도 왼쪽 목록의 아이템을 눌러도 위치가 나옵니다.";
-    [TextArea(1, 3)] public string hintCraft =
-        "재료를 다 모으면 제작창의 <color=#ffb35a>제작</color> 버튼으로 타워를 만듭니다.";
 
     [Header("보스 대사 (자동 자막)")]
     public BossLines[] bosses =
