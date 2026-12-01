@@ -112,6 +112,9 @@ public class Enemy : MonoBehaviour
 
 
     private Transform chaseTarget;
+    private float slowAmount;
+    private float slowUntil;
+    private float EffectiveMoveSpeed => moveSpeed * (Time.time < slowUntil ? 1f - slowAmount : 1f);
     private int receivedHits;
     private Color originalSpriteColor = Color.white;
     private Coroutine hitFlashRoutine;
@@ -306,6 +309,14 @@ public class Enemy : MonoBehaviour
         ApplyDamage(damage);
     }
 
+    public void ApplySlow(float amount, float duration)
+    {
+        if (!IsTargetable || amount <= 0f || duration <= 0f) return;
+
+        slowAmount = Mathf.Clamp01(amount);
+        slowUntil = Time.time + duration;
+    }
+
     // BladeTower의 피해 요청을 공통 처리로 전달함.
     public void TakeDamageBlade(float damage)
     {
@@ -485,7 +496,7 @@ public class Enemy : MonoBehaviour
     {
         bool wantsToMove = (moveTarget - before).sqrMagnitude > 0.0004f;
         float moved = (after - before).magnitude;
-        if (wantsToMove && moved < moveSpeed * Time.deltaTime * 0.25f)
+        if (wantsToMove && moved < EffectiveMoveSpeed * Time.deltaTime * 0.25f)
         {
             stuckTimer += Time.deltaTime;
             if (stuckTimer >= StuckTime)
@@ -596,7 +607,7 @@ public class Enemy : MonoBehaviour
             Vector3 moveTarget = ChaseWaypoint(target);
             if (spriteRenderer != null && Mathf.Abs(moveTarget.x - transform.position.x) > 0.001f)
                 spriteRenderer.flipX = moveTarget.x < transform.position.x;
-            transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, moveTarget, moveSpeed * Time.deltaTime));
+            transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, moveTarget, EffectiveMoveSpeed * Time.deltaTime));
             TrackStuck(previousPosition, transform.position, moveTarget);
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0)
             {

@@ -7,6 +7,8 @@ public sealed class ShockwaveTower : MonoBehaviour
     [SerializeField] private SpriteRenderer rangeRing;
     [SerializeField] private SpriteRenderer pulseRing;
     [SerializeField, Min(0.05f)] private float pulseDuration = 0.35f;
+    [SerializeField, Range(0f, 1f)] private float slowAmount = 0.3f;
+    [SerializeField, Min(0f)] private float slowDuration = 1.5f;
 
     private readonly HashSet<Enemy> hitEnemies = new HashSet<Enemy>();
     private TowerStat stats;
@@ -82,8 +84,9 @@ public sealed class ShockwaveTower : MonoBehaviour
         {
             if (collider == null) continue;
             Enemy enemy = collider.GetComponentInParent<Enemy>();
-            if (enemy != null && enemy.IsTargetable && hitEnemies.Add(enemy))
-                enemy.TakeDamage(damage);
+            if (enemy == null || !enemy.IsTargetable || !hitEnemies.Add(enemy)) continue;
+            enemy.TakeDamage(damage);
+            enemy.ApplySlow(slowAmount, slowDuration);
         }
         hitEnemies.Clear();
     }
