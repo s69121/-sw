@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 // 퀘스트와 연동되는 TIP 상자 + 튜토리얼 자막.
 //   - 지금 진행 중인 퀘스트의 'TIP 안내'(QuestManager Inspector)를 화면 아래 TIP 상자에 보여 줌
+//   - 웨이브가 시작되면 몇 초 동안 그 웨이브의 목표(버티기 / 보스 처치 / 마왕 처치)를 대신 보여 줌
 //   - 튜토리얼 퀘스트가 시작될 때 주인공 자막(StoryBook)을 재생
 //       설계도 획득 → tutorialStart / 제작창 열기 → tutorialFirstBlueprint / 지도에서 아이템 확인 → tutorialTracked
 // 게임을 멈추지 않음. WaveSystem 코드는 건드리지 않음. StoryManager가 자동으로 붙여 줌.
@@ -44,9 +45,13 @@ public sealed class TutorialGuide : MonoBehaviour
             PlayStory(quest);
         }
 
+        // 웨이브가 시작되면 잠깐 그 웨이브의 목표(버티기 / 보스 처치)를 TIP으로 보여 줌
+        CheckWaveStart();
+        string tip = Time.unscaledTime < waveTipUntil ? waveTip : quest?.tip;
+
         // TIP 상자: 일시정지 화면(프롤로그 등)이 끝난 뒤에만
-        bool show = book != null && book.tutorialEnabled && quest != null && !string.IsNullOrWhiteSpace(quest.tip);
-        if (show && !PauseManager.IsPaused) SetHint(quest.tip);
+        bool show = book != null && book.tutorialEnabled && !string.IsNullOrWhiteSpace(tip);
+        if (show && !PauseManager.IsPaused) SetHint(tip);
         else if (!show) currentHint = null;
 
         if (panel == null) return;
@@ -66,6 +71,41 @@ public sealed class TutorialGuide : MonoBehaviour
         Color c = accent.color;
         c.a = 0.55f + 0.45f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f));
         accent.color = c;
+    }
+
+    // ───────── 웨이브 목표 TIP ─────────
+    private WaveSystem waves;
+    private int lastWaveTip;
+    private string waveTip;
+    private float waveTipUntil;
+
+    private void CheckWaveStart()
+    {
+        if (book == null) return;
+        if (waves == null) waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>();
+        if (waves == null || waves.Phase != WaveSystem.WavePhase.Wave || waves.CurrentWave == lastWaveTip ||
+            BossEntranceSequence.IsPlaying) return;
+        lastWaveTip = waves.CurrentWave;
+
+        // 이번 웨이브에 보스가 있는지 웨이브 설정을 읽어서 판단 (WaveSystem 코드는 건드리지 않음)
+        bool midBoss = false, finalBoss = false;
+        Wave data = waves.CurrentWaveData;
+        if (data?.monster != null)
+            foreach (Monster m in data.monster)
+            {
+                Enemy e = m != null && m.enabled && m.enemyPrefab != null ? m.enemyPrefab.GetComponent<Enemy>() : null;
+                if (e == null) continue;
+                finalBoss |= e.IsFinalBoss;
+                midBoss |= e.IsMidBoss;
+            }
+
+        float left = waves.PhaseRemaining;
+        int seconds = Mathf.CeilToInt(left >= 0f ? left : data != null ? data.maxDuration : 0f);
+        string format = finalBoss ? book.waveTipFinalBoss : midBoss ? book.waveTipBoss : book.waveTipSurvive;
+        if (string.IsNullOrWhiteSpace(format)) return;
+        try { waveTip = string.Format(format, seconds); }
+        catch (System.FormatException) { waveTip = format; }
+        waveTipUntil = Time.unscaledTime + book.waveTipSeconds;
     }
 
     private void PlayStory(QuestDefinition quest)

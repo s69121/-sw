@@ -161,7 +161,20 @@ public class StoryBook : ScriptableObject
     public Scene tutorialTracked = new Scene(
         L(Me, "단말기에 신호가 잡힌다... 이 근처인가."));
 
-    [Header("보스 대사 (자동 자막)")]
+    [Header("웨이브 시작 TIP (TIP 상자에 잠깐 표시)")]
+    [Tooltip("웨이브 목표 TIP이 떠 있는 시간(초). 그동안은 퀘스트 TIP 대신 보여 줌")]
+    [Min(1f)] public float waveTipSeconds = 7f;
+    [Tooltip("보스가 없는 웨이브. {0} = 남은 시간(초)")]
+    [TextArea(1, 3)] public string waveTipSurvive =
+        "이번 밤은 <color=#ffb35a>{0}초 동안 버티면</color> 끝납니다.";
+    [Tooltip("중간 보스 웨이브. {0} = 보스 등장까지 남은 시간(초)")]
+    [TextArea(1, 3)] public string waveTipBoss =
+        "이번 밤은 <color=#ff6a6a>보스를 쓰러뜨려야</color> 끝납니다. 보스는 {0}초 뒤에 나타납니다.";
+    [Tooltip("마왕 웨이브. {0} = 마왕 등장까지 남은 시간(초)")]
+    [TextArea(1, 3)] public string waveTipFinalBoss =
+        "마지막 밤. <color=#ff6a6a>마왕을 쓰러뜨려야</color> 끝납니다. 마왕은 {0}초 뒤에 나타납니다.";
+
+    [Header("보스 대사 (자동 자막 / 마왕 등장 대사만 게임을 멈추고 클릭으로 넘김)")]
     public BossLines[] bosses =
     {
         new BossLines

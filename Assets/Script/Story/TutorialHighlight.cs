@@ -5,6 +5,7 @@ using UnityEngine.UI;
 //   제작창 열기       : 인벤토리가 열려 있으면 타워 탭 → (타워 탭이면) 설계도 칸
 //   아이템 위치 표시  : 제작창의 재료 그림 (제작창이 닫혀 있으면 위와 같은 순서로 안내)
 //   지도(M)가 열려 있으면 : 튜토리얼 퀘스트 중에는 언제나 지도 왼쪽 아이템 목록
+//   방어 타워 설치하기    : 타워 탭 → 그 타워(CopperTower) 설계도 칸 → 제작 버튼
 // 기존 인벤토리/제작창 스크립트는 고치지 않고 공개된 칸만 읽음. 클릭은 막지 않음.
 // StoryManager가 자동으로 붙여 줌. StoryBook의 '튜토리얼 퀘스트' 체크를 끄면 함께 꺼짐.
 [DisallowMultipleComponent]
@@ -46,8 +47,12 @@ public sealed class TutorialHighlight : MonoBehaviour
     {
         var book = StoryBook.Get();
         var quest = QuestManager.Instance != null ? QuestManager.Instance.CurrentQuest : null;
-        if (book == null || !book.tutorialEnabled || quest == null || !quest.tutorialOnly) return null;
+        if (book == null || !book.tutorialEnabled || quest == null) return null;
         if (PauseManager.IsPaused && !InventoryOpen()) return null;   // 프롤로그·획득 화면 중에는 숨김
+
+        // '방어 타워 설치하기'(타워 설치) 퀘스트 중에만: 제작대(인벤토리 타워 탭)의 그 타워 설계도 칸 → 제작 버튼
+        if (quest.type == QuestType.PlaceTower) return PlaceTowerTarget(quest.towerBlueprint);
+        if (!quest.tutorialOnly) return null;
 
         // 튜토리얼 중 M으로 지도를 열면 언제나 왼쪽 아이템 목록을 짚어 줌
         if (MapOpen()) return MapListTarget();
@@ -78,6 +83,32 @@ public sealed class TutorialHighlight : MonoBehaviour
         {
             var slot = child.GetComponent<InventorySlotUI>();
             if (slot != null && child.gameObject.activeInHierarchy && slot.itemIcon != null && slot.itemIcon.enabled)
+                return (RectTransform)child;
+        }
+        return null;
+    }
+
+    // 인벤토리가 열려 있으면: 재료 탭 → 타워 탭 버튼 / 타워 탭 → 이 설계도 칸 / 이 설계도 제작창 → 제작 버튼
+    // 이미 제작해서 설치 미리보기 중이면 강조 없음
+    private RectTransform PlaceTowerTarget(ItemData blueprint)
+    {
+        if (blueprint == null || !InventoryOpen() || FindAnyObjectByType<TowerPreview>() != null) return null;
+
+        if (CraftOpen() && craftUI.towerName != null && craftUI.towerName.text == blueprint.itemName)
+            return craftUI.craftButton != null && craftUI.craftButton.gameObject.activeInHierarchy
+                ? (RectTransform)craftUI.craftButton.transform : null;
+
+        if (inventoryUI.currentType != ItemType.Tower)
+        {
+            Button tab = TowerTab();
+            return tab != null && tab.gameObject.activeInHierarchy ? (RectTransform)tab.transform : null;
+        }
+        if (inventoryUI.slotParent == null) return null;
+        foreach (Transform child in inventoryUI.slotParent)
+        {
+            var slot = child.GetComponent<InventorySlotUI>();
+            if (slot != null && child.gameObject.activeInHierarchy && slot.itemIcon != null && slot.itemIcon.enabled &&
+                slot.itemIcon.sprite == blueprint.icon)
                 return (RectTransform)child;
         }
         return null;
