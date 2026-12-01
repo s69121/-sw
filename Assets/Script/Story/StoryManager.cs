@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 //   - StoryPrologue : 게임 시작 직후 프롤로그 (클릭)
 //   - StoryDirector : 전투 중 자동 자막 (밤 시작, 첫 탑, 보스)
 //   - EndingWatcher : 클리어 / 게임 오버 시 엔딩 대화 → 엔딩 화면
+//   - TutorialGuide : 설계도 · 제작창 · 재료 위치 표시 · 지도 튜토리얼
 //
 // WaveSystem 코드는 건드리지 않고 상태만 읽음.
 // 씬에 StoryManager가 없으면 게임 시작 때 자동으로 만들어짐.
@@ -31,6 +32,7 @@ public sealed class StoryManager : MonoBehaviour
         Ensure<StoryPrologue>();
         Ensure<StoryDirector>();
         Ensure<EndingWatcher>();
+        Ensure<TutorialGuide>();
     }
 
     private void OnDestroy()
