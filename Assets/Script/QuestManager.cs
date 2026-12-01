@@ -79,6 +79,30 @@ public sealed class QuestManager : MonoBehaviour
     public QuestDefinition CurrentQuest => isActiveAndEnabled ? Current : null;
     public string CurrentTip => CurrentQuest?.tip;
 
+    // 지금 또는 곧 모아야 할 재료 (현재 이후의 첫 '재료 획득' 퀘스트에서 아직 덜 모은 것). TutorialPickupGlow에서 사용
+    public List<ItemData> PendingMaterials()
+    {
+        var result = new List<ItemData>();
+        if (!isActiveAndEnabled) return result;
+        for (int q = questIndex; q < quests.Length; q++)
+        {
+            var quest = quests[q];
+            if (quest == null || quest.type != QuestType.CollectMaterials || quest.materials == null) continue;
+            var inventory = InventoryManager.Instance;
+            for (int i = 0; i < quest.materials.Length; i++)
+            {
+                var material = quest.materials[i];
+                if (material?.item == null || material.item.itemType != ItemType.Material) continue;
+                int have = q == questIndex && i < materialProgress.Length
+                    ? materialProgress[i]
+                    : inventory != null ? inventory.GetItemCount(material.item) : 0;
+                if (have < Mathf.Max(1, material.amount)) result.Add(material.item);
+            }
+            break;
+        }
+        return result;
+    }
+
     private void Awake()
     {
         Instance = this;

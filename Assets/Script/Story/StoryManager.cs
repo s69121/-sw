@@ -10,6 +10,7 @@ using UnityEngine.SceneManagement;
 //   - EndingWatcher : 클리어 / 게임 오버 시 엔딩 대화 → 엔딩 화면
 //   - TutorialGuide : 현재 퀘스트의 TIP 상자 + 튜토리얼 자막
 //   - TutorialHighlight : 튜토리얼 중 눌러야 할 UI 칸에 빛나는 테두리 + 화살표
+//   - TutorialPickupGlow : 튜토리얼 중 주워야 할 설계도·재료 뒤에 은은한 빛
 //
 // WaveSystem 코드는 건드리지 않고 상태만 읽음.
 // 씬에 StoryManager가 없으면 게임 시작 때 자동으로 만들어짐.
@@ -35,6 +36,7 @@ public sealed class StoryManager : MonoBehaviour
         Ensure<EndingWatcher>();
         Ensure<TutorialGuide>();
         Ensure<TutorialHighlight>();
+        Ensure<TutorialPickupGlow>();
     }
 
     private void OnDestroy()

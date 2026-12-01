@@ -21,6 +21,9 @@ public sealed class TutorialGuide : MonoBehaviour
     private Image accent;
     private RectTransform panel;
     private float alpha, pop;
+
+    // TIP 상자 높이: 평소(화면 맨 아래) / 자막이 떠 있을 때(자막 바로 위)
+    private const float BottomY = 12f, RaisedY = 114f;
     private string currentHint;
 
     private void Start()
@@ -50,6 +53,12 @@ public sealed class TutorialGuide : MonoBehaviour
         float target = show && currentHint != null ? 1f : 0f;
         alpha = Mathf.MoveTowards(alpha, target, Time.unscaledDeltaTime * 5f);
         group.alpha = BossEntranceSequence.IsPlaying ? 0f : alpha;
+
+        // 평소에는 화면 맨 아래, 방송·대사 자막이 떠 있는 동안만 자막 위로 비켜 줌
+        float targetY = StorySubtitles.IsShowing ? RaisedY : BottomY;
+        Vector2 pos = panel.anchoredPosition;
+        pos.y = Mathf.Lerp(pos.y, targetY, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 10f));
+        panel.anchoredPosition = pos;
 
         // 새 안내가 나오면 살짝 튀어나오고, 왼쪽 띠가 천천히 숨 쉬듯 깜빡임
         pop = Mathf.MoveTowards(pop, 0f, Time.unscaledDeltaTime * 4f);
@@ -85,7 +94,8 @@ public sealed class TutorialGuide : MonoBehaviour
         Color gold = ScreenKit.Hex(0xffb35a);
 
         var box = ScreenKit.Box("Hint", canvas.transform, ScreenKit.Hex(0x0c0909, 0.88f));
-        panel = ScreenKit.Place(box.rectTransform, new Vector2(0.5f, 0f), new Vector2(820f, 50f), new Vector2(0f, 114f), new Vector2(0.5f, 0f));
+        panel = ScreenKit.Place(box.rectTransform, new Vector2(0.5f, 0f), new Vector2(820f, 50f),
+            new Vector2(0f, StorySubtitles.IsShowing ? RaisedY : BottomY), new Vector2(0.5f, 0f));
         group = box.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
         group.blocksRaycasts = false;

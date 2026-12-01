@@ -37748,7 +37748,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::QuestManager
   quests:
-  - title: "설계도 줍기"
+  - title: "\uC124\uACC4\uB3C4 \uC90D\uAE30"
     type: 4
     materials: []
     enemyPrefab: {fileID: 0}
@@ -37757,9 +37757,9 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-    tip: "<color=#ffb35a>설계도</color>를 주워야 그 타워를 만들 수 있습니다. 미니맵에서 <color=#ffb35a>금색으로 반짝이는</color> 것이 설계도입니다."
+    tip: "<color=#ffb35a>\uC124\uACC4\uB3C4</color>\uB97C \uC8FC\uC6CC\uC57C \uADF8 \uD0C0\uC6CC\uB97C \uB9CC\uB4E4 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uBBF8\uB2C8\uB9F5\uC5D0\uC11C <color=#ffb35a>\uAE08\uC0C9\uC73C\uB85C \uBC18\uC9DD\uC774\uB294</color> \uAC83\uC774 \uC124\uACC4\uB3C4\uC785\uB2C8\uB2E4."
     tutorialOnly: 1
-  - title: "제작창 열기"
+  - title: "\uC81C\uC791\uCC3D \uC5F4\uAE30"
     type: 5
     materials: []
     enemyPrefab: {fileID: 0}
@@ -37768,9 +37768,9 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-    tip: "<color=#ffb35a>E</color> 인벤토리 → <color=#ffb35a>타워</color> 탭 → 설계도를 누르면 필요한 재료가 보입니다."
+    tip: "<color=#ffb35a>E</color> \uC778\uBCA4\uD1A0\uB9AC \u2192 <color=#ffb35a>\uD0C0\uC6CC</color> \uD0ED \u2192 \uC124\uACC4\uB3C4\uB97C \uB204\uB974\uBA74 \uD544\uC694\uD55C \uC7AC\uB8CC\uAC00 \uBCF4\uC785\uB2C8\uB2E4."
     tutorialOnly: 1
-  - title: "재료 위치 표시하기"
+  - title: "\uC7AC\uB8CC \uC704\uCE58 \uD45C\uC2DC\uD558\uAE30"
     type: 6
     materials: []
     enemyPrefab: {fileID: 0}
@@ -37779,9 +37779,9 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-    tip: "제작창의 <color=#ffb35a>재료 그림</color>을 누르면 그 재료의 위치가 지도와 미니맵에 표시됩니다."
+    tip: "\uC81C\uC791\uCC3D\uC758 <color=#ffb35a>\uC7AC\uB8CC \uADF8\uB9BC</color>\uC744 \uB204\uB974\uBA74 \uADF8 \uC7AC\uB8CC\uC758 \uC704\uCE58\uAC00 \uC9C0\uB3C4\uC640 \uBBF8\uB2C8\uB9F5\uC5D0 \uD45C\uC2DC\uB429\uB2C8\uB2E4."
     tutorialOnly: 1
-  - title: "지도에서 아이템 확인하기"
+  - title: "\uC9C0\uB3C4\uC5D0\uC11C \uC544\uC774\uD15C \uD655\uC778\uD558\uAE30"
     type: 7
     materials: []
     enemyPrefab: {fileID: 0}
@@ -37790,9 +37790,9 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-    tip: "<color=#ffb35a>M</color> 지도를 열면 표시한 재료가 반짝입니다. 지도 왼쪽 목록의 아이템을 눌러도 스폰 위치가 보입니다."
+    tip: "<color=#ffb35a>M</color> \uC9C0\uB3C4\uB97C \uC5F4\uBA74 \uD45C\uC2DC\uD55C \uC7AC\uB8CC\uAC00 \uBC18\uC9DD\uC785\uB2C8\uB2E4. \uC9C0\uB3C4 \uC67C\uCABD \uBAA9\uB85D\uC758 \uC544\uC774\uD15C\uC744 \uB20C\uB7EC\uB3C4 \uC2A4\uD3F0 \uC704\uCE58\uAC00 \uBCF4\uC785\uB2C8\uB2E4."
     tutorialOnly: 1
-  - title: "타워 제작 재료 모으기"
+  - title: "\uD0C0\uC6CC \uC81C\uC791 \uC7AC\uB8CC \uBAA8\uC73C\uAE30"
     type: 0
     materials:
     - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
@@ -37807,9 +37807,9 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-    tip: "재료 위치는 <color=#ffb35a>M</color> 지도와 미니맵에서 확인하세요. 이미 가진 재료도 인정됩니다."
+    tip: "\uC7AC\uB8CC \uC704\uCE58\uB294 <color=#ffb35a>M</color> \uC9C0\uB3C4\uC640 \uBBF8\uB2C8\uB9F5\uC5D0\uC11C \uD655\uC778\uD558\uC138\uC694. \uC774\uBBF8 \uAC00\uC9C4 \uC7AC\uB8CC\uB3C4 \uC778\uC815\uB429\uB2C8\uB2E4."
     tutorialOnly: 0
-  - title: "경찰서로 가기"
+  - title: "\uACBD\uCC30\uC11C\uB85C \uAC00\uAE30"
     type: 2
     materials: []
     enemyPrefab: {fileID: 0}
@@ -37818,9 +37818,9 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-    tip: "미니맵 가장자리의 <color=#ffb35a>화살표</color>를 따라가세요."
+    tip: "\uD50C\uB808\uC774\uC5B4 \uC606\uC758 <color=#7fdcff>\uD558\uB298\uC0C9 \uD654\uC0B4\uD45C</color>\uAC00 \uAC00\uB9AC\uD0A4\uB294 \uBC29\uD5A5\uC73C\uB85C \uAC00\uC138\uC694."
     tutorialOnly: 0
-  - title: "방어 타워 설치하기"
+  - title: "\uBC29\uC5B4 \uD0C0\uC6CC \uC124\uCE58\uD558\uAE30"
     type: 3
     materials: []
     enemyPrefab: {fileID: 0}
@@ -37829,9 +37829,9 @@ MonoBehaviour:
     towerBlueprint: {fileID: 11400000, guid: 5268b500719d04f4184ed578966f6fcd, type: 2}
     amount: 1
     rewards: []
-    tip: "제작창에서 <color=#ffb35a>제작</color>을 누른 뒤 <color=#ffb35a>마우스 왼쪽</color>으로 원하는 곳에 설치하세요."
+    tip: "\uC81C\uC791\uCC3D\uC5D0\uC11C <color=#ffb35a>\uC81C\uC791</color>\uC744 \uB204\uB978 \uB4A4 <color=#ffb35a>\uB9C8\uC6B0\uC2A4 \uC67C\uCABD</color>\uC73C\uB85C \uC6D0\uD558\uB294 \uACF3\uC5D0 \uC124\uCE58\uD558\uC138\uC694."
     tutorialOnly: 0
-  - title: "고블린 처치하기"
+  - title: "\uACE0\uBE14\uB9B0 \uCC98\uCE58\uD558\uAE30"
     type: 1
     materials: []
     enemyPrefab: {fileID: 6950690841884966431, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
@@ -37840,9 +37840,10 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-    tip: "적을 <color=#ffb35a>타워 근처</color>로 끌고 오면 타워가 알아서 공격합니다."
+    tip: "\uC801\uC744 <color=#ffb35a>\uD0C0\uC6CC \uADFC\uCC98</color>\uB85C \uB04C\uACE0 \uC624\uBA74 \uD0C0\uC6CC\uAC00 \uC54C\uC544\uC11C \uACF5\uACA9\uD569\uB2C8\uB2E4."
     tutorialOnly: 0
   player: {fileID: 465117679}
+  mapCheckSeconds: 1.5
 --- !u!1 &919390822
 GameObject:
   m_ObjectHideFlags: 0
@@ -39778,6 +39779,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd8c8aae0e7da924888ab38b1e56624f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonSound
+--- !u!1 &1515194047
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1515194049}
+  - component: {fileID: 1515194048}
+  m_Layer: 0
+  m_Name: StoryManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1515194048
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1515194047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee75683030ca76d48869ab5671edfbf4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StoryManager
+  storyBook: {fileID: 11400000, guid: a82134a7b08368440aed6bac487fc880, type: 2}
+--- !u!4 &1515194049
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1515194047}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1586805449
 GameObject:
   m_ObjectHideFlags: 0
@@ -223100,3 +223146,4 @@ SceneRoots:
   - {fileID: 1903648828}
   - {fileID: 208379546}
   - {fileID: 282426631}
+  - {fileID: 1515194049}

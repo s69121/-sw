@@ -24,6 +24,8 @@ public sealed class QuestDefinitionDrawer : PropertyDrawer
         var tower = Field(property, nameof(QuestDefinition.towerBlueprint), foldout);
         var amount = Field(property, nameof(QuestDefinition.amount), foldout);
         Field(property, nameof(QuestDefinition.rewards), foldout);
+        Field(property, nameof(QuestDefinition.tip), foldout);
+        Field(property, nameof(QuestDefinition.tutorialOnly), foldout);
 
         void Refresh()
         {
@@ -32,7 +34,7 @@ public sealed class QuestDefinitionDrawer : PropertyDrawer
             materials.style.display = Show(questType == QuestType.CollectMaterials);
             enemy.style.display = Show(questType == QuestType.DefeatEnemy);
             location.style.display = radius.style.display = Show(questType == QuestType.ReachLocation);
-            tower.style.display = Show(questType == QuestType.PlaceTower);
+            tower.style.display = Show(questType == QuestType.PlaceTower || questType == QuestType.ObtainBlueprint);
             amount.style.display = Show(questType == QuestType.DefeatEnemy || questType == QuestType.PlaceTower);
         }
 
