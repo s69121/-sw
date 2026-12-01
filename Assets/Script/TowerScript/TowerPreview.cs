@@ -46,6 +46,7 @@ public class TowerPreview : MonoBehaviour
                 return;
             }
             Instantiate(towerPrefab, transform.position, Quaternion.identity);
+            QuestManager.Instance?.RecordTowerPlacement(towerPrefab);
             Destroy(gameObject);
         }
     }

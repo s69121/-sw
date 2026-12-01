@@ -39,6 +39,7 @@ public class HUDMiniMap : MonoBehaviour
     public Color cameraViewColor = new Color(1f, 1f, 1f, 0.5f);
 
     private GameObject canvasRoot;
+    public RectTransform Panel { get; private set; }
     private RectTransform mapRect, dotLayer, cameraView;
     private RawImage mapImage;
     private Texture2D mapTexture;
@@ -119,6 +120,7 @@ public class HUDMiniMap : MonoBehaviour
         // 테두리 패널
         const float pad = 6f;
         RectTransform panel = NewRect("Panel", canvasGo.transform);
+        Panel = panel;
         panel.anchorMin = panel.anchorMax = screenAnchor;
         panel.pivot = screenAnchor;
         panel.sizeDelta = mapSizePx + Vector2.one * pad * 2f;

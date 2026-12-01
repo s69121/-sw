@@ -38,6 +38,7 @@ public class ItemPickup : MonoBehaviour
 
         if (added > 0)
         {
+            QuestManager.Instance?.RecordMaterialPickup(itemData, added);
             AudioManager.Instance?.PlayItemPickup();
         }
 

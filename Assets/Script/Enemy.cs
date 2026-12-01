@@ -172,6 +172,7 @@ public class Enemy : MonoBehaviour
     private float nextSummonTime;
     private readonly List<Enemy> livingSummons = new List<Enemy>();
     public string DisplayName => displayName;
+    public GameObject QuestSourcePrefab { get; set; }
     public string TraitDescription => traitMemo;
 
 
@@ -226,9 +227,10 @@ public class Enemy : MonoBehaviour
             Vector3 spawnPosition = owningWave != null
                 ? owningWave.GetSafeSpawnPosition(transform.position)
                 : transform.position;
-            GameObject instance = Instantiate(candidates[UnityEngine.Random.Range(0, candidates.Count)],
-                spawnPosition, Quaternion.identity);
+            GameObject prefab = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+            GameObject instance = Instantiate(prefab, spawnPosition, Quaternion.identity);
             Enemy unit = instance.GetComponent<Enemy>();
+            unit.QuestSourcePrefab = prefab;
             unit.InitializeSummoned(this);
             livingSummons.Add(unit);
             if (owningWave != null) owningWave.RegisterEnemy(unit);
@@ -327,6 +329,7 @@ public class Enemy : MonoBehaviour
 
         if (health == 0)
         {
+            QuestManager.Instance?.RecordEnemyDefeat(this);
             if (owningWave != null) owningWave.NotifyEnemyDefeated(this);
             {
                 PlayDeathSound();

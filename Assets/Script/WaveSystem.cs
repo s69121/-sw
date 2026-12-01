@@ -377,6 +377,8 @@ public class WaveSystem : MonoBehaviour
             return null;
         }
 
+        enemy.QuestSourcePrefab = m.enemyPrefab;
+
         if (!Mathf.Approximately(wave.healthMultiplier, 1f))
         {
             enemy.maxHealth *= wave.healthMultiplier;

@@ -1,0 +1,143 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+internal sealed class QuestTrackerUI
+{
+    private const float Width = 268f;
+    private const float Padding = 14f;
+    private const float ArrowDistance = 76f;
+    private const float ArrowScreenPadding = 24f;
+    private readonly RectTransform panel;
+    private readonly RectTransform canvasRect;
+    private readonly RectTransform locationArrow;
+    private readonly TextMeshProUGUI heading;
+    private readonly TextMeshProUGUI objectives;
+
+    public bool Exists => panel != null;
+
+    public QuestTrackerUI(RectTransform minimapPanel)
+    {
+        var root = new GameObject("Quest Tracker", typeof(RectTransform), typeof(Image));
+        panel = (RectTransform)root.transform;
+        panel.SetParent(minimapPanel, false);
+        panel.anchorMin = panel.anchorMax = new Vector2(1f, 0f);
+        panel.pivot = Vector2.one;
+        panel.anchoredPosition = new Vector2(0f, -12f);
+        panel.sizeDelta = new Vector2(Width, 80f);
+
+        var background = root.GetComponent<Image>();
+        background.color = new Color(0.02f, 0.06f, 0.14f, 0.9f);
+        background.raycastTarget = false;
+
+        var accent = new GameObject("Accent", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        accent.rectTransform.SetParent(panel, false);
+        accent.rectTransform.anchorMin = new Vector2(0f, 1f);
+        accent.rectTransform.anchorMax = Vector2.one;
+        accent.rectTransform.pivot = new Vector2(0.5f, 1f);
+        accent.rectTransform.anchoredPosition = Vector2.zero;
+        accent.rectTransform.sizeDelta = new Vector2(0f, 2f);
+        accent.color = new Color(0.3f, 0.9f, 1f, 0.8f);
+        accent.raycastTarget = false;
+
+        heading = CreateText("Quest title", 21f, new Color(0.56f, 0.93f, 1f));
+        objectives = CreateText("Objectives", 18f, new Color(0.9f, 0.94f, 1f));
+
+        canvasRect = (RectTransform)minimapPanel.parent;
+        locationArrow = (RectTransform)new GameObject("Quest Direction Arrow", typeof(RectTransform)).transform;
+        locationArrow.SetParent(canvasRect, false);
+        AddArrowStroke(7f, -45f);
+        AddArrowStroke(-7f, 45f);
+        locationArrow.gameObject.SetActive(false);
+    }
+
+    public void Show(string title, string description)
+    {
+        float headingHeight = SetText(heading, title, Padding);
+        float objectivesTop = Padding + headingHeight + 6f;
+        float objectivesHeight = SetText(objectives, description, objectivesTop);
+        panel.sizeDelta = new Vector2(Width, objectivesTop + objectivesHeight + Padding);
+    }
+
+    public void SetVisible(bool visible)
+    {
+        if (panel != null) panel.gameObject.SetActive(visible);
+        if (!visible && locationArrow != null) locationArrow.gameObject.SetActive(false);
+    }
+
+    public void Destroy()
+    {
+        if (panel != null) Object.Destroy(panel.gameObject);
+        if (locationArrow != null) Object.Destroy(locationArrow.gameObject);
+    }
+
+    public void UpdateLocationArrow(Transform player, Transform target)
+    {
+        Camera camera = player != null && target != null ? Camera.main : null;
+        if (camera == null)
+        {
+            locationArrow.gameObject.SetActive(false);
+            return;
+        }
+
+        Vector3 playerScreen = camera.WorldToScreenPoint(player.position);
+        Vector3 targetPosition = target.position;
+        targetPosition.z = player.position.z;
+        Vector3 targetScreen = camera.WorldToScreenPoint(targetPosition);
+        Vector2 direction = (Vector2)(targetScreen - playerScreen);
+        if (playerScreen.z <= 0f || direction.sqrMagnitude < 0.01f ||
+            !RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, playerScreen, null, out Vector2 playerLocal))
+        {
+            locationArrow.gameObject.SetActive(false);
+            return;
+        }
+
+        Vector2 position = playerLocal + direction.normalized * ArrowDistance;
+        Rect bounds = canvasRect.rect;
+        position.x = Mathf.Clamp(position.x, bounds.xMin + ArrowScreenPadding, bounds.xMax - ArrowScreenPadding);
+        position.y = Mathf.Clamp(position.y, bounds.yMin + ArrowScreenPadding, bounds.yMax - ArrowScreenPadding);
+        locationArrow.localPosition = position;
+        locationArrow.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+        locationArrow.gameObject.SetActive(true);
+    }
+
+    private void AddArrowStroke(float y, float angle)
+    {
+        var stroke = new GameObject("Arrow Stroke", typeof(RectTransform), typeof(Image), typeof(Outline));
+        var image = stroke.GetComponent<Image>();
+        image.rectTransform.SetParent(locationArrow, false);
+        image.rectTransform.sizeDelta = new Vector2(23f, 5f);
+        image.rectTransform.anchoredPosition = new Vector2(1f, y);
+        image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
+        image.color = new Color(0.4f, 0.95f, 1f);
+        image.raycastTarget = false;
+        var outline = stroke.GetComponent<Outline>();
+        outline.effectColor = new Color(0.02f, 0.06f, 0.14f, 1f);
+        outline.effectDistance = new Vector2(2f, -2f);
+    }
+
+    private TextMeshProUGUI CreateText(string name, float size, Color color)
+    {
+        var label = new GameObject(name, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        label.rectTransform.SetParent(panel, false);
+        label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0f, 1f);
+        label.rectTransform.pivot = new Vector2(0f, 1f);
+        label.fontSize = size;
+        label.color = color;
+        label.alignment = TextAlignmentOptions.TopLeft;
+        label.raycastTarget = false;
+        label.richText = false;
+        KoreanUIFont.Apply(label);
+        return label;
+    }
+
+    private static float SetText(TextMeshProUGUI label, string text, float top)
+    {
+        float width = Width - 2f * Padding;
+        label.text = text;
+        float height = Mathf.Ceil(label.GetPreferredValues(text, width, 0f).y);
+        label.rectTransform.anchoredPosition = new Vector2(Padding, -top);
+        label.rectTransform.sizeDelta = new Vector2(width, height);
+        return height;
+    }
+}

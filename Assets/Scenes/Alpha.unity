@@ -37703,6 +37703,94 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd8c8aae0e7da924888ab38b1e56624f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonSound
+--- !u!1 &910032101
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 910032102}
+  - component: {fileID: 910032103}
+  m_Layer: 0
+  m_Name: Quest Manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &910032102
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910032101}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &910032103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910032101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7913abbe4ea14b388a688354f56a83d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::QuestManager
+  quests:
+  - title: "\uD0C0\uC6CC \uC81C\uC791 \uC7AC\uB8CC \uBAA8\uC73C\uAE30"
+    type: 0
+    materials:
+    - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
+      amount: 2
+    - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
+      amount: 2
+    - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
+      amount: 2
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+  - title: "\uACBD\uCC30\uC11C\uB85C \uAC00\uAE30"
+    type: 2
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 990819285}
+    radius: 3
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+  - title: "\uBC29\uC5B4 \uD0C0\uC6CC \uC124\uCE58\uD558\uAE30"
+    type: 3
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    towerBlueprint: {fileID: 11400000, guid: 5268b500719d04f4184ed578966f6fcd, type: 2}
+    amount: 1
+    rewards: []
+  - title: "\uACE0\uBE14\uB9B0 \uCC98\uCE58\uD558\uAE30"
+    type: 1
+    materials: []
+    enemyPrefab: {fileID: 6950690841884966431, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+    location: {fileID: 0}
+    radius: 2
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+  player: {fileID: 465117679}
 --- !u!1 &919390822
 GameObject:
   m_ObjectHideFlags: 0
@@ -38309,29 +38397,13 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 990819285}
-  - component: {fileID: 990819284}
   m_Layer: 0
-  m_Name: BaseHealth
+  m_Name: "\uACBD\uCC30\uC11C"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &990819284
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 990819283}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d625968f83255c846ae33692ffa68671, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BaseHealth
-  maxHealth: 100
-  currentHealth: 0
-  healthText: {fileID: 0}
 --- !u!4 &990819285
 Transform:
   m_ObjectHideFlags: 0
@@ -38341,7 +38413,7 @@ Transform:
   m_GameObject: {fileID: 990819283}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.66044, y: -4.38194, z: 0}
+  m_LocalPosition: {x: 48, y: -55, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -222947,6 +223019,7 @@ SceneRoots:
   - {fileID: 1746189556}
   - {fileID: 605746671}
   - {fileID: 554371671}
+  - {fileID: 910032102}
   - {fileID: 947159477}
   - {fileID: 990819285}
   - {fileID: 1885620504}
