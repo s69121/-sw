@@ -37754,6 +37754,8 @@ MonoBehaviour:
     enemyPrefab: {fileID: 0}
     location: {fileID: 0}
     radius: 2
+    zoneName: 
+    item: {fileID: 0}
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
@@ -37765,6 +37767,8 @@ MonoBehaviour:
     enemyPrefab: {fileID: 0}
     location: {fileID: 0}
     radius: 2
+    zoneName: 
+    item: {fileID: 0}
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
@@ -37776,6 +37780,8 @@ MonoBehaviour:
     enemyPrefab: {fileID: 0}
     location: {fileID: 0}
     radius: 2
+    zoneName: 
+    item: {fileID: 0}
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
@@ -37787,6 +37793,8 @@ MonoBehaviour:
     enemyPrefab: {fileID: 0}
     location: {fileID: 0}
     radius: 2
+    zoneName: 
+    item: {fileID: 0}
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
@@ -37804,21 +37812,12 @@ MonoBehaviour:
     enemyPrefab: {fileID: 0}
     location: {fileID: 0}
     radius: 2
+    zoneName: 
+    item: {fileID: 0}
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
     tip: "\uC7AC\uB8CC \uC704\uCE58\uB294 <color=#ffb35a>M</color> \uC9C0\uB3C4\uC640 \uBBF8\uB2C8\uB9F5\uC5D0\uC11C \uD655\uC778\uD558\uC138\uC694. \uC774\uBBF8 \uAC00\uC9C4 \uC7AC\uB8CC\uB3C4 \uC778\uC815\uB429\uB2C8\uB2E4."
-    tutorialOnly: 0
-  - title: "\uACBD\uCC30\uC11C\uB85C \uAC00\uAE30"
-    type: 2
-    materials: []
-    enemyPrefab: {fileID: 0}
-    location: {fileID: 990819285}
-    radius: 3
-    towerBlueprint: {fileID: 0}
-    amount: 1
-    rewards: []
-    tip: "\uD50C\uB808\uC774\uC5B4 \uC606\uC758 <color=#7fdcff>\uD558\uB298\uC0C9 \uD654\uC0B4\uD45C</color>\uAC00 \uAC00\uB9AC\uD0A4\uB294 \uBC29\uD5A5\uC73C\uB85C \uAC00\uC138\uC694."
     tutorialOnly: 0
   - title: "\uBC29\uC5B4 \uD0C0\uC6CC \uC124\uCE58\uD558\uAE30"
     type: 3
@@ -37826,6 +37825,8 @@ MonoBehaviour:
     enemyPrefab: {fileID: 0}
     location: {fileID: 0}
     radius: 2
+    zoneName: 
+    item: {fileID: 0}
     towerBlueprint: {fileID: 11400000, guid: 5268b500719d04f4184ed578966f6fcd, type: 2}
     amount: 1
     rewards: []
@@ -37837,10 +37838,77 @@ MonoBehaviour:
     enemyPrefab: {fileID: 6950690841884966431, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
     location: {fileID: 0}
     radius: 2
+    zoneName: 
+    item: {fileID: 0}
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
     tip: "\uC801\uC744 <color=#ffb35a>\uD0C0\uC6CC \uADFC\uCC98</color>\uB85C \uB04C\uACE0 \uC624\uBA74 \uD0C0\uC6CC\uAC00 \uC54C\uC544\uC11C \uACF5\uACA9\uD569\uB2C8\uB2E4."
+    tutorialOnly: 0
+  - title: "\uACBD\uCC30\uC11C\uB85C \uAC00\uAE30"
+    type: 2
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 990819285}
+    radius: 3
+    zoneName: 
+    item: {fileID: 0}
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "\uD50C\uB808\uC774\uC5B4 \uC606\uC758 <color=#7fdcff>\uD558\uB298\uC0C9 \uD654\uC0B4\uD45C</color>\uAC00 \uAC00\uB9AC\uD0A4\uB294 \uBC29\uD5A5\uC73C\uB85C \uAC00\uC138\uC694."
+    tutorialOnly: 0
+  - title: "\uACF5\uC7A5 \uC5F4\uC1E0 \uCC3E\uAE30"
+    type: 8
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    zoneName: 
+    item: {fileID: 11400000, guid: 9d2b0d4f7d8e46f094ca2468e0114e3a, type: 2}
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "\uACBD\uCC30\uC11C \uC548 <color=#ffb35a>\uCC45\uC0C1</color> \uADFC\uCC98\uC5D0\uC11C <color=#ffb35a>F</color>\uB97C \uB20C\uB7EC \uACF5\uC7A5 \uC5F4\uC1E0\uB97C \uC8FC\uC6B0\uC138\uC694."
+    tutorialOnly: 0
+  - title: "\uACF5\uC7A5\uC73C\uB85C \uAC00\uAE30"
+    type: 9
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    zoneName: "\uACF5\uC7A5"
+    item: {fileID: 0}
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "\uD50C\uB808\uC774\uC5B4 \uC606\uC758 <color=#7fdcff>\uD558\uB298\uC0C9 \uD654\uC0B4\uD45C</color>\uB97C \uB530\uB77C \uACF5\uC7A5\uC73C\uB85C \uAC00\uC138\uC694. \uBB38 \uC55E\uC5D0\uC11C <color=#ffb35a>F</color>\uB85C \uC5F4 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+    tutorialOnly: 0
+  - title: "\uACF5\uC7A5 \uBC1C\uC804\uAE30 \uB3CC\uB9AC\uAE30"
+    type: 8
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    zoneName: 
+    item: {fileID: 11400000, guid: c9989eb5be4d412aa4245fe40a19cff8, type: 2}
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "\uACF5\uC7A5 \uBB38\uC744 <color=#ffb35a>F</color>\uB85C \uC5F4\uACE0, \uC548\uCABD <color=#ffb35a>\uBC1C\uC804\uAE30</color> \uC55E\uC5D0\uC11C <color=#ffb35a>F</color>\uB97C \uB20C\uB7EC \uAC00\uB3D9\uD558\uC138\uC694."
+    tutorialOnly: 0
+  - title: "\uC5F0\uAD6C\uC18C\uB85C \uAC00\uAE30"
+    type: 9
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    zoneName: "\uC5F0\uAD6C\uC18C"
+    item: {fileID: 0}
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "<color=#7fdcff>\uD558\uB298\uC0C9 \uD654\uC0B4\uD45C</color>\uB97C \uB530\uB77C \uC5F0\uAD6C\uC18C\uB85C \uAC00\uC138\uC694. \uC5F0\uAD6C\uC18C \uD0A4\uCE74\uB4DC\uB85C <color=#ffb35a>F</color>\uB97C \uB20C\uB7EC \uBB38\uC744 \uC5FD\uB2C8\uB2E4."
     tutorialOnly: 0
   player: {fileID: 465117679}
   mapCheckSeconds: 1.5

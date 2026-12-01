@@ -1,24 +1,27 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 튜토리얼 동안 맵에 떨어진 아이템 뒤에 은은한 금색 빛을 붙여 "이걸 주우면 돼"를 알려 줌.
+// 아이템을 찾으라는 퀘스트 동안, 주워야 할 물건 뒤에 은은한 금색 빛을 붙여 "여기야"를 알려 줌.
 //   설계도 획득 퀘스트 : 설계도 (퀘스트에 특정 설계도를 지정했으면 그것만)
 //   재료 획득 퀘스트   : 아직 덜 모은 재료. 지도/제작창에서 위치 표시를 켠 재료가 그중 하나면 그 재료만
+//   아이템 획득 퀘스트 : 그 아이템을 얻는 곳 (공장 열쇠 → 경찰서 책상의 열쇠, 연구소 키카드 → 공장 발전기)
 //   다른 퀘스트        : 빛 없음
-// 아이템·지도·미니맵 스크립트와 프리팹은 고치지 않고, 실행 중에만 빛 오브젝트를 붙였다 뗌.
+// 아이템·지도·CityAccessProgression 스크립트와 프리팹은 고치지 않고, 실행 중에만 빛 오브젝트를 붙였다 뗌.
 // StoryManager가 자동으로 붙여 줌. StoryBook의 '튜토리얼 퀘스트' 체크를 끄면 함께 꺼짐.
 [DisallowMultipleComponent]
 public sealed class TutorialPickupGlow : MonoBehaviour
 {
     private sealed class Glow { public SpriteRenderer glow, item; public float baseSize; }
 
-    private readonly Dictionary<ItemPickup, Glow> glows = new Dictionary<ItemPickup, Glow>();
-    private readonly HashSet<ItemPickup> wanted = new HashSet<ItemPickup>();
-    private readonly List<ItemPickup> remove = new List<ItemPickup>();
+    private readonly Dictionary<Transform, Glow> glows = new Dictionary<Transform, Glow>();
+    private readonly Dictionary<Transform, SpriteRenderer> wanted = new Dictionary<Transform, SpriteRenderer>();
+    private readonly List<Transform> remove = new List<Transform>();
     private readonly HashSet<ItemData> materials = new HashSet<ItemData>();
+    private CityAccessProgression access;
     private float nextScan;
     private static Sprite sprite;
 
+    private const string GlowName = "Tutorial Glow";
     private static readonly Color Gold = new Color(1f, 0.78f, 0.35f, 1f);
 
     private void Update()
@@ -31,62 +34,82 @@ public sealed class TutorialPickupGlow : MonoBehaviour
         Animate();
     }
 
-    // 지금 빛나야 할 아이템을 골라 빛을 붙이거나 뗌
+    // 지금 빛나야 할 물건을 골라 빛을 붙이거나 뗌
     private void Rescan()
     {
         wanted.Clear();
         var book = StoryBook.Get();
         var quests = QuestManager.Instance;
         var quest = quests != null ? quests.CurrentQuest : null;
-        // 아이템을 찾으라는 퀘스트(설계도 획득 / 재료 획득)가 진행 중일 때만
-        bool active = book != null && book.tutorialEnabled && quest != null &&
-                      (quest.type == QuestType.ObtainBlueprint || quest.type == QuestType.CollectMaterials);
-
-        if (active)
+        if (book != null && book.tutorialEnabled && quest != null)
         {
-            bool blueprints = quest.type == QuestType.ObtainBlueprint;
-            ItemData specificBlueprint = blueprints ? quest.towerBlueprint : null;
-            materials.Clear();
-            if (!blueprints)
+            switch (quest.type)
             {
-                List<ItemData> pending = quests.PendingMaterials();
-                ItemData tracked = MaterialMapTracker.SelectedItem;
-                if (tracked != null && pending.Contains(tracked)) materials.Add(tracked);
-                else foreach (ItemData m in pending) materials.Add(m);
-            }
-
-            foreach (ItemPickup p in FindObjectsByType<ItemPickup>(FindObjectsSortMode.None))
-            {
-                if (p == null || !p.isActiveAndEnabled || p.itemData == null || p.amount <= 0) continue;
-                bool match = blueprints
-                    ? p.itemData.itemType == ItemType.Tower && (specificBlueprint == null || p.itemData == specificBlueprint)
-                    : materials.Contains(p.itemData);
-                if (match) wanted.Add(p);
+                case QuestType.ObtainBlueprint:
+                    foreach (ItemPickup p in Pickups())
+                        if (p.itemData.itemType == ItemType.Tower && (quest.towerBlueprint == null || p.itemData == quest.towerBlueprint))
+                            wanted[p.transform] = ItemRenderer(p.transform);
+                    break;
+                case QuestType.CollectMaterials:
+                    materials.Clear();
+                    List<ItemData> pending = quests.PendingMaterials();
+                    ItemData tracked = MaterialMapTracker.SelectedItem;
+                    if (tracked != null && pending.Contains(tracked)) materials.Add(tracked);
+                    else foreach (ItemData m in pending) materials.Add(m);
+                    foreach (ItemPickup p in Pickups())
+                        if (materials.Contains(p.itemData)) wanted[p.transform] = ItemRenderer(p.transform);
+                    break;
+                case QuestType.ObtainItem:
+                    AddAccessMarker(quest.item);
+                    foreach (ItemPickup p in Pickups())
+                        if (p.itemData == quest.item) wanted[p.transform] = ItemRenderer(p.transform);
+                    break;
             }
         }
 
         remove.Clear();
         foreach (var pair in glows)
-            if (pair.Key == null || pair.Value.glow == null || !wanted.Contains(pair.Key)) remove.Add(pair.Key);
-        foreach (ItemPickup p in remove)
+            if (pair.Key == null || pair.Value.glow == null || !wanted.ContainsKey(pair.Key)) remove.Add(pair.Key);
+        foreach (Transform t in remove)
         {
-            if (glows.TryGetValue(p, out Glow g) && g.glow != null) Destroy(g.glow.gameObject);
-            glows.Remove(p);
+            if (glows.TryGetValue(t, out Glow g) && g.glow != null) Destroy(g.glow.gameObject);
+            glows.Remove(t);
         }
 
-        foreach (ItemPickup p in wanted)
-            if (!glows.ContainsKey(p)) glows[p] = Attach(p);
+        foreach (var pair in wanted)
+            if (!glows.ContainsKey(pair.Key)) glows[pair.Key] = Attach(pair.Key, pair.Value);
     }
 
-    private static Glow Attach(ItemPickup pickup)
+    private static IEnumerable<ItemPickup> Pickups()
     {
-        SpriteRenderer item = null;
-        foreach (SpriteRenderer sr in pickup.GetComponentsInChildren<SpriteRenderer>())
-            if (sr.sprite != null && sr.gameObject.name != "Tutorial Glow") { item = sr; break; }
+        foreach (ItemPickup p in FindObjectsByType<ItemPickup>(FindObjectsSortMode.None))
+            if (p != null && p.isActiveAndEnabled && p.itemData != null && p.amount > 0) yield return p;
+    }
 
-        var go = new GameObject("Tutorial Glow");
-        go.transform.SetParent(pickup.transform, false);
-        go.transform.localPosition = item != null ? pickup.transform.InverseTransformPoint(item.bounds.center) : Vector3.zero;
+    // CityAccessProgression이 맵에 그려 둔 표시 중 이 아이템 아이콘을 쓰는 것
+    //   공장 열쇠 아이콘 = 경찰서 책상 옆 열쇠 / 연구소 키카드 아이콘 = 공장 발전기 표시
+    private void AddAccessMarker(ItemData item)
+    {
+        if (item == null || item.icon == null) return;
+        if (access == null) access = FindAnyObjectByType<CityAccessProgression>();
+        if (access == null) return;
+        foreach (SpriteRenderer sr in access.GetComponentsInChildren<SpriteRenderer>())
+            if (sr.enabled && sr.sprite == item.icon && sr.gameObject.name != GlowName)
+                wanted[sr.transform] = sr;
+    }
+
+    private static SpriteRenderer ItemRenderer(Transform t)
+    {
+        foreach (SpriteRenderer sr in t.GetComponentsInChildren<SpriteRenderer>())
+            if (sr.sprite != null && sr.gameObject.name != GlowName) return sr;
+        return null;
+    }
+
+    private static Glow Attach(Transform owner, SpriteRenderer item)
+    {
+        var go = new GameObject(GlowName);
+        go.transform.SetParent(owner, false);
+        go.transform.localPosition = item != null ? owner.InverseTransformPoint(item.bounds.center) : Vector3.zero;
         var glow = go.AddComponent<SpriteRenderer>();
         glow.sprite = GlowSprite();
         glow.color = new Color(Gold.r, Gold.g, Gold.b, 0f);
@@ -105,10 +128,10 @@ public sealed class TutorialPickupGlow : MonoBehaviour
             if (g.item != null)
             {
                 g.glow.sortingLayerID = g.item.sortingLayerID;
-                g.glow.sortingOrder = g.item.sortingOrder - 1;   // 아이템 바로 뒤
+                g.glow.sortingOrder = g.item.sortingOrder - 1;   // 물건 바로 뒤
             }
             float world = g.baseSize * Mathf.Lerp(1.6f, 2.2f, beat);
-            Vector3 parent = pair.Key.transform.lossyScale;
+            Vector3 parent = pair.Key.lossyScale;
             g.glow.transform.localScale = new Vector3(
                 world / Mathf.Max(0.0001f, Mathf.Abs(parent.x)),
                 world / Mathf.Max(0.0001f, Mathf.Abs(parent.y)), 1f);

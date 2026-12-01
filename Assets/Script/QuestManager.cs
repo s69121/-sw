@@ -12,7 +12,9 @@ public enum QuestType
     [InspectorName("설계도 획득")] ObtainBlueprint,
     [InspectorName("제작창 열기")] OpenCraft,
     [InspectorName("아이템 위치 표시")] TrackItem,
-    [InspectorName("지도에서 아이템 확인")] OpenMap
+    [InspectorName("지도에서 아이템 확인")] OpenMap,
+    [InspectorName("아이템 획득 (열쇠 등)")] ObtainItem,
+    [InspectorName("구역 도착 (공장·연구소 등)")] ReachZone
 }
 
 [Serializable]
@@ -30,7 +32,12 @@ public sealed class QuestDefinition
     [InspectorName("필요 재료")] public CraftMaterial[] materials = Array.Empty<CraftMaterial>();
     [InspectorName("적 프리팹")] public Enemy enemyPrefab;
     [InspectorName("목표 지점")] public Transform location;
+    [Tooltip("장소 도착: 목표 지점에서 이 거리 안 / 구역 도착: 구역 테두리에서 이 거리 안이면 도착")]
     [InspectorName("도착 반경"), Min(0.1f)] public float radius = 2f;
+    [Tooltip("구역 도착: CityMap의 구역 이름 (예: 경찰서, 공장, 연구소)")]
+    [InspectorName("구역 이름")] public string zoneName;
+    [Tooltip("아이템 획득: 인벤토리에 이 아이템이 생기면 완료 (이미 가지고 있어도 인정)")]
+    [InspectorName("획득할 아이템")] public ItemData item;
     [Tooltip("타워 설치: 설치할 타워 / 설계도 획득: 비우면 아무 설계도나 인정")]
     [InspectorName("타워 설계도")] public ItemData towerBlueprint;
     [InspectorName("목표 수량"), Min(1)] public int amount = 1;
@@ -113,6 +120,7 @@ public sealed class QuestManager : MonoBehaviour
     {
         if (Instance == this) Instance = null;
         tracker?.Destroy();
+        if (zoneArrowTarget != null) Destroy(zoneArrowTarget.gameObject);
     }
 
     private void OnEnable()
@@ -159,7 +167,46 @@ public sealed class QuestManager : MonoBehaviour
                 if (player != null && ((Vector2)(player.position - quest.location.position)).sqrMagnitude <= radius * radius)
                     Advance();
                 break;
+            case QuestType.ObtainItem:
+                var inventory = InventoryManager.Instance;
+                if (quest.item != null && inventory != null && inventory.GetItemCount(quest.item) > 0) Advance();
+                break;
+            case QuestType.ReachZone:
+                if (PauseManager.IsPaused || !TryGetZone(quest.zoneName, out Rect zone)) break;
+                if (player == null) player = GameObject.FindWithTag("Player")?.transform;
+                if (player != null && DistanceToRect(player.position, zone) <= Mathf.Max(0.1f, quest.radius)) Advance();
+                break;
         }
+    }
+
+    private static bool TryGetZone(string zoneName, out Rect rect)
+    {
+        rect = default;
+        CityMap map = CityMap.Instance;
+        if (map == null || string.IsNullOrWhiteSpace(zoneName)) return false;
+        var zone = map.zones.Find(z => z != null && z.name == zoneName);
+        if (zone == null) return false;
+        rect = zone.rect;
+        return true;
+    }
+
+    private static float DistanceToRect(Vector2 p, Rect r)
+    {
+        float dx = Mathf.Max(r.xMin - p.x, 0f, p.x - r.xMax);
+        float dy = Mathf.Max(r.yMin - p.y, 0f, p.y - r.yMax);
+        return Mathf.Sqrt(dx * dx + dy * dy);
+    }
+
+    // 구역 도착 퀘스트의 방향 화살표가 가리킬 지점 (구역 가운데)
+    private Transform zoneArrowTarget;
+    private Transform ArrowTarget(QuestDefinition quest)
+    {
+        if (quest == null) return null;
+        if (quest.type == QuestType.ReachLocation) return quest.location;
+        if (quest.type != QuestType.ReachZone || !TryGetZone(quest.zoneName, out Rect zone)) return null;
+        if (zoneArrowTarget == null) zoneArrowTarget = new GameObject("Quest Zone Target").transform;
+        zoneArrowTarget.position = zone.center;
+        return zoneArrowTarget;
     }
 
     private void LateUpdate()
@@ -174,7 +221,8 @@ public sealed class QuestManager : MonoBehaviour
         }
 
         var quest = Current;
-        tracker.UpdateLocationArrow(player, quest?.type == QuestType.ReachLocation ? quest.location : null);
+        if (player == null) player = GameObject.FindWithTag("Player")?.transform;
+        tracker.UpdateLocationArrow(player, ArrowTarget(quest));
 
         if (!dirty) return;
         dirty = false;
@@ -379,6 +427,10 @@ public sealed class QuestManager : MonoBehaviour
                 return "제작창의 재료 그림 누르기";
             case QuestType.OpenMap:
                 return "M 지도에서 아이템 위치 확인";
+            case QuestType.ObtainItem:
+                return quest.item != null ? $"{quest.item.itemName} 얻기  0/1" : missingTarget;
+            case QuestType.ReachZone:
+                return !string.IsNullOrWhiteSpace(quest.zoneName) ? $"{quest.zoneName}에 도착" : missingTarget;
             default:
                 return missingTarget;
         }
