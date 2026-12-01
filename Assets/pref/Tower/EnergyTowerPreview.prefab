@@ -139,6 +139,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerPreview
   towerPrefab: {fileID: 2556909411432809807, guid: 1c9e95ddb5e74c959b93393e90ab3833, type: 3}
+  validColor: {r: 1, g: 1, b: 1, a: 0.7}
+  invalidColor: {r: 1, g: 0.3, b: 0.3, a: 0.7}
 --- !u!1 &3203696185918785874
 GameObject:
   m_ObjectHideFlags: 0
@@ -221,7 +223,7 @@ SpriteRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 1, g: 0.48, b: 0.92, a: 0.42}
+  m_Color: {r: 0.7058824, g: 1, b: 1, a: 0.42}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

@@ -30,6 +30,7 @@ public class InventoryUI : MonoBehaviour
 
         RefreshUI();
         inventoryPanel.SetActive(false);
+        gameObject.AddComponent<TowerQuickCraftHUD>().Initialize(inventoryPanel);
     }
 
     public void PanelOn()

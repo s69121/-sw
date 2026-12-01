@@ -77,6 +77,38 @@ public class InventoryManager : MonoBehaviour
         if (GetItemCount(item) < amount)
             return false;
 
+        RemoveFromSlots(item, amount);
+        OnInventoryChanged?.Invoke();
+        return true;
+    }
+
+    public bool TryConsumeMaterials(CraftMaterial[] materials)
+    {
+        if (materials == null || materials.Length == 0)
+            return true;
+
+        var costs = new Dictionary<ItemData, int>();
+        foreach (CraftMaterial material in materials)
+        {
+            if (material == null || material.item == null || material.amount <= 0)
+                return false;
+
+            costs.TryGetValue(material.item, out int amount);
+            if (material.amount > GetItemCount(material.item) - amount)
+                return false;
+
+            costs[material.item] = amount + material.amount;
+        }
+
+        foreach (var cost in costs)
+            RemoveFromSlots(cost.Key, cost.Value);
+
+        OnInventoryChanged?.Invoke();
+        return true;
+    }
+
+    private void RemoveFromSlots(ItemData item, int amount)
+    {
         for (int i = slots.Count - 1; i >= 0; i--)
         {
             if (slots[i].item != item)
@@ -93,10 +125,6 @@ public class InventoryManager : MonoBehaviour
             if (amount == 0)
                 break;
         }
-
-        OnInventoryChanged?.Invoke();
-
-        return true;
     }
 
     public int GetItemCount(ItemData item)

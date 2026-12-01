@@ -132,18 +132,8 @@ public class TowerCraftUI : MonoBehaviour
             return;
         }
 
-        // 재료 확인
-        foreach (CraftMaterial material in selectedBlueprint.requiredMaterials)
-        {
-            if (InventoryManager.Instance.GetItemCount(material.item) < material.amount)
-                return;
-        }
-
-        // 재료 소비
-        foreach (CraftMaterial material in selectedBlueprint.requiredMaterials)
-        {
-            InventoryManager.Instance.RemoveItem(material.item, material.amount);
-        }
+        if (!InventoryManager.Instance.TryConsumeMaterials(selectedBlueprint.requiredMaterials))
+            return;
 
         // 인벤토리 닫기
         inventoryPanel.SetActive(false);
