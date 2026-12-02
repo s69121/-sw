@@ -14,7 +14,8 @@ public enum QuestType
     [InspectorName("아이템 위치 표시")] TrackItem,
     [InspectorName("지도에서 아이템 확인")] OpenMap,
     [InspectorName("아이템 획득 (열쇠 등)")] ObtainItem,
-    [InspectorName("구역 도착 (공장·연구소 등)")] ReachZone
+    [InspectorName("구역 도착 (공장·연구소 등)")] ReachZone,
+    [InspectorName("연구 일지 읽기")] ReadJournal
 }
 
 [Serializable]
@@ -175,6 +176,9 @@ public sealed class QuestManager : MonoBehaviour
             case QuestType.DefeatEnemy:
                 if (quest.enemyPrefab != null && defeatedBosses.Contains(quest.enemyPrefab.gameObject)) Advance();
                 break;
+            case QuestType.ReadJournal:
+                if (ResearchJournal.Instance != null && ResearchJournal.Instance.Read) Advance();
+                break;
             case QuestType.ReachZone:
                 if (PauseManager.IsPaused || !TryGetZone(quest.zoneName, out Rect zone)) break;
                 if (player == null) player = GameObject.FindWithTag("Player")?.transform;
@@ -207,6 +211,7 @@ public sealed class QuestManager : MonoBehaviour
     {
         if (quest == null) return null;
         if (quest.type == QuestType.ReachLocation) return quest.location;
+        if (quest.type == QuestType.ReadJournal) return ResearchJournal.Instance != null ? ResearchJournal.Instance.transform : null;
         if (quest.type != QuestType.ReachZone || !TryGetZone(quest.zoneName, out Rect zone)) return null;
         if (zoneArrowTarget == null) zoneArrowTarget = new GameObject("Quest Zone Target").transform;
         zoneArrowTarget.position = zone.center;
@@ -242,8 +247,8 @@ public sealed class QuestManager : MonoBehaviour
         tracker.Show($"{questIndex + 1}/{quests.Length}  {title}", Describe(quest));
     }
 
-    // ===================== 긴급 퀘스트 (중간 보스 웨이브) =====================
-    // 중간 보스가 있는 웨이브가 시작되면 퀘스트창 아래에 '보스 처치' 칸을 띄움. 처치하면 잠깐 완료 표시 후 사라짐.
+    // ===================== 긴급 퀘스트 (보스 웨이브) =====================
+    // 중간 보스 / 마왕이 있는 웨이브가 시작되면 퀘스트창 아래에 '보스 처치' 칸을 띄움. 처치하면 잠깐 완료 표시 후 사라짐.
     private const float UrgentDoneSeconds = 4f;
     private WaveSystem waveSystem;
     private Enemy urgentBoss;
@@ -313,7 +318,7 @@ public sealed class QuestManager : MonoBehaviour
         {
             if (m == null || !m.enabled || m.enemyPrefab == null) continue;
             Enemy e = m.enemyPrefab.GetComponent<Enemy>();
-            if (e != null && e.IsMidBoss) return e;
+            if (e != null && (e.IsMidBoss || e.IsFinalBoss)) return e;   // 2·4밤 중간 보스 + 5밤 마왕
         }
         return null;
     }
@@ -523,6 +528,8 @@ public sealed class QuestManager : MonoBehaviour
                 return quest.item != null ? $"{quest.item.itemName} 얻기  0/1" : missingTarget;
             case QuestType.ReachZone:
                 return !string.IsNullOrWhiteSpace(quest.zoneName) ? $"{quest.zoneName}에 도착" : missingTarget;
+            case QuestType.ReadJournal:
+                return "연구소 안쪽의 연구 일지 읽기 [F]";
             default:
                 return missingTarget;
         }
