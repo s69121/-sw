@@ -74,6 +74,7 @@ public sealed class QuestManager : MonoBehaviour
     private bool creditOwnedMaterials;
     private float mapSeen;
     private readonly List<InventorySlot> pendingRewards = new List<InventorySlot>();
+    private readonly HashSet<GameObject> defeatedBosses = new HashSet<GameObject>();
     private float nextRewardAttempt;
     private QuestTrackerUI tracker;
     private bool dirty;
@@ -171,6 +172,9 @@ public sealed class QuestManager : MonoBehaviour
                 var inventory = InventoryManager.Instance;
                 if (quest.item != null && inventory != null && inventory.GetItemCount(quest.item) > 0) Advance();
                 break;
+            case QuestType.DefeatEnemy:
+                if (quest.enemyPrefab != null && defeatedBosses.Contains(quest.enemyPrefab.gameObject)) Advance();
+                break;
             case QuestType.ReachZone:
                 if (PauseManager.IsPaused || !TryGetZone(quest.zoneName, out Rect zone)) break;
                 if (player == null) player = GameObject.FindWithTag("Player")?.transform;
@@ -218,11 +222,13 @@ public sealed class QuestManager : MonoBehaviour
             if (minimap == null || minimap.Panel == null) return;
             tracker = new QuestTrackerUI(minimap.Panel);
             dirty = true;
+            urgentShown = null;
         }
 
         var quest = Current;
         if (player == null) player = GameObject.FindWithTag("Player")?.transform;
         tracker.UpdateLocationArrow(player, ArrowTarget(quest));
+        UpdateUrgentQuest();
 
         if (!dirty) return;
         dirty = false;
@@ -234,6 +240,88 @@ public sealed class QuestManager : MonoBehaviour
 
         string title = string.IsNullOrWhiteSpace(quest?.title) ? "퀘스트" : quest.title;
         tracker.Show($"{questIndex + 1}/{quests.Length}  {title}", Describe(quest));
+    }
+
+    // ===================== 긴급 퀘스트 (중간 보스 웨이브) =====================
+    // 중간 보스가 있는 웨이브가 시작되면 퀘스트창 아래에 '보스 처치' 칸을 띄움. 처치하면 잠깐 완료 표시 후 사라짐.
+    private const float UrgentDoneSeconds = 4f;
+    private WaveSystem waveSystem;
+    private Enemy urgentBoss;
+    private string urgentReward;
+    private float urgentDoneUntil;
+    private string urgentShown;
+
+    private void UpdateUrgentQuest()
+    {
+        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
+        bool inWave = waveSystem != null && !waveSystem.IsCleared &&
+            (waveSystem.Phase == WaveSystem.WavePhase.Announcing || waveSystem.Phase == WaveSystem.WavePhase.Wave);
+
+        if (urgentBoss == null && inWave)
+        {
+            Wave wave = waveSystem.CurrentWaveData;
+            Enemy boss = MidBossOf(wave);
+            if (boss != null && !defeatedBosses.Contains(boss.gameObject))
+            {
+                urgentBoss = boss;
+                urgentReward = RewardName(wave);
+                urgentDoneUntil = 0f;
+            }
+        }
+
+        string title = null, body = null;
+        if (urgentBoss != null)
+        {
+            string name = string.IsNullOrWhiteSpace(urgentBoss.DisplayName) ? urgentBoss.name : urgentBoss.DisplayName;
+            if (urgentDoneUntil <= 0f && defeatedBosses.Contains(urgentBoss.gameObject))
+                urgentDoneUntil = Time.unscaledTime + UrgentDoneSeconds;
+
+            if (urgentDoneUntil > 0f)
+            {
+                if (Time.unscaledTime < urgentDoneUntil)
+                {
+                    title = "긴급 퀘스트 완료!";
+                    body = $"{name} 처치  1/1" + (urgentReward != null ? $"\n떨어진 보상 줍기: {urgentReward}" : "");
+                }
+                else urgentBoss = null;
+            }
+            else if (!inWave) urgentBoss = null;   // 처치하지 못하고 웨이브가 끝남 (게임 오버 등)
+            else
+            {
+                title = "긴급 퀘스트";
+                string when;
+                if (waveSystem.BossSpawnedThisWave) when = "보스가 나타났다!";
+                else
+                {
+                    float left = waveSystem.PhaseRemaining;
+                    when = left >= 0f ? $"등장까지 {(int)left / 60}:{(int)left % 60:00}" : "이번 밤이 끝날 무렵 등장";
+                }
+                body = $"{name} 처치  0/1\n{when}" + (urgentReward != null ? $"\n보상: {urgentReward}" : "");
+            }
+        }
+
+        string key = title == null ? null : title + "\n" + body;
+        if (key == urgentShown) return;
+        urgentShown = key;
+        tracker.ShowUrgent(title, body);
+    }
+
+    private static Enemy MidBossOf(Wave wave)
+    {
+        if (wave?.monster == null) return null;
+        foreach (Monster m in wave.monster)
+        {
+            if (m == null || !m.enabled || m.enemyPrefab == null) continue;
+            Enemy e = m.enemyPrefab.GetComponent<Enemy>();
+            if (e != null && e.IsMidBoss) return e;
+        }
+        return null;
+    }
+
+    private static string RewardName(Wave wave)
+    {
+        ItemData item = wave?.bossDropPrefab != null ? wave.bossDropPrefab.GetComponent<ItemPickup>()?.itemData : null;
+        return item != null && !string.IsNullOrWhiteSpace(item.itemName) ? item.itemName : null;
     }
 
     public void RecordMaterialPickup(ItemData item, int amount)
@@ -258,6 +346,10 @@ public sealed class QuestManager : MonoBehaviour
 
     public void RecordEnemyDefeat(Enemy enemy)
     {
+        // 보스는 한 번만 나오므로 처치 기록을 남겨 둠 (그 퀘스트 차례가 되기 전에 잡아도 인정)
+        if (enemy != null && (enemy.IsMidBoss || enemy.IsFinalBoss) && enemy.QuestSourcePrefab != null)
+            defeatedBosses.Add(enemy.QuestSourcePrefab);
+
         var quest = Current;
         if (isActiveAndEnabled && quest?.type == QuestType.DefeatEnemy && quest.enemyPrefab != null && enemy != null &&
             (enemy == quest.enemyPrefab || enemy.QuestSourcePrefab == quest.enemyPrefab.gameObject))

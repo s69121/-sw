@@ -88,6 +88,7 @@ public class StoryBook : ScriptableObject
         "<color=#ffb35a>WASD</color>   폐허를 누비며 몰려오는 괴물을 피하기\n" +
         "<color=#ffb35a>자재 수집</color>   건물 깊은 곳일수록 귀한 자재\n" +
         "<color=#ffb35a>E</color>   인벤토리를 열어 자재로 타워 제작\n" +
+        "<color=#ffb35a>M</color>   맵 열기\n" +
         "<color=#ffb35a>마우스 왼쪽</color>   타워 설치 — 타워가 알아서 싸운다\n\n" +
         "밤마다 커지는 무리를 버티고 <color=#ff5a3a>마왕</color>을 쓰러뜨려라!";
     public string howToClose = "아무 키나 눌러 닫기";
@@ -163,13 +164,13 @@ public class StoryBook : ScriptableObject
 
     [Header("웨이브 시작 TIP (TIP 상자에 잠깐 표시)")]
     [Tooltip("웨이브 목표 TIP이 떠 있는 시간(초). 그동안은 퀘스트 TIP 대신 보여 줌")]
-    [Min(1f)] public float waveTipSeconds = 7f;
+    [Min(1f)] public float waveTipSeconds = 9f;
     [Tooltip("보스가 없는 웨이브. {0} = 남은 시간(초)")]
     [TextArea(1, 3)] public string waveTipSurvive =
-        "이번 밤은 <color=#ffb35a>{0}초 동안 버티면</color> 끝납니다.";
+        "이번 밤은 <color=#ffb35a>{0}초 동안 버티면</color> 끝납니다. <color=#ffb35a>설계도</color>가 도시 곳곳에 숨겨져 있어요!";
     [Tooltip("중간 보스 웨이브. {0} = 보스 등장까지 남은 시간(초)")]
     [TextArea(1, 3)] public string waveTipBoss =
-        "이번 밤은 <color=#ff6a6a>보스를 쓰러뜨려야</color> 끝납니다. 보스는 {0}초 뒤에 나타납니다.";
+        "이번 밤은 <color=#ff6a6a>보스를 쓰러뜨려야</color> 끝납니다. 보스는 {0}초 뒤에 나타납니다. 쓰러뜨리면 <color=#ffb35a>설계도</color>를 얻어요!";
     [Tooltip("마왕 웨이브. {0} = 마왕 등장까지 남은 시간(초)")]
     [TextArea(1, 3)] public string waveTipFinalBoss =
         "마지막 밤. <color=#ff6a6a>마왕을 쓰러뜨려야</color> 끝납니다. 마왕은 {0}초 뒤에 나타납니다.";

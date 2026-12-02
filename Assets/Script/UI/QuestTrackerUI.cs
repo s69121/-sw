@@ -14,6 +14,11 @@ internal sealed class QuestTrackerUI
     private readonly TextMeshProUGUI heading;
     private readonly TextMeshProUGUI objectives;
 
+    // 보스 웨이브에만 퀘스트창 바로 아래에 뜨는 긴급 퀘스트 칸
+    private readonly RectTransform urgentPanel;
+    private readonly TextMeshProUGUI urgentHeading;
+    private readonly TextMeshProUGUI urgentObjectives;
+
     public bool Exists => panel != null;
 
     public QuestTrackerUI(RectTransform minimapPanel)
@@ -40,8 +45,31 @@ internal sealed class QuestTrackerUI
         accent.color = new Color(0.3f, 0.9f, 1f, 0.8f);
         accent.raycastTarget = false;
 
-        heading = CreateText("Quest title", 21f, new Color(0.56f, 0.93f, 1f));
-        objectives = CreateText("Objectives", 18f, new Color(0.9f, 0.94f, 1f));
+        heading = CreateText(panel, "Quest title", 21f, new Color(0.56f, 0.93f, 1f));
+        objectives = CreateText(panel, "Objectives", 18f, new Color(0.9f, 0.94f, 1f));
+
+        var urgentRoot = new GameObject("Urgent Quest", typeof(RectTransform), typeof(Image));
+        urgentPanel = (RectTransform)urgentRoot.transform;
+        urgentPanel.SetParent(panel, false);
+        urgentPanel.anchorMin = urgentPanel.anchorMax = Vector2.zero;
+        urgentPanel.pivot = new Vector2(0f, 1f);
+        urgentPanel.anchoredPosition = new Vector2(0f, -8f);
+        urgentPanel.sizeDelta = new Vector2(Width, 70f);
+        var urgentBackground = urgentRoot.GetComponent<Image>();
+        urgentBackground.color = new Color(0.18f, 0.03f, 0.02f, 0.92f);
+        urgentBackground.raycastTarget = false;
+        var urgentAccent = new GameObject("Accent", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        urgentAccent.rectTransform.SetParent(urgentPanel, false);
+        urgentAccent.rectTransform.anchorMin = new Vector2(0f, 1f);
+        urgentAccent.rectTransform.anchorMax = Vector2.one;
+        urgentAccent.rectTransform.pivot = new Vector2(0.5f, 1f);
+        urgentAccent.rectTransform.anchoredPosition = Vector2.zero;
+        urgentAccent.rectTransform.sizeDelta = new Vector2(0f, 2f);
+        urgentAccent.color = new Color(1f, 0.35f, 0.2f, 0.9f);
+        urgentAccent.raycastTarget = false;
+        urgentHeading = CreateText(urgentPanel, "Urgent title", 20f, new Color(1f, 0.55f, 0.35f));
+        urgentObjectives = CreateText(urgentPanel, "Urgent objectives", 18f, new Color(1f, 0.93f, 0.88f));
+        urgentRoot.SetActive(false);
 
         canvasRect = (RectTransform)minimapPanel.parent;
         locationArrow = (RectTransform)new GameObject("Quest Direction Arrow", typeof(RectTransform)).transform;
@@ -57,6 +85,19 @@ internal sealed class QuestTrackerUI
         float objectivesTop = Padding + headingHeight + 6f;
         float objectivesHeight = SetText(objectives, description, objectivesTop);
         panel.sizeDelta = new Vector2(Width, objectivesTop + objectivesHeight + Padding);
+    }
+
+    // title이 null이면 긴급 퀘스트 칸을 숨김
+    public void ShowUrgent(string title, string description)
+    {
+        if (urgentPanel == null) return;
+        bool visible = title != null;
+        if (urgentPanel.gameObject.activeSelf != visible) urgentPanel.gameObject.SetActive(visible);
+        if (!visible) return;
+        float headingHeight = SetText(urgentHeading, title, Padding);
+        float objectivesTop = Padding + headingHeight + 6f;
+        float objectivesHeight = SetText(urgentObjectives, description, objectivesTop);
+        urgentPanel.sizeDelta = new Vector2(Width, objectivesTop + objectivesHeight + Padding);
     }
 
     public void SetVisible(bool visible)
@@ -116,10 +157,10 @@ internal sealed class QuestTrackerUI
         outline.effectDistance = new Vector2(2f, -2f);
     }
 
-    private TextMeshProUGUI CreateText(string name, float size, Color color)
+    private static TextMeshProUGUI CreateText(RectTransform parent, string name, float size, Color color)
     {
         var label = new GameObject(name, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-        label.rectTransform.SetParent(panel, false);
+        label.rectTransform.SetParent(parent, false);
         label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0f, 1f);
         label.rectTransform.pivot = new Vector2(0f, 1f);
         label.fontSize = size;
