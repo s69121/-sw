@@ -228,12 +228,14 @@ public sealed class QuestManager : MonoBehaviour
             tracker = new QuestTrackerUI(minimap.Panel);
             dirty = true;
             urgentShown = null;
+            bountyShown = null;
         }
 
         var quest = Current;
         if (player == null) player = GameObject.FindWithTag("Player")?.transform;
         tracker.UpdateLocationArrow(player, ArrowTarget(quest));
         UpdateUrgentQuest();
+        UpdateBounty();
 
         if (!dirty) return;
         dirty = false;
@@ -245,6 +247,97 @@ public sealed class QuestManager : MonoBehaviour
 
         string title = string.IsNullOrWhiteSpace(quest?.title) ? "퀘스트" : quest.title;
         tracker.Show($"{questIndex + 1}/{quests.Length}  {title}", Describe(quest));
+    }
+
+    // ===================== 현상금 (반복 보상) =====================
+    // 일반 몬스터를 잡으면 체력 ÷ 40 (올림, 최소 1) 점. 20점마다 기본 타워 1개분 재료를 줌. 한 밤에 최대 3번.
+    // 타워가 잡아도 인정. 보스는 제외 (따로 설계도 보상이 있음).
+    private const float BountyHealthPerPoint = 40f;
+    private const int BountyPointsPerReward = 20;
+    private const int BountyRewardsPerNight = 3;
+    private const float BountyNoticeSeconds = 2.5f;
+
+    [Tooltip("현상금 보상으로 줄 타워 설계도 (그 타워의 제작 재료를 그대로 줌). 비우면 '타워 설치' 퀘스트의 타워(구리타워)를 사용")]
+    [SerializeField, InspectorName("현상금 보상 타워")] private ItemData bountyRewardTower;
+
+    private int bountyPoints;
+    private int bountyRewardsThisNight;
+    private int bountyNight = -1;
+    private float bountyNoticeUntil;
+    private string bountyShown;
+
+    private void RecordBounty(Enemy enemy)
+    {
+        if (!isActiveAndEnabled || enemy == null || enemy.IsMidBoss || enemy.IsFinalBoss) return;
+        RefreshBountyNight();
+        if (bountyRewardsThisNight >= BountyRewardsPerNight) return;
+
+        bountyPoints += Mathf.Max(1, Mathf.CeilToInt(enemy.maxHealth / BountyHealthPerPoint));
+        if (bountyPoints < BountyPointsPerReward) return;
+
+        bountyPoints = 0;
+        bountyRewardsThisNight++;
+        ItemData tower = BountyTower();
+        if (tower?.requiredMaterials != null)
+            foreach (CraftMaterial m in tower.requiredMaterials)
+                if (m?.item != null && m.amount > 0) pendingRewards.Add(new InventorySlot(m.item, m.amount));
+        nextRewardAttempt = 0f;
+        bountyNoticeUntil = Time.unscaledTime + BountyNoticeSeconds;
+    }
+
+    // 밤(웨이브 번호)이 바뀌면 이번 밤 보상 횟수를 초기화. 쉬는 시간은 방금 끝난 밤에 포함
+    private void RefreshBountyNight()
+    {
+        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
+        int night = waveSystem != null ? waveSystem.CurrentWave : 0;
+        if (night == bountyNight) return;
+        bountyNight = night;
+        bountyRewardsThisNight = 0;
+    }
+
+    private ItemData BountyTower()
+    {
+        if (bountyRewardTower != null) return bountyRewardTower;
+        foreach (var q in quests)
+            if (q != null && q.type == QuestType.PlaceTower && q.towerBlueprint != null) return q.towerBlueprint;
+        return null;
+    }
+
+    private string BountyRewardText()
+    {
+        ItemData tower = BountyTower();
+        if (tower?.requiredMaterials == null) return "기본 재료";
+        var parts = new List<string>();
+        foreach (CraftMaterial m in tower.requiredMaterials)
+            if (m?.item != null) parts.Add($"{m.item.itemName} {m.amount}");
+        return parts.Count > 0 ? string.Join(", ", parts) : "기본 재료";
+    }
+
+    private void UpdateBounty()
+    {
+        RefreshBountyNight();
+        string title, body;
+        string night = $"이번 밤 {bountyRewardsThisNight}/{BountyRewardsPerNight}";
+        if (Time.unscaledTime < bountyNoticeUntil)
+        {
+            title = "현상금 보상 획득!";
+            body = $"{BountyRewardText()}\n{night}";
+        }
+        else if (bountyRewardsThisNight >= BountyRewardsPerNight)
+        {
+            title = "현상금";
+            body = $"이번 밤 보상을 모두 받았습니다  {night}";
+        }
+        else
+        {
+            title = "현상금";
+            body = $"처치 점수  {bountyPoints}/{BountyPointsPerReward}   ({night})\n보상: {BountyRewardText()}";
+        }
+
+        string key = title + "\n" + body;
+        if (key == bountyShown) return;
+        bountyShown = key;
+        tracker.ShowBounty(title, body);
     }
 
     // ===================== 긴급 퀘스트 (보스 웨이브) =====================
@@ -351,6 +444,8 @@ public sealed class QuestManager : MonoBehaviour
 
     public void RecordEnemyDefeat(Enemy enemy)
     {
+        RecordBounty(enemy);
+
         // 보스는 한 번만 나오므로 처치 기록을 남겨 둠 (그 퀘스트 차례가 되기 전에 잡아도 인정)
         if (enemy != null && (enemy.IsMidBoss || enemy.IsFinalBoss) && enemy.QuestSourcePrefab != null)
             defeatedBosses.Add(enemy.QuestSourcePrefab);
