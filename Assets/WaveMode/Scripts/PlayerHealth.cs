@@ -11,6 +11,7 @@ public sealed class PlayerHealth : MonoBehaviour
 
     private float currentHealth;
     private float lastHitTime = -999f;
+    [SerializeField, Min(0f)] private float invulnerabilityDuration = 0.3f;
     private EnemyHealthBar healthBar;
     private SpriteRenderer playerRenderer;
     private Color originalColor = Color.white;
@@ -39,7 +40,7 @@ public sealed class PlayerHealth : MonoBehaviour
 
     public bool TakeDamage(float damage)
     {
-        if (damage <= 0f || currentHealth <= 0f) return false;
+        if (damage <= 0f || currentHealth <= 0f || Time.time - lastHitTime < invulnerabilityDuration) return false;
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         lastHitTime = Time.time;
 

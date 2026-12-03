@@ -138,7 +138,17 @@ public static class EnemyNavigator
         Vector3 best = Center(next, from.z);
         Vector3 own = Center(cell, from.z);
         if (!IsClear(from, best, radius))
-            return (own - from).sqrMagnitude < 0.0025f ? best : own; // 이미 칸 중앙이면 다음 칸으로
+        {
+            int cx = cell % width, cy = cell / width;
+            for (int d = 0; d < 4; d++)
+            {
+                int candidate = Index(cx + DX4[d], cy + DY4[d]);
+                if (candidate < 0 || blocked[candidate] || dist[candidate] < 0 || dist[candidate] >= dist[cell]) continue;
+                Vector3 point = Center(candidate, from.z);
+                if (IsClear(from, point, radius)) return point;
+            }
+            return own;
+        }
         if (strict) return best;
 
         int c = next;

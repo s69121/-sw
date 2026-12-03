@@ -38,6 +38,17 @@ public class WaveSystem : MonoBehaviour
     [Tooltip("게임 시작 후 첫 웨이브까지 대기 시간(초)")]
     [Min(0f)] public float firstWaveDelay = 30f;
     public Transform playerTarget;
+    [SerializeField, Min(1)] private int maxLivingEnemies = 50;
+    public bool CanSpawnRegular
+    {
+        get
+        {
+            int count = 0;
+            foreach (Enemy enemy in livingEnemies)
+                if (enemy != null && enemy.health > 0 && ++count >= maxLivingEnemies) return false;
+            return true;
+        }
+    }
 
     public bool IsCleared { get; private set; }
     public int CurrentWave => w + 1;                 // 1부터
@@ -310,7 +321,7 @@ public class WaveSystem : MonoBehaviour
 
     private void SpawnWeightedRegular(Wave wave)
     {
-        if (wave.monster == null) return;
+        if (wave.monster == null || !CanSpawnRegular) return;
         float total = 0f;
         foreach (Monster m in wave.monster)
         {
@@ -336,6 +347,7 @@ public class WaveSystem : MonoBehaviour
         Vector3 center = GetScreenEdgePosition();
         for (int n = 0; n < count; n++)
         {
+            if (!CanSpawnRegular) break;
             Vector3 pos = center;
             if (n > 0)
             {
@@ -394,10 +406,12 @@ public class WaveSystem : MonoBehaviour
     // 화면 바깥에서만 적을 생성함.
     private Vector3 GetScreenEdgePosition()
     {
+        PlayerMovement movement = playerTarget != null ? playerTarget.GetComponent<PlayerMovement>() : null;
+        Vector2 facing = movement != null ? movement.FacingDirection : Vector2.down;
         Camera cam = Camera.main;
         if (cam == null)
         {
-            Vector3 fallback = playerTarget != null ? playerTarget.position + Vector3.right * 15f : Vector3.zero;
+            Vector3 fallback = playerTarget != null ? playerTarget.position + (Vector3)(facing * 15f) : Vector3.zero;
             if (CityMap.Instance == null || IsValidSpawn(fallback)) return fallback;
             return FindFallbackSpawn(fallback);
         }
@@ -419,11 +433,12 @@ public class WaveSystem : MonoBehaviour
                 case 2: candidate = new Vector3(Random.Range(min.x, max.x), min.y - margin, 0f); break;
                 default: candidate = new Vector3(Random.Range(min.x, max.x), max.y + margin, 0f); break;
             }
-            if (map == null) return candidate;
-            if (IsValidSpawn(candidate)) return candidate;
+            if (playerTarget != null && Vector2.Dot((Vector2)(candidate - playerTarget.position), facing) <= 0f) continue;
+            if (map == null || IsValidSpawn(candidate)) return candidate;
         }
         // 화면 가장자리 후보가 모두 막히면 건물 밖의 걸을 수 있는 위치를 찾아 스폰함.
-        return FindFallbackSpawn(candidate);
+        Vector3 preferred = playerTarget != null ? playerTarget.position + (Vector3)(facing * 8f) : candidate;
+        return FindFallbackSpawn(preferred);
     }
 
     private Vector3 FindFallbackSpawn(Vector3 preferred)
