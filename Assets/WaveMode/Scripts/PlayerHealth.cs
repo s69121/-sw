@@ -2,16 +2,20 @@ using UnityEngine;
 
 public sealed class PlayerHealth : MonoBehaviour
 {
-    [SerializeField, Min(1f)] private float maxHealth = 100f;
+    [SerializeField, InspectorName("최대 체력"), Min(1f)] private float maxHealth = 100f;
     [Header("자연 회복")]
     [Tooltip("초당 회복량 (0 = 회복 없음)")]
-    [SerializeField, Min(0f)] private float regenPerSecond = 2f;
+    [SerializeField, InspectorName("초당 회복량"), Min(0f)] private float regenPerSecond = 2f;
     [Tooltip("마지막으로 맞은 뒤 이 시간(초)이 지나야 회복 시작")]
-    [SerializeField, Min(0f)] private float regenDelay = 4f;
+    [SerializeField, InspectorName("회복 대기 시간(초)"), Min(0f)] private float regenDelay = 4f;
+
+    [Header("피격 무적")]
+    [Tooltip("피해를 받은 후 추가 피해를 받지 않는 시간입니다.")]
+    [SerializeField, InspectorName("무적 시간(초)"), Min(0f)] private float invulnerabilityDuration = 0.3f;
+    [SerializeField, InspectorName("무적 중 체력바 색상")] private Color invulnerabilityBarColor = new Color(0.35f, 0.8f, 1f);
 
     private float currentHealth;
     private float lastHitTime = -999f;
-    [SerializeField, Min(0f)] private float invulnerabilityDuration = 0.3f;
     private EnemyHealthBar healthBar;
     private SpriteRenderer playerRenderer;
     private Color originalColor = Color.white;
@@ -21,6 +25,8 @@ public sealed class PlayerHealth : MonoBehaviour
     public float MaxHealth => maxHealth;
     public float RegenPerSecond => regenPerSecond;
     public float RegenDelay => regenDelay;
+    public Color InvulnerabilityBarColor => invulnerabilityBarColor;
+    public bool IsInvulnerable => currentHealth > 0f && Time.time - lastHitTime < invulnerabilityDuration;
 
     private void Awake()
     {
@@ -40,7 +46,7 @@ public sealed class PlayerHealth : MonoBehaviour
 
     public bool TakeDamage(float damage)
     {
-        if (damage <= 0f || currentHealth <= 0f || Time.time - lastHitTime < invulnerabilityDuration) return false;
+        if (damage <= 0f || currentHealth <= 0f || IsInvulnerable) return false;
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         lastHitTime = Time.time;
 

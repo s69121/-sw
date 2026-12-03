@@ -11,6 +11,7 @@ public class EnemyHealthBar : MonoBehaviour
     private Vector3 localAnchor;
     private RectTransform panel;
     private Image fill;
+    private Color normalFillColor;
     private Image purple;
     private Image healing;
     private Image stunTrack;
@@ -84,6 +85,7 @@ public class EnemyHealthBar : MonoBehaviour
         bar.Layer("Background", new Color(0.03f, 0.02f, 0.05f, 0.9f), bar.size + new Vector2(4f, 4f), false);
         bar.purple = bar.Layer("Damage Trail", Color.yellow, bar.size, true);
         bar.fill = bar.Layer("Health", healthColor, bar.size, true);
+        bar.normalFillColor = healthColor;
         bar.healing = bar.Layer("Healing", new Color(0.25f, 0.8f, 1f, 0f), bar.size, true);
         if (player != null)
         {
@@ -181,6 +183,8 @@ public class EnemyHealthBar : MonoBehaviour
             }
         }
         Draw();
+        if (playerSource != null)
+            fill.color = playerSource.IsInvulnerable ? playerSource.InvulnerabilityBarColor : normalFillColor;
         if (!hasSource)
         {
             if (trail.Trail <= 0.001f) Destroy(gameObject);

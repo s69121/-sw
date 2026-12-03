@@ -6214,6 +6214,7 @@ MonoBehaviour:
     speedMultiplier: 1
   firstWaveDelay: 30
   playerTarget: {fileID: 465117679}
+  maxLivingEnemies: 50
 --- !u!4 &178689488
 Transform:
   m_ObjectHideFlags: 0
@@ -36507,6 +36508,8 @@ MonoBehaviour:
   maxHealth: 100
   regenPerSecond: 2
   regenDelay: 4
+  invulnerabilityDuration: 0.5
+  invulnerabilityBarColor: {r: 0.33773577, g: 0.67736405, b: 1, a: 1}
 --- !u!81 &465117686
 AudioListener:
   m_ObjectHideFlags: 0
