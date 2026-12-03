@@ -37962,6 +37962,7 @@ MonoBehaviour:
   player: {fileID: 465117679}
   mapCheckSeconds: 1.5
   bountyRewardTower: {fileID: 0}
+  bountyUpgradeTower: {fileID: 11400000, guid: fc31828e33fbd084a8b1c4a88259a49a, type: 2}
 --- !u!1 &919390822
 GameObject:
   m_ObjectHideFlags: 0

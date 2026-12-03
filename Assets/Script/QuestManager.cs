@@ -256,34 +256,43 @@ public sealed class QuestManager : MonoBehaviour
     }
 
     // ===================== 현상금 (반복 보상) =====================
-    // 일반 몬스터를 잡으면 체력 ÷ 40 (올림, 최소 1) 점. 20점마다 기본 타워 1개분 재료를 줌. 한 밤에 최대 3번.
-    // 타워가 잡아도 인정. 보스는 제외 (따로 설계도 보상이 있음).
+    // 일반 몬스터를 잡으면 체력 ÷ 40 (올림, 최소 1) 점. 점수가 차면 기본 타워 1개분 재료를 줌. 횟수 제한 없음.
+    // 필요 점수는 한 밤 안에서 보상을 받을 때마다 올라감 (20 → 30 → 40 …), 새 밤이 되면 다시 20부터.
+    // 한 밤의 1~2번째 보상은 구리타워 재료, 3번째부터는 철타워 재료.
+    // 모아 둔 점수는 밤이 바뀌어도 이어짐. 타워가 잡아도 인정. 보스는 제외 (따로 설계도 보상이 있음).
     private const float BountyHealthPerPoint = 40f;
-    private const int BountyPointsPerReward = 20;
-    private const int BountyRewardsPerNight = 3;
+    private const int BountyBasePoints = 20;
+    private const int BountyPointsStep = 10;
+    private const int BountyUpgradeFrom = 2;   // 이번 밤 이만큼 받은 뒤부터 상위 보상
     private const float BountyNoticeSeconds = 2.5f;
+
+    private int BountyPointsNeeded => BountyBasePoints + BountyPointsStep * bountyRewardsThisNight;
 
     [Tooltip("현상금 보상으로 줄 타워 설계도 (그 타워의 제작 재료를 그대로 줌). 비우면 '타워 설치' 퀘스트의 타워(구리타워)를 사용")]
     [SerializeField, InspectorName("현상금 보상 타워")] private ItemData bountyRewardTower;
+
+    [Tooltip("한 밤에 현상금을 2번 받은 뒤부터 줄 상위 타워 설계도 (철타워). 비우면 계속 기본 보상")]
+    [SerializeField, InspectorName("현상금 상위 보상 타워")] private ItemData bountyUpgradeTower;
 
     private int bountyPoints;
     private int bountyRewardsThisNight;
     private int bountyNight = -1;
     private float bountyNoticeUntil;
     private string bountyShown;
+    private string bountyLastReward;
 
     private void RecordBounty(Enemy enemy)
     {
         if (!isActiveAndEnabled || enemy == null || enemy.IsMidBoss || enemy.IsFinalBoss) return;
         RefreshBountyNight();
-        if (bountyRewardsThisNight >= BountyRewardsPerNight) return;
 
         bountyPoints += Mathf.Max(1, Mathf.CeilToInt(enemy.maxHealth / BountyHealthPerPoint));
-        if (bountyPoints < BountyPointsPerReward) return;
+        if (bountyPoints < BountyPointsNeeded) return;
 
         bountyPoints = 0;
+        ItemData tower = BountyTower(bountyRewardsThisNight);
+        bountyLastReward = BountyRewardText(tower);
         bountyRewardsThisNight++;
-        ItemData tower = BountyTower();
         if (tower?.requiredMaterials != null)
             foreach (CraftMaterial m in tower.requiredMaterials)
                 if (m?.item != null && m.amount > 0) pendingRewards.Add(new InventorySlot(m.item, m.amount));
@@ -291,7 +300,7 @@ public sealed class QuestManager : MonoBehaviour
         bountyNoticeUntil = Time.unscaledTime + BountyNoticeSeconds;
     }
 
-    // 밤(웨이브 번호)이 바뀌면 이번 밤 보상 횟수를 초기화. 쉬는 시간은 방금 끝난 밤에 포함
+    // 밤(웨이브 번호)이 바뀌면 이번 밤 보상 횟수(= 필요 점수 단계)를 초기화. 쉬는 시간은 방금 끝난 밤에 포함
     private void RefreshBountyNight()
     {
         if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
@@ -301,17 +310,18 @@ public sealed class QuestManager : MonoBehaviour
         bountyRewardsThisNight = 0;
     }
 
-    private ItemData BountyTower()
+    // rewardIndex = 이번 밤 몇 번째 보상인지 (0부터)
+    private ItemData BountyTower(int rewardIndex)
     {
+        if (rewardIndex >= BountyUpgradeFrom && bountyUpgradeTower != null) return bountyUpgradeTower;
         if (bountyRewardTower != null) return bountyRewardTower;
         foreach (var q in quests)
             if (q != null && q.type == QuestType.PlaceTower && q.towerBlueprint != null) return q.towerBlueprint;
         return null;
     }
 
-    private string BountyRewardText()
+    private static string BountyRewardText(ItemData tower)
     {
-        ItemData tower = BountyTower();
         if (tower?.requiredMaterials == null) return "기본 재료";
         var parts = new List<string>();
         foreach (CraftMaterial m in tower.requiredMaterials)
@@ -323,21 +333,16 @@ public sealed class QuestManager : MonoBehaviour
     {
         RefreshBountyNight();
         string title, body;
-        string night = $"이번 밤 {bountyRewardsThisNight}/{BountyRewardsPerNight}";
         if (Time.unscaledTime < bountyNoticeUntil)
         {
             title = "현상금 보상 획득!";
-            body = $"{BountyRewardText()}\n{night}";
-        }
-        else if (bountyRewardsThisNight >= BountyRewardsPerNight)
-        {
-            title = "현상금";
-            body = $"이번 밤 보상을 모두 받았습니다  {night}";
+            body = $"{bountyLastReward}\n다음 보상: {BountyPointsNeeded}점";
         }
         else
         {
             title = "현상금";
-            body = $"처치 점수  {bountyPoints}/{BountyPointsPerReward}   ({night})\n보상: {BountyRewardText()}";
+            string received = bountyRewardsThisNight > 0 ? $"   (이번 밤 {bountyRewardsThisNight}번)" : "";
+            body = $"처치 점수  {bountyPoints}/{BountyPointsNeeded}{received}\n보상: {BountyRewardText(BountyTower(bountyRewardsThisNight))}";
         }
 
         string key = title + "\n" + body;
