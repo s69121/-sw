@@ -1,1 +1,1 @@
-﻿return typeof(QuestManager).GetMethod("RecordBounty", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic) != null;
+﻿return typeof(QuestManager).GetField("everTrackedItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic) != null;

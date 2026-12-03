@@ -22,11 +22,6 @@ public class MaterialSpawner : MonoBehaviour
         [Tooltip("CityMap 구역 이름 (공장 / 공원 / 경찰서 / 연구소). 비우면 맵 전체(공통)")]
         public string zoneName;
 
-        [Tooltip("체크하면 구역 이름 대신 아래 범위(월드 좌표) 안에 스폰. 같은 이름의 구역이 여러 개일 때 사용")]
-        public bool useCustomArea;
-        [Tooltip("x, y = 왼쪽 아래 모서리 / w, h = 크기")]
-        public Rect customArea = new Rect(4f, 4f, 24f, 24f);
-
         [Tooltip("체크하면 건물 안에서 출입구로부터 가장 먼 안쪽(위험한 곳)에만 스폰")]
         public bool dangerousOnly = true;
 
@@ -165,11 +160,9 @@ public class MaterialSpawner : MonoBehaviour
             if (maxTotalMaterials > 0 && TotalAlive() >= maxTotalMaterials) return;
 
             Vector2 pos;
-            bool found = rule.useCustomArea
-                ? TryFindPosition(rule.customArea, out pos)
-                : rule.dangerousOnly && !string.IsNullOrEmpty(rule.zoneName)
-                    ? TryFindDangerousPosition(rule.zoneName, out pos) || TryFindPosition(rule.zoneName, out pos)
-                    : TryFindPosition(rule.zoneName, out pos);
+            bool found = rule.dangerousOnly && !string.IsNullOrEmpty(rule.zoneName)
+                ? TryFindDangerousPosition(rule.zoneName, out pos) || TryFindPosition(rule.zoneName, out pos)
+                : TryFindPosition(rule.zoneName, out pos);
             if (!found) continue;
             GameObject go = Instantiate(rule.prefab, new Vector3(pos.x, pos.y, 0f), Quaternion.identity);
             rule.alive.Add(go);

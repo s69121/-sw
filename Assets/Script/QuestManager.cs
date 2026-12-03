@@ -155,6 +155,12 @@ public sealed class QuestManager : MonoBehaviour
             case QuestType.OpenCraft:
                 if (CraftPanelOpen()) Advance();
                 break;
+            case QuestType.TrackItem:
+                if (everTrackedItem) Advance();   // 퀘스트 전에 이미 재료 위치를 표시했어도 인정
+                break;
+            case QuestType.PlaceTower:
+                if (PlacedBefore(quest)) Advance();   // 퀘스트 전에 이미 설치했어도 인정
+                break;
             case QuestType.OpenMap:
                 if (MapPanelOpen() && MaterialMapTracker.SelectedItem != null)
                 {
@@ -246,7 +252,7 @@ public sealed class QuestManager : MonoBehaviour
         }
 
         string title = string.IsNullOrWhiteSpace(quest?.title) ? "퀘스트" : quest.title;
-        tracker.Show($"{questIndex + 1}/{quests.Length}  {title}", Describe(quest));
+        tracker.Show($"{questIndex + 1}/{quests.Length}  {title}", Describe(quest) + RewardLine(quest));
     }
 
     // ===================== 현상금 (반복 보상) =====================
@@ -419,11 +425,27 @@ public sealed class QuestManager : MonoBehaviour
     private static string RewardName(Wave wave)
     {
         ItemData item = wave?.bossDropPrefab != null ? wave.bossDropPrefab.GetComponent<ItemPickup>()?.itemData : null;
-        return item != null && !string.IsNullOrWhiteSpace(item.itemName) ? item.itemName : null;
+        return item != null ? ItemLabel(item) : null;   // 2밤 거인 → 버프 타워 설계도, 4밤 네크로맨서 → 폭탄 타워 설계도
+    }
+
+    // ───── 순서와 상관없이 '이미 한 것'도 인정하기 위한 기록 ─────
+    // 지금까지 주운 재료 수 (타워 제작에 써 버려도 남음) / 지금까지 설치한 타워 수 / 재료 위치 표시를 한 번이라도 했는지
+    private readonly Dictionary<ItemData, int> pickedTotal = new Dictionary<ItemData, int>();
+    private readonly Dictionary<GameObject, int> placedTotal = new Dictionary<GameObject, int>();
+    private bool everTrackedItem;
+
+    private bool PlacedBefore(QuestDefinition quest)
+    {
+        int need = Mathf.Max(1, quest.amount);
+        if (quest.towerBlueprint == null || quest.towerBlueprint.towerPrefab == null) return false;
+        return placedTotal.TryGetValue(quest.towerBlueprint.towerPrefab, out int n) && n >= need;
     }
 
     public void RecordMaterialPickup(ItemData item, int amount)
     {
+        if (item != null && amount > 0)
+            pickedTotal[item] = (pickedTotal.TryGetValue(item, out int had) ? had : 0) + amount;
+
         var quest = Current;
         if (!isActiveAndEnabled || quest?.type != QuestType.CollectMaterials ||
             item == null || item.itemType != ItemType.Material || amount <= 0)
@@ -458,6 +480,9 @@ public sealed class QuestManager : MonoBehaviour
 
     public void RecordTowerPlacement(GameObject prefab)
     {
+        if (prefab != null)
+            placedTotal[prefab] = (placedTotal.TryGetValue(prefab, out int had) ? had : 0) + 1;
+
         var quest = Current;
         if (isActiveAndEnabled && quest?.type == QuestType.PlaceTower && prefab != null &&
             quest.towerBlueprint != null && quest.towerBlueprint.itemType == ItemType.Tower &&
@@ -468,6 +493,7 @@ public sealed class QuestManager : MonoBehaviour
     // 제작창 재료 그림 / 지도 목록에서 아이템 위치 표시를 켰을 때
     private void OnItemTracked(ItemData item)
     {
+        if (item != null) everTrackedItem = true;
         if (item != null && Current?.type == QuestType.TrackItem) Advance();
     }
 
@@ -538,7 +564,10 @@ public sealed class QuestManager : MonoBehaviour
         {
             var material = quest.materials[i];
             if (material?.item == null || material.item.itemType != ItemType.Material) continue;
-            int owned = Mathf.Min(inventory.GetItemCount(material.item), Mathf.Max(1, material.amount));
+            // 지금 가진 수와 지금까지 주운 수 중 큰 쪽 (미리 주워서 타워 제작에 써 버렸어도 인정)
+            int have = Mathf.Max(inventory.GetItemCount(material.item),
+                pickedTotal.TryGetValue(material.item, out int picked) ? picked : 0);
+            int owned = Mathf.Min(have, Mathf.Max(1, material.amount));
             if (owned > materialProgress[i]) { materialProgress[i] = owned; dirty = true; }
         }
         if (MaterialsComplete(quest)) Advance();
@@ -578,6 +607,24 @@ public sealed class QuestManager : MonoBehaviour
     {
         if (mapUI == null) mapUI = FindAnyObjectByType<MapUIManager>(FindObjectsInactive.Include);
         return mapUI != null && mapUI.mapPanel != null && mapUI.mapPanel.activeInHierarchy;
+    }
+
+    // 퀘스트 완료 보상 한 줄 (보상이 없으면 빈 문자열)
+    private static string RewardLine(QuestDefinition quest)
+    {
+        if (quest?.rewards == null || quest.rewards.Length == 0) return "";
+        var parts = new List<string>();
+        foreach (var r in quest.rewards)
+            if (r?.item != null && r.amount > 0) parts.Add(ItemLabel(r.item) + (r.item.itemType == ItemType.Tower ? "" : $" {r.amount}"));
+        return parts.Count > 0 ? $"\n<color=#ffd166>보상: {string.Join(", ", parts)}</color>" : "";
+    }
+
+    // 설계도는 '○○ 설계도'로 표시
+    private static string ItemLabel(ItemData item)
+    {
+        if (item == null) return "";
+        string name = string.IsNullOrWhiteSpace(item.itemName) ? item.name : item.itemName;
+        return item.itemType == ItemType.Tower ? $"{name} 설계도" : name;
     }
 
     private string Describe(QuestDefinition quest)

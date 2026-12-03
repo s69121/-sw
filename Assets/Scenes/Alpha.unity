@@ -37761,6 +37761,45 @@ MonoBehaviour:
     rewards: []
     tip: "<color=#ffb35a>\uC124\uACC4\uB3C4</color>\uB97C \uC8FC\uC6CC\uC57C \uADF8 \uD0C0\uC6CC\uB97C \uB9CC\uB4E4 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uBBF8\uB2C8\uB9F5\uC5D0\uC11C <color=#ffb35a>\uAE08\uC0C9\uC73C\uB85C \uBC18\uC9DD\uC774\uB294</color> \uAC83\uC774 \uC124\uACC4\uB3C4\uC785\uB2C8\uB2E4."
     tutorialOnly: 1
+  - title: "\uC81C\uC791\uCC3D \uC5F4\uAE30"
+    type: 5
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    zoneName: 
+    item: {fileID: 0}
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "<color=#ffb35a>E</color> \uC778\uBCA4\uD1A0\uB9AC \u2192 <color=#ffb35a>\uD0C0\uC6CC</color> \uD0ED \u2192 \uC124\uACC4\uB3C4\uB97C \uB204\uB974\uBA74 \uD544\uC694\uD55C \uC7AC\uB8CC\uAC00 \uBCF4\uC785\uB2C8\uB2E4."
+    tutorialOnly: 1
+  - title: "\uC7AC\uB8CC \uC704\uCE58 \uD45C\uC2DC\uD558\uAE30"
+    type: 6
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    zoneName: 
+    item: {fileID: 0}
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "\uC81C\uC791\uCC3D\uC758 <color=#ffb35a>\uD0C0\uC6CC</color> \uD0ED\uC5D0\uC11C \uB9CC\uB4E4 \uD0C0\uC6CC\uB97C \uACE0\uB978 \uB4A4, \uD544\uC694\uD55C <color=#ffb35a>\uC7AC\uB8CC \uADF8\uB9BC</color>\uC744 \uB204\uB974\uBA74 \uC9C0\uB3C4\uC640 \uBBF8\uB2C8\uB9F5\uC5D0 \uC704\uCE58\uAC00 \uD45C\uC2DC\uB429\uB2C8\uB2E4."
+    tutorialOnly: 1
+  - title: "\uC9C0\uB3C4\uC5D0\uC11C \uC544\uC774\uD15C \uD655\uC778\uD558\uAE30"
+    type: 7
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    zoneName: 
+    item: {fileID: 0}
+    towerBlueprint: {fileID: 0}
+    amount: 1
+    rewards: []
+    tip: "<color=#ffb35a>M</color>\uC744 \uB20C\uB7EC \uC9C0\uB3C4\uB97C \uC5F4\uACE0 \uD45C\uC2DC\uD55C \uC7AC\uB8CC\uC758 \uC704\uCE58\uB97C \uD655\uC778\uD558\uC138\uC694. \uC9C0\uB3C4 \uBAA9\uB85D\uC5D0\uC11C <color=#ffb35a>\uC544\uC774\uD15C\uC744 \uB20C\uB7EC\uB3C4</color> \uC704\uCE58\uAC00 \uD45C\uC2DC\uB429\uB2C8\uB2E4."
+    tutorialOnly: 1
   - title: "\uD0C0\uC6CC \uC81C\uC791 \uC7AC\uB8CC \uBAA8\uC73C\uAE30"
     type: 0
     materials:
@@ -37778,21 +37817,8 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-    tip: "\uAE30\uBCF8 \uC7AC\uB8CC\uB294 \uAE30\uC9C0 <color=#ffb35a>\uC624\uB978\uCABD \uC704 \uC57C\uC801\uC7A5</color>\uC5D0 \uB9CE\uC774 \uBAA8\uC5EC \uC788\uC2B5\uB2C8\uB2E4. \uC7AC\uB8CC \uC704\uCE58\uB294 <color=#ffb35a>M</color> \uC9C0\uB3C4\uC640 \uBBF8\uB2C8\uB9F5\uC5D0\uC11C \uD655\uC778\uD558\uC138\uC694. \uC774\uBBF8 \uAC00\uC9C4 \uC7AC\uB8CC\uB3C4 \uC778\uC815\uB429\uB2C8\uB2E4."
+    tip: "\uAE30\uBCF8 \uC7AC\uB8CC\uB294 \uB3C4\uC2DC \uACF3\uACF3\uC5D0 \uD769\uC5B4\uC838 \uC788\uC2B5\uB2C8\uB2E4. \uC7AC\uB8CC \uC704\uCE58\uB294 <color=#ffb35a>M</color> \uC9C0\uB3C4\uC640 \uBBF8\uB2C8\uB9F5\uC5D0\uC11C \uD655\uC778\uD558\uC138\uC694. \uC774\uBBF8 \uAC00\uC9C4 \uC7AC\uB8CC\uB3C4 \uC778\uC815\uB429\uB2C8\uB2E4."
     tutorialOnly: 0
-  - title: "\uC81C\uC791\uCC3D \uC5F4\uAE30"
-    type: 5
-    materials: []
-    enemyPrefab: {fileID: 0}
-    location: {fileID: 0}
-    radius: 2
-    zoneName: 
-    item: {fileID: 0}
-    towerBlueprint: {fileID: 0}
-    amount: 1
-    rewards: []
-    tip: "<color=#ffb35a>E</color> \uC778\uBCA4\uD1A0\uB9AC \u2192 <color=#ffb35a>\uD0C0\uC6CC</color> \uD0ED \u2192 \uC124\uACC4\uB3C4\uB97C \uB204\uB974\uBA74 \uD544\uC694\uD55C \uC7AC\uB8CC\uAC00 \uBCF4\uC785\uB2C8\uB2E4."
-    tutorialOnly: 1
   - title: "\uBC29\uC5B4 \uD0C0\uC6CC \uC124\uCE58\uD558\uAE30"
     type: 3
     materials: []
@@ -37931,10 +37957,11 @@ MonoBehaviour:
     towerBlueprint: {fileID: 0}
     amount: 1
     rewards: []
-    tip: "\uB9C8\uC655\uC774 \uC624\uAE30 \uC804\uC5D0 \uAE30\uC9C0 <color=#ffb35a>\uC624\uB978\uCABD \uC704 \uC57C\uC801\uC7A5</color>\uC5D0\uC11C \uC7AC\uB8CC\uB97C \uBAA8\uC544 \uB450\uC138\uC694. <color=#ff6a6a>\uB9C8\uC655\uC774 \uB098\uD0C0\uB098\uBA74</color> \uD0C0\uC6CC\uB97C \uC9C0\uC73C\uC138\uC694."
+    tip: "\uB9C8\uC655\uC774 \uC624\uAE30 \uC804\uC5D0 \uC7AC\uB8CC\uB97C \uBAA8\uC544 \uB450\uC138\uC694. <color=#ff6a6a>\uB9C8\uC655\uC774 \uB098\uD0C0\uB098\uBA74</color> \uD0C0\uC6CC\uB97C \uC9C0\uC73C\uC138\uC694."
     tutorialOnly: 0
   player: {fileID: 465117679}
   mapCheckSeconds: 1.5
+  bountyRewardTower: {fileID: 0}
 --- !u!1 &919390822
 GameObject:
   m_ObjectHideFlags: 0
@@ -39185,18 +39212,11 @@ MonoBehaviour:
   spawnInterval: 30
   spawnCount: 10
   spawnOnStart: 1
-  maxTotalMaterials: 30
+  maxTotalMaterials: 0
   rules:
   - label: "\uCE7C\uB0A0 (\uACF5\uC7A5)"
     prefab: {fileID: 5123433683897757689, guid: 7637f2619ce4a894aad1744cd92390cd, type: 3}
     zoneName: "\uACF5\uC7A5"
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
     dangerousOnly: 1
     overrideSettings: 1
     interval: 60
@@ -39205,13 +39225,6 @@ MonoBehaviour:
   - label: "\uBC30\uD130\uB9AC (\uACF5\uC7A5)"
     prefab: {fileID: 5560186317210774494, guid: 12c9f35ede0e63c49ba2ba572f23b84a, type: 3}
     zoneName: "\uACF5\uC7A5"
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
     dangerousOnly: 1
     overrideSettings: 1
     interval: 30
@@ -39220,13 +39233,6 @@ MonoBehaviour:
   - label: "\uD3ED\uC57D (\uACF5\uC7A5)"
     prefab: {fileID: 7971623460618092769, guid: 7e1b76c47a904774799e99632e359591, type: 3}
     zoneName: "\uACF5\uC7A5"
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
     dangerousOnly: 1
     overrideSettings: 1
     interval: 30
@@ -39235,58 +39241,30 @@ MonoBehaviour:
   - label: "\uB098\uBB34 (\uACF5\uC6D0)"
     prefab: {fileID: 3982415732814822808, guid: 333fa50bf8ecd1b49836fa46753e20a5, type: 3}
     zoneName: "\uACF5\uC6D0"
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
     dangerousOnly: 1
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 8
+    maxAlive: 6
   - label: "\uC2E0\uBE44\uD55C \uD480 (\uACF5\uC6D0)"
     prefab: {fileID: 5436639883147808085, guid: 46b8deaf6c134e54a9fb1f8968c632ac, type: 3}
     zoneName: "\uACF5\uC6D0"
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
+    dangerousOnly: 1
+    overrideSettings: 1
+    interval: 30
+    count: 3
+    maxAlive: 6
+  - label: "\uD654\uC57D (\uACBD\uCC30\uC11C)"
+    prefab: {fileID: 5115657252631082587, guid: 8eb7215c9c8197542b8c35e1b3a05366, type: 3}
+    zoneName: "\uACBD\uCC30\uC11C"
     dangerousOnly: 1
     overrideSettings: 1
     interval: 30
     count: 3
     maxAlive: 8
-  - label: "\uD654\uC57D (\uACBD\uCC30\uC11C)"
-    prefab: {fileID: 5115657252631082587, guid: 8eb7215c9c8197542b8c35e1b3a05366, type: 3}
-    zoneName: "\uACBD\uCC30\uC11C"
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
-    dangerousOnly: 1
-    overrideSettings: 1
-    interval: 30
-    count: 3
-    maxAlive: 10
   - label: "\uC6B4\uC11D (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 4019769532788765810, guid: 8e4068b454e444d4395994c27c1a4203, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
     dangerousOnly: 1
     overrideSettings: 1
     interval: 60
@@ -39295,13 +39273,6 @@ MonoBehaviour:
   - label: "\uC774\uC0C1\uD55C\uBB3C\uC57D (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 7748683832807514582, guid: 3cfe5f9d509704044b1e1a881a310c1b, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
     dangerousOnly: 1
     overrideSettings: 1
     interval: 60
@@ -39310,13 +39281,6 @@ MonoBehaviour:
   - label: "\uD2F0\uD0C0\uB284 (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 3505218386262760102, guid: e38f4037a4fa461478033a1b3fadfc5b, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
     dangerousOnly: 1
     overrideSettings: 1
     interval: 30
@@ -39325,92 +39289,26 @@ MonoBehaviour:
   - label: "\uAE30\uC5B4 (\uACF5\uD1B5)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: 
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
     dangerousOnly: 0
     overrideSettings: 1
     interval: 15
     count: 5
-    maxAlive: 15
-  - label: "\uAE30\uC5B4 (\uC57C\uC801\uC7A5)"
-    prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
-    zoneName: 
-    useCustomArea: 1
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
-    dangerousOnly: 0
-    overrideSettings: 1
-    interval: 10
-    count: 3
-    maxAlive: 30
+    maxAlive: 25
   - label: "\uB179\uC2A8\uBD80\uD488 (\uACF5\uD1B5)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: 
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
     dangerousOnly: 0
     overrideSettings: 1
     interval: 15
     count: 5
-    maxAlive: 15
-  - label: "\uB179\uC2A8\uBD80\uD488 (\uC57C\uC801\uC7A5)"
-    prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
-    zoneName: 
-    useCustomArea: 1
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
-    dangerousOnly: 0
-    overrideSettings: 1
-    interval: 10
-    count: 3
-    maxAlive: 30
+    maxAlive: 25
   - label: "\uCCA0\uAD11\uC11D (\uACF5\uD1B5)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: 
-    useCustomArea: 0
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
     dangerousOnly: 0
     overrideSettings: 1
     interval: 15
     count: 5
-    maxAlive: 15
-  - label: "\uCCA0\uAD11\uC11D (\uC57C\uC801\uC7A5)"
-    prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
-    zoneName: 
-    useCustomArea: 1
-    customArea:
-      serializedVersion: 2
-      x: 4
-      y: 4
-      width: 24
-      height: 24
-    dangerousOnly: 0
-    overrideSettings: 1
-    interval: 10
-    count: 3
     maxAlive: 30
   dangerTopPercent: 0.3
   blockedLayers:

@@ -53,6 +53,7 @@ internal sealed class QuestTrackerUI
 
         heading = CreateText(panel, "Quest title", 21f, new Color(0.56f, 0.93f, 1f));
         objectives = CreateText(panel, "Objectives", 18f, new Color(0.9f, 0.94f, 1f));
+        objectives.richText = true;   // 보상 줄 색 (<color>)
 
         var urgentRoot = new GameObject("Urgent Quest", typeof(RectTransform), typeof(Image));
         urgentPanel = (RectTransform)urgentRoot.transform;
