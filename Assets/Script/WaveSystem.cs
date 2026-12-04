@@ -39,6 +39,7 @@ public class WaveSystem : MonoBehaviour
     [Min(0f)] public float firstWaveDelay = 30f;
     public Transform playerTarget;
     [SerializeField, Min(1)] private int maxLivingEnemies = 50;
+    [SerializeField, Range(10f, 180f)] private float spawnAngle = 90f;
     public bool CanSpawnRegular
     {
         get
@@ -344,7 +345,7 @@ public class WaveSystem : MonoBehaviour
     private void SpawnGroup(Wave wave, int index, int count)
     {
         Monster m = wave.monster[index];
-        Vector3 center = GetScreenEdgePosition();
+        if (!TryGetForwardSpawnPosition(out Vector3 center)) return;
         for (int n = 0; n < count; n++)
         {
             if (!CanSpawnRegular) break;
@@ -353,7 +354,9 @@ public class WaveSystem : MonoBehaviour
             {
                 Vector3 offset = (Vector3)(Random.insideUnitCircle * 1.2f);
                 Vector3 candidate = center + offset;
-                if (IsValidSpawn(candidate)) pos = candidate;
+                Vector2 facing = playerTarget.GetComponent<PlayerMovement>().FacingDirection;
+                Vector2 direction = (Vector2)(candidate - playerTarget.position);
+                if (Vector2.Angle(facing, direction) <= spawnAngle * 0.5f && IsValidSpawn(candidate)) pos = candidate;
             }
             SpawnEnemy(wave, m, pos);
         }
@@ -401,6 +404,36 @@ public class WaveSystem : MonoBehaviour
         RegisterEnemy(enemy);
         enemy.SetChaseTarget(playerTarget);
         return enemy;
+    }
+
+    // 바라보는 방향을 중심으로 화면 바깥의 생성 위치를 찾는다.
+    private bool TryGetForwardSpawnPosition(out Vector3 position)
+    {
+        position = Vector3.zero;
+        Vector2 origin = playerTarget.position;
+        Vector2 facing = playerTarget.GetComponent<PlayerMovement>().FacingDirection;
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        float depth = Mathf.Abs(cam.transform.position.z - playerTarget.position.z);
+        Vector3 min = cam.ViewportToWorldPoint(new Vector3(0f, 0f, depth));
+        Vector3 max = cam.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
+        min -= Vector3.one;
+        max += Vector3.one;
+        for (int attempt = 0; attempt < 32; attempt++)
+        {
+            float angle = Random.Range(-spawnAngle * 0.5f, spawnAngle * 0.5f);
+            Vector2 direction = Quaternion.Euler(0f, 0f, angle) * facing;
+            float tx = direction.x > 0.0001f ? (max.x - origin.x) / direction.x :
+                       direction.x < -0.0001f ? (min.x - origin.x) / direction.x : float.PositiveInfinity;
+            float ty = direction.y > 0.0001f ? (max.y - origin.y) / direction.y :
+                       direction.y < -0.0001f ? (min.y - origin.y) / direction.y : float.PositiveInfinity;
+            float distance = Mathf.Min(tx > 0f ? tx : float.PositiveInfinity, ty > 0f ? ty : float.PositiveInfinity);
+            if (float.IsInfinity(distance)) continue;
+            position = (Vector3)(origin + direction * distance);
+            position.z = playerTarget.position.z;
+            if (IsValidSpawn(position)) return true;
+        }
+        return false;
     }
 
     // 화면 바깥에서만 적을 생성함.
