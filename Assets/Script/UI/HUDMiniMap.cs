@@ -5,7 +5,9 @@ using UnityEngine.UI;
 
 // 화면 구석에 항상 떠 있는 미니맵 (M 키 전체 지도와 별개)
 //   - 맵 모양: CityMap 범위를 1칸 단위로 검사해 벽(BuildingWall/MapBounds)을 텍스처로 그림 (시작할 때 한 번)
-//   - 표시: 플레이어(노랑) · 적(빨강, 보스는 크게) · 타워(시안) · 현재 카메라가 보는 영역(테두리)
+//   - 확대: 플레이어 주변(viewRadius)만 보여 주며 플레이어를 따라감. 맵 끝에서는 화면이 맵 밖으로 나가지 않음
+//   - 표시: 플레이어(노랑) · 적(빨강, 보스는 크게) · 타워(시안) · 주변 아이템(실제 모양) · 현재 카메라가 보는 영역(테두리)
+//   - 설계도는 금색으로 반짝임. 지도/제작창에서 위치 표시한 재료는 범위 밖이어도 가장자리에 표시
 // 씬에 CityMap이 있으면 자동으로 생성됨. 위치/크기를 바꾸려면 플레이 중 생긴 "HUDMiniMap" 오브젝트 대신
 // 씬에 빈 오브젝트를 만들어 이 컴포넌트를 직접 붙이고 값을 조정하면 됨 (그러면 자동 생성은 건너뜀)
 public class HUDMiniMap : MonoBehaviour
@@ -24,6 +26,19 @@ public class HUDMiniMap : MonoBehaviour
     public float bossDotSize = 11f;
     public float towerDotSize = 7f;
     public bool showCameraView = true;
+
+    [Header("확대 (플레이어 주변만 보기)")]
+    [Tooltip("켜면 플레이어 주변만 확대해서 보여 줌. 끄면 예전처럼 맵 전체")]
+    public bool followPlayer = true;
+    [Tooltip("플레이어에서 미니맵 가장자리까지 보이는 거리 (월드 칸). 작을수록 더 확대")]
+    [Min(3f)] public float viewRadius = 16f;
+
+    [Header("주변 아이템")]
+    public bool showItems = true;
+    public float itemIconSize = 14f;
+    public float blueprintIconSize = 18f;
+    [Tooltip("설계도 / 위치 표시한 재료 주변의 반짝임 색")]
+    public Color itemGlowColor = new Color(1f, 0.85f, 0.25f, 0.85f);
 
     [Header("색 (홀로그램 테마)")]
     public Color panelColor = new Color(0.02f, 0.06f, 0.14f, 0.82f);
@@ -54,6 +69,13 @@ public class HUDMiniMap : MonoBehaviour
     private float nextTowerScan;
     private Transform player;
     private WaveSystem waveSystem;
+
+    private Rect view;   // 지금 미니맵에 보이는 월드 영역
+    private Sprite glowSprite;
+    private sealed class ItemMarker { public RectTransform root; public Image glow, icon; }
+    private readonly List<ItemMarker> itemMarkers = new List<ItemMarker>();
+    private readonly List<ItemPickup> pickups = new List<ItemPickup>();
+    private float nextItemScan;
 
     // ===================== 자동 생성 =====================
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -89,7 +111,10 @@ public class HUDMiniMap : MonoBehaviour
             return;
         }
 
+        FindPlayer();
+        UpdateView();
         UpdatePlayer();
+        UpdateItems();
         UpdateEnemies();
         UpdateTowers();
         UpdateCameraView();
@@ -102,9 +127,11 @@ public class HUDMiniMap : MonoBehaviour
         circle = MakeCircleSprite();
         Rect b = CityMap.Instance.Bounds;
 
-        // 맵 비율을 유지하면서 긴 쪽을 size에 맞춤
+        // 확대 모드는 정사각형 창. 전체 모드는 맵 비율을 유지하면서 긴 쪽을 size에 맞춤
         float aspect = b.width / Mathf.Max(0.01f, b.height);
-        mapSizePx = aspect >= 1f ? new Vector2(size, size / aspect) : new Vector2(size * aspect, size);
+        mapSizePx = followPlayer ? new Vector2(size, size)
+            : aspect >= 1f ? new Vector2(size, size / aspect) : new Vector2(size * aspect, size);
+        view = b;
 
         var canvasGo = new GameObject("HUDMiniMapCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         canvasGo.transform.SetParent(transform, false);
@@ -181,19 +208,150 @@ public class HUDMiniMap : MonoBehaviour
     }
 
     // ===================== 매 프레임 갱신 =====================
+    private void FindPlayer()
+    {
+        if (player != null) return;
+        if (waveSystem != null && waveSystem.playerTarget != null) player = waveSystem.playerTarget;
+        else
+        {
+            GameObject go = GameObject.FindWithTag("Player");
+            if (go != null) player = go.transform;
+        }
+    }
+
+    // 플레이어 주변 영역을 정하고 맵 그림에서 그 부분만 잘라 보여 줌
+    private void UpdateView()
+    {
+        Rect b = CityMap.Instance.Bounds;
+        if (!followPlayer || player == null)
+        {
+            view = b;
+        }
+        else
+        {
+            float r = viewRadius;
+            Vector2 c = player.position;
+            // 맵 끝에서는 화면이 맵 밖으로 나가지 않게 (대신 플레이어 점이 가운데에서 벗어남)
+            c.x = 2f * r >= b.width ? b.center.x : Mathf.Clamp(c.x, b.xMin + r, b.xMax - r);
+            c.y = 2f * r >= b.height ? b.center.y : Mathf.Clamp(c.y, b.yMin + r, b.yMax - r);
+            view = new Rect(c.x - r, c.y - r, 2f * r, 2f * r);
+        }
+        mapImage.uvRect = new Rect((view.xMin - b.xMin) / b.width, (view.yMin - b.yMin) / b.height,
+                                   view.width / b.width, view.height / b.height);
+    }
+
     private void UpdatePlayer()
     {
-        if (player == null)
+        playerDot.gameObject.SetActive(player != null);
+        if (player != null) playerDot.anchoredPosition = WorldToMap(player.position, true);
+    }
+
+    // 미니맵 범위 안의 아이템을 실제 모양으로 표시
+    //   설계도: 크게 + 금색 반짝임 / 위치 표시한 재료: 반짝임 + 범위 밖이면 가장자리에 붙여 방향 안내
+    private void UpdateItems()
+    {
+        if (!showItems) { HideItemsFrom(0); return; }
+        if (Time.unscaledTime >= nextItemScan)
         {
-            if (waveSystem != null && waveSystem.playerTarget != null) player = waveSystem.playerTarget;
-            else
+            nextItemScan = Time.unscaledTime + 0.25f;
+            pickups.Clear();
+            foreach (ItemPickup p in FindObjectsByType<ItemPickup>(FindObjectsSortMode.None))
+                if (p != null && p.isActiveAndEnabled && p.itemData != null && p.amount > 0) pickups.Add(p);
+        }
+
+        ItemData trackedItem = MaterialMapTracker.SelectedItem;
+        Vector2 half = mapSizePx * 0.5f;
+        float pulse = Mathf.Repeat(Time.unscaledTime * 1.4f, 1f);
+        int used = 0;
+        foreach (ItemPickup p in pickups)
+        {
+            if (p == null) continue;
+            bool blueprint = p.itemData.itemType == ItemType.Tower;
+            bool tracked = trackedItem != null && p.itemData == trackedItem;
+            Vector2 pos = WorldToMap(p.transform.position);
+            bool inside = Mathf.Abs(pos.x) <= half.x && Mathf.Abs(pos.y) <= half.y;
+            if (!inside && !tracked) continue;
+
+            float iconSize = blueprint ? blueprintIconSize : itemIconSize;
+            if (!inside)
             {
-                GameObject go = GameObject.FindWithTag("Player");
-                if (go != null) player = go.transform;
+                pos.x = Mathf.Clamp(pos.x, -half.x + iconSize * 0.5f, half.x - iconSize * 0.5f);
+                pos.y = Mathf.Clamp(pos.y, -half.y + iconSize * 0.5f, half.y - iconSize * 0.5f);
+            }
+
+            ItemMarker m = GetItemMarker(used++);
+            m.root.anchoredPosition = pos;
+            m.root.sizeDelta = Vector2.one * iconSize;
+            Sprite sprite = ItemSprite(p);
+            if (m.icon.sprite != sprite) m.icon.sprite = sprite;
+            m.icon.color = inside ? Color.white : new Color(1f, 1f, 1f, 0.75f);
+
+            bool glow = blueprint || tracked;
+            m.glow.enabled = glow;
+            if (glow)
+            {
+                float s = iconSize * Mathf.Lerp(1.2f, 2.3f, pulse);
+                m.glow.rectTransform.sizeDelta = new Vector2(s, s);
+                m.glow.color = new Color(itemGlowColor.r, itemGlowColor.g, itemGlowColor.b, itemGlowColor.a * (1f - pulse));
             }
         }
-        playerDot.gameObject.SetActive(player != null);
-        if (player != null) playerDot.anchoredPosition = WorldToMap(player.position);
+        HideItemsFrom(used);
+    }
+
+    private static Sprite ItemSprite(ItemPickup p)
+    {
+        SpriteRenderer sr = p.GetComponentInChildren<SpriteRenderer>();
+        if (sr != null && sr.sprite != null) return sr.sprite;
+        return p.itemData.icon;
+    }
+
+    private ItemMarker GetItemMarker(int index)
+    {
+        while (itemMarkers.Count <= index)
+        {
+            var m = new ItemMarker { root = NewRect("Item", dotLayer) };
+            m.root.anchorMin = m.root.anchorMax = m.root.pivot = new Vector2(0.5f, 0.5f);
+
+            RectTransform glow = NewRect("Glow", m.root);
+            glow.anchorMin = glow.anchorMax = glow.pivot = new Vector2(0.5f, 0.5f);
+            m.glow = glow.gameObject.AddComponent<Image>();
+            m.glow.sprite = GlowSprite();
+            m.glow.raycastTarget = false;
+
+            RectTransform icon = NewRect("Icon", m.root);
+            icon.anchorMin = Vector2.zero; icon.anchorMax = Vector2.one;
+            icon.offsetMin = icon.offsetMax = Vector2.zero;
+            m.icon = icon.gameObject.AddComponent<Image>();
+            m.icon.preserveAspect = true;
+            m.icon.raycastTarget = false;
+            itemMarkers.Add(m);
+        }
+        ItemMarker marker = itemMarkers[index];
+        if (!marker.root.gameObject.activeSelf) marker.root.gameObject.SetActive(true);
+        return marker;
+    }
+
+    private void HideItemsFrom(int used)
+    {
+        for (int i = used; i < itemMarkers.Count; i++)
+            if (itemMarkers[i].root.gameObject.activeSelf) itemMarkers[i].root.gameObject.SetActive(false);
+    }
+
+    private Sprite GlowSprite()
+    {
+        if (glowSprite != null) return glowSprite;
+        const int s = 32;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        float r = s * 0.5f;
+        for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float d = Mathf.Clamp01(1f - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(r, r)) / r);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, d * d));
+            }
+        tex.Apply();
+        glowSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f);
+        return glowSprite;
     }
 
     private void UpdateEnemies()
@@ -238,16 +396,15 @@ public class HUDMiniMap : MonoBehaviour
         bool show = showCameraView && cam != null && cam.orthographic;
         cameraView.gameObject.SetActive(show);
         if (!show) return;
-        Rect b = CityMap.Instance.Bounds;
         float hh = cam.orthographicSize, hw = hh * cam.aspect;
-        cameraView.anchoredPosition = WorldToMap(cam.transform.position, false);
-        cameraView.sizeDelta = new Vector2(hw * 2f / b.width * mapSizePx.x, hh * 2f / b.height * mapSizePx.y);
+        cameraView.anchoredPosition = WorldToMap(cam.transform.position);
+        cameraView.sizeDelta = new Vector2(hw * 2f / view.width * mapSizePx.x, hh * 2f / view.height * mapSizePx.y);
     }
 
-    // 월드 좌표 → 미니맵 좌표 (맵 중심 기준)
-    private Vector2 WorldToMap(Vector3 world, bool clamp = true)
+    // 월드 좌표 → 미니맵 좌표 (보이는 영역 중심 기준). 범위 밖은 미니맵 테두리에서 잘려 안 보임
+    private Vector2 WorldToMap(Vector3 world, bool clamp = false)
     {
-        Rect b = CityMap.Instance.Bounds;
+        Rect b = view;
         Vector2 n = new Vector2((world.x - b.center.x) / b.width, (world.y - b.center.y) / b.height);
         if (clamp) { n.x = Mathf.Clamp(n.x, -0.5f, 0.5f); n.y = Mathf.Clamp(n.y, -0.5f, 0.5f); }
         return Vector2.Scale(n, mapSizePx);
@@ -347,5 +504,6 @@ public class HUDMiniMap : MonoBehaviour
     private void OnDestroy()
     {
         if (mapTexture != null) Destroy(mapTexture);
+        if (glowSprite != null) Destroy(glowSprite.texture);
     }
 }

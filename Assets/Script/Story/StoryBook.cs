@@ -88,6 +88,7 @@ public class StoryBook : ScriptableObject
         "<color=#ffb35a>WASD</color>   폐허를 누비며 몰려오는 괴물을 피하기\n" +
         "<color=#ffb35a>자재 수집</color>   건물 깊은 곳일수록 귀한 자재\n" +
         "<color=#ffb35a>E</color>   인벤토리를 열어 자재로 타워 제작\n" +
+        "<color=#ffb35a>M</color>   맵 열기\n" +
         "<color=#ffb35a>마우스 왼쪽</color>   타워 설치 — 타워가 알아서 싸운다\n\n" +
         "밤마다 커지는 무리를 버티고 <color=#ff5a3a>마왕</color>을 쓰러뜨려라!";
     public string howToClose = "아무 키나 눌러 닫기";
@@ -139,7 +140,64 @@ public class StoryBook : ScriptableObject
         L(Me, "...이상하다. 처음 해 보는 건데."),
         L(Me, "손이... 알고 있어."));
 
-    [Header("보스 대사 (자동 자막)")]
+    // ───────────────────────── 튜토리얼 (자동 자막 + 안내 박스) ─────────────────────────
+
+    // 튜토리얼 단계는 QuestManager의 퀘스트로 진행됨. 방법 안내(TIP)는 각 퀘스트의 'TIP 안내' 칸에서 고침.
+    // 여기는 그 퀘스트가 시작될 때 나오는 주인공 자막만 모아 둠.
+    [Header("튜토리얼 퀘스트 (TIP 상자 + 자막)")]
+    [Tooltip("끄면 화면 아래 TIP 상자를 보여 주지 않음 (퀘스트 자체는 그대로 진행)")]
+    public bool tutorialEnabled = true;
+
+    [Tooltip("'설계도 획득' 퀘스트가 시작될 때")]
+    public Scene tutorialStart = new Scene(
+        L(Me, "맨손으로는... 버틸 수 없어."),
+        L(Me, "머릿속에 뭔가 떠오른다. 도면... 같은 것."));
+
+    [Tooltip("'제작창 열기' 퀘스트가 시작될 때 (= 처음 설계도를 주운 뒤)")]
+    public Scene tutorialFirstBlueprint = new Scene(
+        L(Me, "...이 도면, 내 글씨다."),
+        L(Me, "내가 그린 거라면... 만들 수 있을지도 몰라."));
+
+    [Tooltip("'지도에서 아이템 확인' 퀘스트가 시작될 때 (= 처음 재료 위치를 표시한 뒤)")]
+    public Scene tutorialTracked = new Scene(
+        L(Me, "단말기에 신호가 잡힌다... 이 근처인가."));
+
+    [Header("연구소 - 연구 일지 (F로 읽기, 스페이스/클릭으로 넘김)")]
+    public string journalTitle = "연구 일지";
+    [Tooltip("한 칸 = 한 장. <color=#hex>글자</color> 로 색을 바꿀 수 있음")]
+    [TextArea(3, 8)]
+    public string[] journalPages =
+    {
+        "<color=#7a3b1c>3월 12일</color>\n" +
+        "코코로의 검사 결과가 나왔다. 길어야 1년.\n" +
+        "의사는 더 이상 방법이 없다고 했다.\n" +
+        "…방법이 없다면, 만들면 된다.",
+
+        "<color=#7a3b1c>7월 3일</color>\n" +
+        "신이라면 어떤 병이든 고칠 수 있다.\n" +
+        "그래서 신을 만들기로 했다. 탑의 설계를 마쳤다.\n" +
+        "코코로는 아무것도 모른다. 그걸로 됐다.",
+
+        "<color=#7a3b1c>날짜 없음</color>\n" +
+        "하늘에 균열이 열렸다. 그 너머의 무언가가 탑을 노린다.\n" +
+        "신은 하나뿐이어야 한다고… 그들은 그렇게 말했다.\n" +
+        "멈출 수 없다. 거의 다 왔다, 코코로.",
+    };
+
+    [Header("웨이브 시작 TIP (TIP 상자에 잠깐 표시)")]
+    [Tooltip("웨이브 목표 TIP이 떠 있는 시간(초). 그동안은 퀘스트 TIP 대신 보여 줌")]
+    [Min(1f)] public float waveTipSeconds = 9f;
+    [Tooltip("보스가 없는 웨이브. {0} = 남은 시간(초)")]
+    [TextArea(1, 3)] public string waveTipSurvive =
+        "이번 밤은 <color=#ffb35a>{0}초 동안 버티면</color> 끝납니다. <color=#ffb35a>설계도</color>가 도시 곳곳에 숨겨져 있어요!";
+    [Tooltip("중간 보스 웨이브. {0} = 보스 등장까지 남은 시간(초)")]
+    [TextArea(1, 3)] public string waveTipBoss =
+        "이번 밤은 <color=#ff6a6a>보스를 쓰러뜨려야</color> 끝납니다. 보스는 {0}초 뒤에 나타납니다. 쓰러뜨리면 <color=#ffb35a>설계도</color>를 얻어요!";
+    [Tooltip("마왕 웨이브. {0} = 마왕 등장까지 남은 시간(초)")]
+    [TextArea(1, 3)] public string waveTipFinalBoss =
+        "마지막 밤. <color=#ff6a6a>마왕을 쓰러뜨려야</color> 끝납니다. 마왕은 {0}초 뒤에 나타납니다.";
+
+    [Header("보스 대사 (자동 자막 / 마왕 등장 대사만 게임을 멈추고 클릭으로 넘김)")]
     public BossLines[] bosses =
     {
         new BossLines

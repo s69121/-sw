@@ -1,0 +1,283 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+// 튜토리얼 퀘스트 중 "지금 눌러야 할 UI"를 빛나는 테두리 + 작은 화살표로 짚어 줌.
+//   제작창 열기       : 인벤토리가 열려 있으면 타워 탭 → (타워 탭이면) 설계도 칸
+//   아이템 위치 표시  : 제작창의 재료 그림 (제작창이 닫혀 있으면 위와 같은 순서로 안내)
+//   지도(M)가 열려 있으면 : 튜토리얼 퀘스트 중에는 언제나 지도 왼쪽 아이템 목록
+//   방어 타워 설치하기    : 타워 탭 → 그 타워(CopperTower) 설계도 칸 → 제작 버튼
+// 기존 인벤토리/제작창 스크립트는 고치지 않고 공개된 칸만 읽음. 클릭은 막지 않음.
+// StoryManager가 자동으로 붙여 줌. StoryBook의 '튜토리얼 퀘스트' 체크를 끄면 함께 꺼짐.
+[DisallowMultipleComponent]
+public sealed class TutorialHighlight : MonoBehaviour
+{
+    [Tooltip("비우면 씬에서 InventoryUI.ShowTower가 연결된 버튼을 자동으로 찾음")]
+    public Button towerTabButton;
+
+    private static readonly Color Gold = new Color(1f, 0.70f, 0.35f, 1f);
+    private const float Pad = 5f, Thick = 3f;
+
+    private InventoryUI inventoryUI;
+    private TowerCraftUI craftUI;
+    private MapUIManager mapUI;
+    private bool tabSearched;
+
+    private Canvas canvas;
+    private RectTransform root, frame, arrow;
+    private Image[] bars;
+    private Image glow, arrowImage;
+    private float shown;
+
+    private void LateUpdate()
+    {
+        RectTransform target = FindTarget();
+        if (target == null)
+        {
+            if (root != null) { shown = 0f; root.gameObject.SetActive(false); }
+            return;
+        }
+        if (root == null) Build();
+        if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
+        Place(target);
+    }
+
+    // ───────── 지금 강조할 UI 고르기 ─────────
+
+    private RectTransform FindTarget()
+    {
+        var book = StoryBook.Get();
+        var quest = QuestManager.Instance != null ? QuestManager.Instance.CurrentQuest : null;
+        if (book == null || !book.tutorialEnabled || quest == null) return null;
+        if (PauseManager.IsPaused && !InventoryOpen()) return null;   // 프롤로그·획득 화면 중에는 숨김
+
+        // '방어 타워 설치하기'(타워 설치) 퀘스트 중에만: 제작대(인벤토리 타워 탭)의 그 타워 설계도 칸 → 제작 버튼
+        if (quest.type == QuestType.PlaceTower) return PlaceTowerTarget(quest.towerBlueprint);
+        if (!quest.tutorialOnly) return null;
+
+        // 튜토리얼 중 M으로 지도를 열면 언제나 왼쪽 아이템 목록을 짚어 줌
+        if (MapOpen()) return MapListTarget();
+
+        switch (quest.type)
+        {
+            case QuestType.OpenCraft:
+                return InventoryStepTarget();
+            case QuestType.TrackItem:
+                if (CraftOpen()) return MaterialIconTarget();
+                return InventoryStepTarget();
+            default:
+                return null;
+        }
+    }
+
+    // 인벤토리가 열려 있으면: 재료 탭이면 타워 탭 버튼, 타워 탭이면 첫 번째 설계도 칸
+    private RectTransform InventoryStepTarget()
+    {
+        if (!InventoryOpen() || CraftOpen()) return null;
+        if (inventoryUI.currentType != ItemType.Tower)
+        {
+            Button tab = TowerTab();
+            return tab != null && tab.gameObject.activeInHierarchy ? (RectTransform)tab.transform : null;
+        }
+        if (inventoryUI.slotParent == null) return null;
+        foreach (Transform child in inventoryUI.slotParent)
+        {
+            var slot = child.GetComponent<InventorySlotUI>();
+            if (slot != null && child.gameObject.activeInHierarchy && slot.itemIcon != null && slot.itemIcon.enabled)
+                return (RectTransform)child;
+        }
+        return null;
+    }
+
+    // 인벤토리가 열려 있으면: 재료 탭 → 타워 탭 버튼 / 타워 탭 → 이 설계도 칸 / 이 설계도 제작창 → 제작 버튼
+    // 이미 제작해서 설치 미리보기 중이면 강조 없음
+    private RectTransform PlaceTowerTarget(ItemData blueprint)
+    {
+        if (blueprint == null || !InventoryOpen() || FindAnyObjectByType<TowerPreview>() != null) return null;
+
+        if (CraftOpen() && craftUI.towerName != null && craftUI.towerName.text == blueprint.itemName)
+            return craftUI.craftButton != null && craftUI.craftButton.gameObject.activeInHierarchy
+                ? (RectTransform)craftUI.craftButton.transform : null;
+
+        if (inventoryUI.currentType != ItemType.Tower)
+        {
+            Button tab = TowerTab();
+            return tab != null && tab.gameObject.activeInHierarchy ? (RectTransform)tab.transform : null;
+        }
+        if (inventoryUI.slotParent == null) return null;
+        foreach (Transform child in inventoryUI.slotParent)
+        {
+            var slot = child.GetComponent<InventorySlotUI>();
+            if (slot != null && child.gameObject.activeInHierarchy && slot.itemIcon != null && slot.itemIcon.enabled &&
+                slot.itemIcon.sprite == blueprint.icon)
+                return (RectTransform)child;
+        }
+        return null;
+    }
+
+    private RectTransform MaterialIconTarget()
+    {
+        if (craftUI.materialListParent == null) return null;
+        foreach (Transform child in craftUI.materialListParent)
+        {
+            if (!child.gameObject.activeInHierarchy) continue;
+            Transform icon = child.Find("MaterialIcon");
+            return (RectTransform)(icon != null ? icon : child);
+        }
+        return null;
+    }
+
+    private RectTransform MapListTarget()
+    {
+        Transform list = mapUI.mapPanel.transform.Find("MapItemList");
+        return list != null && list.gameObject.activeInHierarchy ? (RectTransform)list : null;
+    }
+
+    private Button TowerTab()
+    {
+        if (towerTabButton != null || tabSearched) return towerTabButton;
+        tabSearched = true;
+        // 씬에서 OnClick에 InventoryUI.ShowTower가 연결된 버튼
+        foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++)
+                if (b.onClick.GetPersistentTarget(i) is InventoryUI && b.onClick.GetPersistentMethodName(i) == nameof(InventoryUI.ShowTower))
+                    return towerTabButton = b;
+        Debug.LogWarning("[TutorialHighlight] 타워 탭 버튼을 찾지 못했습니다. Inspector의 Tower Tab Button에 직접 넣어 주세요.");
+        return null;
+    }
+
+    private bool InventoryOpen()
+    {
+        if (inventoryUI == null) inventoryUI = FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
+        return inventoryUI != null && inventoryUI.inventoryPanel != null && inventoryUI.inventoryPanel.activeInHierarchy;
+    }
+
+    private bool CraftOpen()
+    {
+        if (craftUI == null) craftUI = FindAnyObjectByType<TowerCraftUI>(FindObjectsInactive.Include);
+        return craftUI != null && craftUI.craftPanel != null && craftUI.craftPanel.activeInHierarchy;
+    }
+
+    private bool MapOpen()
+    {
+        if (mapUI == null) mapUI = FindAnyObjectByType<MapUIManager>(FindObjectsInactive.Include);
+        return mapUI != null && mapUI.mapPanel != null && mapUI.mapPanel.activeInHierarchy;
+    }
+
+    // ───────── 그리기 ─────────
+
+    // 대상 UI의 화면 위치를 따라가며 테두리와 화살표를 놓음
+    private void Place(RectTransform target)
+    {
+        var corners = new Vector3[4];
+        target.GetWorldCorners(corners);
+        Canvas source = target.GetComponentInParent<Canvas>();
+        Camera cam = source != null && source.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? source.rootCanvas.worldCamera : null;
+
+        Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+        foreach (Vector3 c in corners)
+        {
+            Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, c);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out Vector2 local);
+            min = Vector2.Min(min, local);
+            max = Vector2.Max(max, local);
+        }
+
+        shown = Mathf.Min(1f, shown + Time.unscaledDeltaTime * 5f);
+        float t = Time.unscaledTime;
+        float breathe = 0.5f + 0.5f * Mathf.Sin(t * 4f);
+
+        // 테두리: 천천히 밝아졌다 어두워짐
+        frame.anchoredPosition = (min + max) * 0.5f;
+        frame.sizeDelta = max - min + Vector2.one * Pad * 2f;
+        Color line = Gold; line.a = shown * Mathf.Lerp(0.55f, 1f, breathe);
+        foreach (Image bar in bars) bar.color = line;
+        glow.rectTransform.sizeDelta = frame.sizeDelta + Vector2.one * Mathf.Lerp(10f, 22f, breathe);
+        Color g = Gold; g.a = shown * Mathf.Lerp(0.10f, 0.28f, breathe);
+        glow.color = g;
+
+        // 화살표: 대상 위에서 아래를 가리키며 통통 튐. 화면 위쪽이 모자라면 아래에서 위를 가리킴
+        float bounce = Mathf.Abs(Mathf.Sin(t * 5f)) * 10f;
+        float top = root.rect.yMax;
+        bool below = max.y + Pad + 50f > top;
+        float x = (min.x + max.x) * 0.5f;
+        arrow.anchoredPosition = below
+            ? new Vector2(x, min.y - Pad - 20f - bounce)
+            : new Vector2(x, max.y + Pad + 20f + bounce);
+        arrow.localEulerAngles = new Vector3(0f, 0f, below ? 180f : 0f);
+        Color a = Gold; a.a = shown;
+        arrowImage.color = a;
+    }
+
+    private void Build()
+    {
+        canvas = ScreenKit.CreateCanvas("Tutorial Highlight", 30700);
+        canvas.GetComponent<GraphicRaycaster>().enabled = false;   // 클릭을 막지 않음
+        root = (RectTransform)canvas.transform;
+
+        frame = ScreenKit.Rect("Frame", root);
+        frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(0.5f, 0.5f);
+
+        glow = ScreenKit.Box("Glow", frame, Gold);
+        glow.sprite = SoftSprite();
+        glow.type = Image.Type.Sliced;
+        glow.rectTransform.anchorMin = glow.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+
+        bars = new Image[4];
+        bars[0] = Bar(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, Thick));
+        bars[1] = Bar(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, Thick));
+        bars[2] = Bar(new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(Thick, 0f));
+        bars[3] = Bar(new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(Thick, 0f));
+
+        arrowImage = ScreenKit.Box("Arrow", root, Gold);
+        arrowImage.sprite = ArrowSprite();
+        arrow = arrowImage.rectTransform;
+        arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f, 0.5f);
+        arrow.pivot = new Vector2(0.5f, 0f);   // 화살촉이 아래(대상 쪽)
+        arrow.sizeDelta = new Vector2(26f, 24f);
+    }
+
+    private Image Bar(Vector2 aMin, Vector2 aMax, Vector2 size)
+    {
+        Image img = ScreenKit.Box("Line", frame, Gold);
+        RectTransform rt = img.rectTransform;
+        rt.anchorMin = aMin; rt.anchorMax = aMax; rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = size; rt.anchoredPosition = Vector2.zero;
+        return img;
+    }
+
+    // 아래를 가리키는 삼각형 화살표
+    private static Sprite ArrowSprite()
+    {
+        const int w = 32, h = 30;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float half = (y + 0.5f) / h * (w * 0.5f);   // 아래(y=0)로 갈수록 좁아짐
+                float d = half - Mathf.Abs(x + 0.5f - w * 0.5f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(d)));
+            }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 100f);
+    }
+
+    // 가장자리가 부드러운 사각 빛 (9-slice)
+    private static Sprite SoftSprite()
+    {
+        const int s = 32;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+        for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float edge = Mathf.Min(Mathf.Min(x, s - 1 - x), Mathf.Min(y, s - 1 - y)) / 12f;
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(edge) * Mathf.Clamp01(edge)));
+            }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(12, 12, 12, 12));
+    }
+
+    private void OnDestroy()
+    {
+        if (canvas != null) Destroy(canvas.gameObject);
+    }
+}
