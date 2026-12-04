@@ -182,9 +182,12 @@ public class MaterialSpawner : MonoBehaviour
 
     private bool TryFindPosition(string zoneName, out Vector2 pos)
     {
-        CityMap map = CityMap.Instance;
-        Rect area = GetArea(map, zoneName);
+        return TryFindPosition(GetArea(CityMap.Instance, zoneName), out pos);
+    }
 
+    private bool TryFindPosition(Rect area, out Vector2 pos)
+    {
+        CityMap map = CityMap.Instance;
         for (int t = 0; t < maxPositionTries; t++)
         {
             pos = new Vector2(Random.Range(area.xMin, area.xMax), Random.Range(area.yMin, area.yMax));

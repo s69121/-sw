@@ -14,6 +14,17 @@ internal sealed class QuestTrackerUI
     private readonly TextMeshProUGUI heading;
     private readonly TextMeshProUGUI objectives;
 
+    // 보스 웨이브에만 퀘스트창 바로 아래에 뜨는 긴급 퀘스트 칸
+    private readonly RectTransform urgentPanel;
+    private readonly TextMeshProUGUI urgentHeading;
+    private readonly TextMeshProUGUI urgentObjectives;
+
+    // 현상금 칸 (항상 표시, 긴급 퀘스트 칸이 있으면 그 아래)
+    private readonly RectTransform bountyPanel;
+    private readonly TextMeshProUGUI bountyHeading;
+    private readonly TextMeshProUGUI bountyObjectives;
+    private const float PanelGap = 8f;
+
     public bool Exists => panel != null;
 
     public QuestTrackerUI(RectTransform minimapPanel)
@@ -40,8 +51,37 @@ internal sealed class QuestTrackerUI
         accent.color = new Color(0.3f, 0.9f, 1f, 0.8f);
         accent.raycastTarget = false;
 
-        heading = CreateText("Quest title", 21f, new Color(0.56f, 0.93f, 1f));
-        objectives = CreateText("Objectives", 18f, new Color(0.9f, 0.94f, 1f));
+        heading = CreateText(panel, "Quest title", 21f, new Color(0.56f, 0.93f, 1f));
+        objectives = CreateText(panel, "Objectives", 18f, new Color(0.9f, 0.94f, 1f));
+        objectives.richText = true;   // 보상 줄 색 (<color>)
+
+        var urgentRoot = new GameObject("Urgent Quest", typeof(RectTransform), typeof(Image));
+        urgentPanel = (RectTransform)urgentRoot.transform;
+        urgentPanel.SetParent(panel, false);
+        urgentPanel.anchorMin = urgentPanel.anchorMax = Vector2.zero;
+        urgentPanel.pivot = new Vector2(0f, 1f);
+        urgentPanel.anchoredPosition = new Vector2(0f, -8f);
+        urgentPanel.sizeDelta = new Vector2(Width, 70f);
+        var urgentBackground = urgentRoot.GetComponent<Image>();
+        urgentBackground.color = new Color(0.18f, 0.03f, 0.02f, 0.92f);
+        urgentBackground.raycastTarget = false;
+        var urgentAccent = new GameObject("Accent", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        urgentAccent.rectTransform.SetParent(urgentPanel, false);
+        urgentAccent.rectTransform.anchorMin = new Vector2(0f, 1f);
+        urgentAccent.rectTransform.anchorMax = Vector2.one;
+        urgentAccent.rectTransform.pivot = new Vector2(0.5f, 1f);
+        urgentAccent.rectTransform.anchoredPosition = Vector2.zero;
+        urgentAccent.rectTransform.sizeDelta = new Vector2(0f, 2f);
+        urgentAccent.color = new Color(1f, 0.35f, 0.2f, 0.9f);
+        urgentAccent.raycastTarget = false;
+        urgentHeading = CreateText(urgentPanel, "Urgent title", 20f, new Color(1f, 0.55f, 0.35f));
+        urgentObjectives = CreateText(urgentPanel, "Urgent objectives", 18f, new Color(1f, 0.93f, 0.88f));
+        urgentRoot.SetActive(false);
+
+        bountyPanel = CreateSubPanel("Bounty", new Color(0.12f, 0.10f, 0.02f, 0.9f), new Color(1f, 0.8f, 0.25f, 0.9f));
+        bountyHeading = CreateText(bountyPanel, "Bounty title", 19f, new Color(1f, 0.82f, 0.35f));
+        bountyObjectives = CreateText(bountyPanel, "Bounty objectives", 17f, new Color(1f, 0.96f, 0.86f));
+        bountyPanel.gameObject.SetActive(false);
 
         canvasRect = (RectTransform)minimapPanel.parent;
         locationArrow = (RectTransform)new GameObject("Quest Direction Arrow", typeof(RectTransform)).transform;
@@ -57,6 +97,67 @@ internal sealed class QuestTrackerUI
         float objectivesTop = Padding + headingHeight + 6f;
         float objectivesHeight = SetText(objectives, description, objectivesTop);
         panel.sizeDelta = new Vector2(Width, objectivesTop + objectivesHeight + Padding);
+    }
+
+    // title이 null이면 긴급 퀘스트 칸을 숨김
+    public void ShowUrgent(string title, string description)
+    {
+        if (urgentPanel == null) return;
+        bool visible = title != null;
+        if (urgentPanel.gameObject.activeSelf != visible) urgentPanel.gameObject.SetActive(visible);
+        if (!visible) { LayoutBounty(); return; }
+        float headingHeight = SetText(urgentHeading, title, Padding);
+        float objectivesTop = Padding + headingHeight + 6f;
+        float objectivesHeight = SetText(urgentObjectives, description, objectivesTop);
+        urgentPanel.sizeDelta = new Vector2(Width, objectivesTop + objectivesHeight + Padding);
+        LayoutBounty();
+    }
+
+    // title이 null이면 현상금 칸을 숨김
+    public void ShowBounty(string title, string description)
+    {
+        if (bountyPanel == null) return;
+        bool visible = title != null;
+        if (bountyPanel.gameObject.activeSelf != visible) bountyPanel.gameObject.SetActive(visible);
+        if (!visible) return;
+        float headingHeight = SetText(bountyHeading, title, Padding);
+        float objectivesTop = Padding + headingHeight + 6f;
+        float objectivesHeight = SetText(bountyObjectives, description, objectivesTop);
+        bountyPanel.sizeDelta = new Vector2(Width, objectivesTop + objectivesHeight + Padding);
+        LayoutBounty();
+    }
+
+    // 긴급 퀘스트 칸이 보이면 그 아래, 아니면 퀘스트창 바로 아래
+    private void LayoutBounty()
+    {
+        if (bountyPanel == null) return;
+        float y = -PanelGap;
+        if (urgentPanel != null && urgentPanel.gameObject.activeSelf) y -= urgentPanel.sizeDelta.y + PanelGap;
+        bountyPanel.anchoredPosition = new Vector2(0f, y);
+    }
+
+    private RectTransform CreateSubPanel(string name, Color background, Color accentColor)
+    {
+        var root = new GameObject(name, typeof(RectTransform), typeof(Image));
+        var rect = (RectTransform)root.transform;
+        rect.SetParent(panel, false);
+        rect.anchorMin = rect.anchorMax = Vector2.zero;
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -PanelGap);
+        rect.sizeDelta = new Vector2(Width, 60f);
+        var bg = root.GetComponent<Image>();
+        bg.color = background;
+        bg.raycastTarget = false;
+        var accent = new GameObject("Accent", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        accent.rectTransform.SetParent(rect, false);
+        accent.rectTransform.anchorMin = new Vector2(0f, 1f);
+        accent.rectTransform.anchorMax = Vector2.one;
+        accent.rectTransform.pivot = new Vector2(0.5f, 1f);
+        accent.rectTransform.anchoredPosition = Vector2.zero;
+        accent.rectTransform.sizeDelta = new Vector2(0f, 2f);
+        accent.color = accentColor;
+        accent.raycastTarget = false;
+        return rect;
     }
 
     public void SetVisible(bool visible)
@@ -116,10 +217,10 @@ internal sealed class QuestTrackerUI
         outline.effectDistance = new Vector2(2f, -2f);
     }
 
-    private TextMeshProUGUI CreateText(string name, float size, Color color)
+    private static TextMeshProUGUI CreateText(RectTransform parent, string name, float size, Color color)
     {
         var label = new GameObject(name, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-        label.rectTransform.SetParent(panel, false);
+        label.rectTransform.SetParent(parent, false);
         label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0f, 1f);
         label.rectTransform.pivot = new Vector2(0f, 1f);
         label.fontSize = size;

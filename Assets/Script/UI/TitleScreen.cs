@@ -199,6 +199,7 @@ public class TitleScreen : MonoBehaviour
             "<color=#ffb35a>WASD</color>   폐허를 누비며 몰려오는 괴물을 피하기\n" +
             "<color=#ffb35a>자재 수집</color>   건물 깊은 곳일수록 귀한 자재\n" +
             "<color=#ffb35a>E</color>   인벤토리를 열어 자재로 타워 제작\n" +
+            "<color=#ffb35a>M</color>   맵 열기\n" +
             "<color=#ffb35a>마우스 왼쪽</color>   타워 설치 — 타워가 알아서 싸운다\n\n" +
             "밤마다 커지는 무리를 버티고 <color=#ff5a3a>마왕</color>을 쓰러뜨려라!";
         var b = ScreenKit.Text("Body", panel.transform, body, 21f, ScreenKit.Hex(0xe0d6ca), TextAlignmentOptions.TopLeft);

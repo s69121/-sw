@@ -39,6 +39,11 @@ public sealed class CityAccessProgression : MonoBehaviour
     private bool factoryUnlocked;
     private bool labUnlocked;
 
+    // 다른 스크립트(TutorialPickupGlow 등)가 진행 상황을 읽기만 하도록 공개
+    public bool FactoryUnlocked => factoryUnlocked;
+    public bool GeneratorPowered => generatorPowered;
+    public bool LabUnlocked => labUnlocked;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Register()
     {
