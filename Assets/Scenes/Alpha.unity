@@ -6212,7 +6212,7 @@ MonoBehaviour:
     bossDropPrefab: {fileID: 0}
     healthMultiplier: 1
     speedMultiplier: 1
-  firstWaveDelay: 5
+  firstWaveDelay: 30
   playerTarget: {fileID: 465117679}
 --- !u!4 &178689488
 Transform:
