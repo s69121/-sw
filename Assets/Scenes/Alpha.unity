@@ -19204,6 +19204,108 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
+--- !u!1001 &269136017
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 301721268}
+    m_Modifications:
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 200
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 276.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -42.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8602120455036247988, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+      propertyPath: m_Name
+      value: TowerDescription
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+--- !u!224 &269136018 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 8430121177548400912, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+  m_PrefabInstance: {fileID: 269136017}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &278450272
 GameObject:
   m_ObjectHideFlags: 0
@@ -19240,7 +19342,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 269.99997, y: -125}
+  m_AnchoredPosition: {x: 269.99997, y: -127.3}
   m_SizeDelta: {x: 190, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &278450274
@@ -19424,6 +19526,7 @@ RectTransform:
   m_Children:
   - {fileID: 278450273}
   - {fileID: 2126931344}
+  - {fileID: 269136018}
   - {fileID: 1294028397}
   m_Father: {fileID: 554620020}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -36477,7 +36580,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 594309317
-  m_SortingLayer: 16
+  m_SortingLayer: 15
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
@@ -38627,6 +38730,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
   m_PrefabInstance: {fileID: 218916541}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1057341085 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1432985193234258613, guid: 47f2d2cd226ac0d45bdecfe4afefe36f, type: 3}
+  m_PrefabInstance: {fileID: 269136017}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
 --- !u!1 &1060640278
 GameObject:
   m_ObjectHideFlags: 0
@@ -38986,8 +39100,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 240, y: -75}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchoredPosition: {x: 238.6, y: -85.7}
+  m_SizeDelta: {x: 100, y: 70.413}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1294028398
 MonoBehaviour:
@@ -40126,6 +40240,17 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1596343614 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6149979947721957738, guid: e54917f5b14668b43b369e34ce827295, type: 3}
+  m_PrefabInstance: {fileID: 554371671}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe5af2ea37ca8104990e9ffa6583288e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MapUIManager
 --- !u!1 &1637999165
 GameObject:
   m_ObjectHideFlags: 0
@@ -40326,17 +40451,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bd2a1748707294848877fd48246c9ea2, type: 3}
---- !u!114 &1746189558 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2377865963650158657, guid: bd2a1748707294848877fd48246c9ea2, type: 3}
-  m_PrefabInstance: {fileID: 1746189556}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7ab5d073e5d295b41bf85bed64fd4eab, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MapTrackingToast
 --- !u!1 &1798404072
 GameObject:
   m_ObjectHideFlags: 0
@@ -40555,6 +40669,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InventoryUI
   inventoryPanel: {fileID: 554620019}
+  mapUIManager: {fileID: 1596343614}
   towerCraftUI: {fileID: 1885620505}
   slotParent: {fileID: 1060640279}
   slotPrefab: {fileID: 3246366927506495973, guid: 3dbaebe316da06a43a487c227349e720, type: 3}
@@ -40589,10 +40704,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerCraftUI
   craftPanel: {fileID: 301721267}
   towerName: {fileID: 2126931345}
+  towerDescription: {fileID: 1057341085}
   materialListParent: {fileID: 1294028397}
   materialTextPrefab: {fileID: 1792960262973299460, guid: 0b134ec0cc9a4484c968dde5a39956dc, type: 3}
   craftButton: {fileID: 278450274}
-  mapTrackingToast: {fileID: 1746189558}
+  inventoryUI: {fileID: 1885620503}
+  mapUIManager: {fileID: 1596343614}
   craftButtonImage: {fileID: 278450275}
   craftOnSprite: {fileID: -450868781965403836, guid: 5d17b41a7c2a1b64f920bab45edc1dee, type: 3}
   craftOffSprite: {fileID: -5238692577683543590, guid: 5d17b41a7c2a1b64f920bab45edc1dee, type: 3}
