@@ -26,12 +26,12 @@ public class HUDMiniMap : MonoBehaviour
     public bool showCameraView = true;
 
     [Header("색 (홀로그램 테마)")]
-    public Color panelColor = new Color(0.02f, 0.06f, 0.14f, 0.82f);
-    public Color frameColor = new Color(0.2f, 0.82f, 1f, 0.45f);
-    public Color cornerColor = new Color(0.3f, 0.9f, 1f, 1f);
-    public Color floorColor = new Color(0.05f, 0.1f, 0.18f, 1f);
-    public Color wallColor = new Color(0.3f, 0.55f, 0.7f, 1f);
-    public Color safeZoneColor = new Color(0.12f, 0.22f, 0.3f, 1f);   // 적이 못 들어오는 구역
+    public Color panelColor = ScreenKit.Hex(0x1b100c, 0.88f);
+    public Color frameColor = ScreenKit.Hex(0xff772b, 0.62f);
+    public Color cornerColor = ScreenKit.Hex(0xff9b45);
+    public Color floorColor = ScreenKit.Hex(0x282023);
+    public Color wallColor = ScreenKit.Hex(0x796050);
+    public Color safeZoneColor = ScreenKit.Hex(0x44372c);   // 적이 못 들어오는 구역
     public Color playerColor = new Color(1f, 0.85f, 0.25f, 1f);
     public Color enemyColor = new Color(1f, 0.3f, 0.26f, 1f);
     public Color bossColor = new Color(1f, 0.15f, 0.55f, 1f);
@@ -278,7 +278,7 @@ public class HUDMiniMap : MonoBehaviour
             RectTransform edge = NewRect("Edge", rt);
             edge.anchorMin = Vector2.zero; edge.anchorMax = Vector2.one;
             edge.offsetMin = -Vector2.one * 2f; edge.offsetMax = Vector2.one * 2f;
-            var e = edge.gameObject.AddComponent<Image>(); e.sprite = circle; e.color = new Color(0.02f, 0.06f, 0.14f, 1f); e.raycastTarget = false;
+            var e = edge.gameObject.AddComponent<Image>(); e.sprite = circle; e.color = ScreenKit.Hex(0x1b100c); e.raycastTarget = false;
             RectTransform inner = NewRect("Fill", rt);
             inner.anchorMin = Vector2.zero; inner.anchorMax = Vector2.one;
             inner.offsetMin = inner.offsetMax = Vector2.zero;

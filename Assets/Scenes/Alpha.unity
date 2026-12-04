@@ -6051,7 +6051,7 @@ MonoBehaviour:
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
       enabled: 0
       spawnWeight: 1
-    spawnInterval: 8
+    spawnInterval: 1
     maxDuration: 180
     waveDelay: 20
     announcement:
@@ -6100,7 +6100,7 @@ MonoBehaviour:
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
       enabled: 0
       spawnWeight: 1
-    spawnInterval: 8
+    spawnInterval: 1
     maxDuration: 120
     waveDelay: 60
     announcement:
@@ -6149,7 +6149,7 @@ MonoBehaviour:
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
       enabled: 0
       spawnWeight: 1
-    spawnInterval: 8
+    spawnInterval: 1
     maxDuration: 180
     waveDelay: 60
     announcement:
@@ -6198,7 +6198,7 @@ MonoBehaviour:
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
       enabled: 0
       spawnWeight: 1
-    spawnInterval: 8
+    spawnInterval: 1
     maxDuration: 180
     waveDelay: 0
     announcement:
@@ -36689,7 +36689,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &554620020
 RectTransform:
   m_ObjectHideFlags: 0
@@ -38397,7 +38397,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 700}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1060640280
 MonoBehaviour:

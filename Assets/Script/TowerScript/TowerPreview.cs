@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,6 +11,24 @@ public class TowerPreview : MonoBehaviour
     private bool canInstall = false;
     private SpriteRenderer[] renderers;
     private Color[] originalColors;
+    private InventoryManager craftingInventory;
+    private Dictionary<ItemData, int> paidMaterials;
+    private bool completed;
+
+    public static bool TryBeginCraft(ItemData blueprint, InventoryManager inventory, Vector3 position)
+    {
+        if (inventory == null || blueprint.previewPrefab == null ||
+            !blueprint.previewPrefab.TryGetComponent<TowerPreview>(out var prefab))
+            return false;
+
+        if (!inventory.TryConsumeMaterials(blueprint.requiredMaterials, out var costs))
+            return false;
+
+        TowerPreview preview = Instantiate(prefab, position, Quaternion.identity);
+        preview.craftingInventory = inventory;
+        preview.paidMaterials = costs;
+        return true;
+    }
 
     void Start()
     {
@@ -27,9 +46,21 @@ public class TowerPreview : MonoBehaviour
 
     void Update()
     {
-        if (PauseManager.IsPaused) return;
+        Mouse mouse = Mouse.current;
+        if (completed || PauseManager.IsPaused || mouse == null) return;
 
-        Vector3 mousePos = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+        if (mouse.rightButton.wasPressedThisFrame)
+        {
+            completed = true;
+            if (craftingInventory != null)
+                craftingInventory.RefundMaterials(paidMaterials);
+            Destroy(gameObject);
+            return;
+        }
+
+        Camera camera = Camera.main;
+        if (camera == null) return;
+        Vector3 mousePos = camera.ScreenToWorldPoint(mouse.position.ReadValue());
         mousePos.z = 0;
 
         transform.position = mousePos;
@@ -38,7 +69,7 @@ public class TowerPreview : MonoBehaviour
         bool valid = TowerPlacementRules.CanPlace(mousePos, out string reason);
         Tint(valid ? validColor : invalidColor);
 
-        if (canInstall && Mouse.current.leftButton.wasPressedThisFrame)
+        if (canInstall && mouse.leftButton.wasPressedThisFrame)
         {
             if (!valid)
             {
@@ -46,6 +77,7 @@ public class TowerPreview : MonoBehaviour
                 return;
             }
             Instantiate(towerPrefab, transform.position, Quaternion.identity);
+            completed = true;
             QuestManager.Instance?.RecordTowerPlacement(towerPrefab);
             Destroy(gameObject);
         }

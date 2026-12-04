@@ -132,16 +132,12 @@ public class TowerCraftUI : MonoBehaviour
             return;
         }
 
-        if (!InventoryManager.Instance.TryConsumeMaterials(selectedBlueprint.requiredMaterials))
+        Vector3 spawnPosition = previewSpawnPoint != null ? previewSpawnPoint.position : Vector3.zero;
+        if (!TowerPreview.TryBeginCraft(selectedBlueprint, InventoryManager.Instance, spawnPosition))
             return;
 
         // 인벤토리 닫기
         inventoryPanel.SetActive(false);
-
-        // 선택한 설계도의 프리뷰 프리팹 생성
-        Vector3 spawnPosition = previewSpawnPoint != null ? previewSpawnPoint.position : Vector3.zero;
-
-        Instantiate(selectedBlueprint.previewPrefab, spawnPosition,Quaternion. identity);
 
         Refresh();
     }

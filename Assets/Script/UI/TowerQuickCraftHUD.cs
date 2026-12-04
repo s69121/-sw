@@ -108,13 +108,12 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
         if (blueprint.previewPrefab == null)
             return;
 
-        if (!inventory.TryConsumeMaterials(blueprint.requiredMaterials))
+        if (!TowerPreview.TryBeginCraft(blueprint, inventory, Vector3.zero))
         {
             ShowMessage("재료가 부족합니다");
             return;
         }
 
-        Instantiate(blueprint.previewPrefab, Vector3.zero, Quaternion.identity);
         messageUntil = 0f;
         message.enabled = false;
     }
@@ -153,12 +152,12 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
                 new Vector2(x, 0f), new Vector2(72f, 72f));
             Image background = card.gameObject.AddComponent<Image>();
             background.raycastTarget = false;
-            background.color = selected ? new Color(0.10f, 0.19f, 0.23f, 0.96f)
-                : new Color(0.05f, 0.08f, 0.12f, 0.72f);
+            background.color = selected ? ScreenKit.Hex(0x422416, 0.96f)
+                : ScreenKit.Hex(0x1b100c, 0.82f);
             if (selected)
             {
                 var outline = card.gameObject.AddComponent<Outline>();
-                outline.effectColor = new Color(0.45f, 0.86f, 0.93f);
+                outline.effectColor = ScreenKit.Hex(0xff9b45);
             }
 
             RectTransform iconRect = CreateRect("Icon", card, Vector2.zero, new Vector2(52f, 52f));
