@@ -262,6 +262,7 @@ public sealed class QuestManager : MonoBehaviour
     // 일반 몬스터를 잡으면 체력 ÷ 40 (올림, 최소 1) 점. 점수가 차면 기본 타워 1개분 재료를 줌. 횟수 제한 없음.
     // 필요 점수는 한 밤 안에서 보상을 받을 때마다 올라감 (20 → 30 → 40 …), 새 밤이 되면 다시 20부터.
     // 한 밤의 1~2번째 보상은 구리타워 재료, 3번째부터는 철타워 재료.
+    // 단, 5번째 보상부터 2번에 1번(5·7·9…번째)은 '희귀 보상'(기본 다이너마이트 5)을 대신 줌.
     // 모아 둔 점수는 밤이 바뀌어도 이어짐. 타워가 잡아도 인정. 보스는 제외 (따로 설계도 보상이 있음).
     // 아래 값들은 QuestManager 인스펙터의 '현상금 설정'에서 바꿀 수 있음
     [Header("현상금 설정")]
@@ -286,6 +287,15 @@ public sealed class QuestManager : MonoBehaviour
     [Tooltip("'상위 보상 시작 번째'부터 줄 상위 타워 설계도 (철타워). 비우면 계속 기본 보상")]
     [SerializeField, InspectorName("현상금 상위 보상 타워")] private ItemData bountyUpgradeTower;
 
+    // 희귀 보상: 매 밤 '희귀 보상 시작 번째' 보상부터 '희귀 보상 간격'마다 타워 재료 대신 아래 희귀 재료를 줌
+    //   기본값: 5번째부터 2번에 1번 → 5·7·9…번째 보상. '희귀 보상' 목록이 비어 있으면 사용 안 함
+    [Tooltip("한 밤에서 몇 번째 보상부터 희귀 보상이 섞이는지 (5면 5번째부터)")]
+    [SerializeField, InspectorName("희귀 보상 시작 번째"), Min(1)] private int bountyRareStartAt = 5;
+    [Tooltip("시작 번째부터 몇 번에 1번 희귀 보상을 줄지 (2면 5·7·9…번째)")]
+    [SerializeField, InspectorName("희귀 보상 간격"), Min(1)] private int bountyRareEvery = 2;
+    [Tooltip("희귀 보상으로 줄 재료 (비우면 희귀 보상 없음)")]
+    [SerializeField, InspectorName("희귀 보상")] private QuestReward[] bountyRareRewards = Array.Empty<QuestReward>();
+
     private int bountyPoints;
     private int bountyRewardsThisNight;
     private int bountyNight = -1;
@@ -302,12 +312,21 @@ public sealed class QuestManager : MonoBehaviour
         if (bountyPoints < BountyPointsNeeded) return;
 
         bountyPoints = 0;
-        ItemData tower = BountyTower(bountyRewardsThisNight);
-        bountyLastReward = BountyRewardText(tower);
+        int index = bountyRewardsThisNight;
+        bountyLastReward = BountyRewardText(index);
         bountyRewardsThisNight++;
-        if (tower?.requiredMaterials != null)
-            foreach (CraftMaterial m in tower.requiredMaterials)
-                if (m?.item != null && m.amount > 0) pendingRewards.Add(new InventorySlot(m.item, m.amount));
+        if (IsRareBounty(index))
+        {
+            foreach (QuestReward r in bountyRareRewards)
+                if (r?.item != null && r.amount > 0) pendingRewards.Add(new InventorySlot(r.item, r.amount));
+        }
+        else
+        {
+            ItemData tower = BountyTower(index);
+            if (tower?.requiredMaterials != null)
+                foreach (CraftMaterial m in tower.requiredMaterials)
+                    if (m?.item != null && m.amount > 0) pendingRewards.Add(new InventorySlot(m.item, m.amount));
+        }
         nextRewardAttempt = 0f;
         bountyNoticeUntil = Time.unscaledTime + bountyNoticeSeconds;
     }
@@ -332,6 +351,24 @@ public sealed class QuestManager : MonoBehaviour
         return null;
     }
 
+    // rewardIndex = 이번 밤 몇 번째 보상인지 (0부터). 희귀 보상 차례인지
+    private bool IsRareBounty(int rewardIndex)
+    {
+        if (bountyRareRewards == null || bountyRareRewards.Length == 0) return false;
+        int nth = rewardIndex + 1;
+        int start = Mathf.Max(1, bountyRareStartAt);
+        return nth >= start && (nth - start) % Mathf.Max(1, bountyRareEvery) == 0;
+    }
+
+    private string BountyRewardText(int rewardIndex)
+    {
+        if (!IsRareBounty(rewardIndex)) return BountyRewardText(BountyTower(rewardIndex));
+        var parts = new List<string>();
+        foreach (QuestReward r in bountyRareRewards)
+            if (r?.item != null && r.amount > 0) parts.Add($"{r.item.itemName} {r.amount}");
+        return parts.Count > 0 ? "<color=#ffb35a>희귀</color> " + string.Join(", ", parts) : "기본 재료";
+    }
+
     private static string BountyRewardText(ItemData tower)
     {
         if (tower?.requiredMaterials == null) return "기본 재료";
@@ -354,7 +391,7 @@ public sealed class QuestManager : MonoBehaviour
         {
             title = "현상금";
             string received = bountyRewardsThisNight > 0 ? $"   (이번 밤 {bountyRewardsThisNight}번)" : "";
-            body = $"처치 점수  {bountyPoints}/{BountyPointsNeeded}{received}\n보상: {BountyRewardText(BountyTower(bountyRewardsThisNight))}";
+            body = $"처치 점수  {bountyPoints}/{BountyPointsNeeded}{received}\n보상: {BountyRewardText(bountyRewardsThisNight)}";
         }
 
         string key = title + "\n" + body;
