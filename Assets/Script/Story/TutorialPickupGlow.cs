@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 아이템을 찾으라는 퀘스트 동안, 주워야 할 물건 뒤에 은은한 금색 빛을 붙여 "여기야"를 알려 줌.
-//   설계도 획득 퀘스트 : 설계도 (퀘스트에 특정 설계도를 지정했으면 그것만)
+// 주워야 할 물건 뒤에 은은한 금색 빛을 붙여 "여기야"를 알려 줌.
+//   설계도             : 항상 (퀘스트·튜토리얼 설정과 상관없이 맵의 모든 설계도)
 //   재료 획득 퀘스트   : 아직 덜 모은 재료. 지도/제작창에서 위치 표시를 켠 재료가 그중 하나면 그 재료만
 //   아이템 획득 퀘스트 : 그 아이템을 얻는 곳 (공장 열쇠 → 경찰서 책상의 열쇠, 연구소 키카드 → 공장 발전기)
 //   다른 퀘스트        : 빛 없음
 // 아이템·지도·CityAccessProgression 스크립트와 프리팹은 고치지 않고, 실행 중에만 빛 오브젝트를 붙였다 뗌.
-// StoryManager가 자동으로 붙여 줌. StoryBook의 '튜토리얼 퀘스트' 체크를 끄면 함께 꺼짐.
+// StoryManager가 자동으로 붙여 줌. StoryBook의 '튜토리얼 퀘스트' 체크를 끄면 설계도 빛만 남음.
 [DisallowMultipleComponent]
 public sealed class TutorialPickupGlow : MonoBehaviour
 {
@@ -38,6 +38,12 @@ public sealed class TutorialPickupGlow : MonoBehaviour
     private void Rescan()
     {
         wanted.Clear();
+
+        // 설계도는 퀘스트·튜토리얼 설정과 상관없이 항상 빛나게 함
+        foreach (ItemPickup p in Pickups())
+            if (p.itemData.itemType == ItemType.Tower)
+                wanted[p.transform] = ItemRenderer(p.transform);
+
         var book = StoryBook.Get();
         var quests = QuestManager.Instance;
         var quest = quests != null ? quests.CurrentQuest : null;
@@ -45,11 +51,6 @@ public sealed class TutorialPickupGlow : MonoBehaviour
         {
             switch (quest.type)
             {
-                case QuestType.ObtainBlueprint:
-                    foreach (ItemPickup p in Pickups())
-                        if (p.itemData.itemType == ItemType.Tower && (quest.towerBlueprint == null || p.itemData == quest.towerBlueprint))
-                            wanted[p.transform] = ItemRenderer(p.transform);
-                    break;
                 case QuestType.CollectMaterials:
                     materials.Clear();
                     List<ItemData> pending = quests.PendingMaterials();
