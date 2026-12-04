@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
   m_Name: GunPowder
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "화약"
+  itemName: "\uD654\uC57D"
   itemType: 1
   icon: {fileID: -549005813232517259, guid: 375cfee077268864d8167e84ab1f4b03, type: 3}
-  maxStack: 99
+  maxStack: 999
   description: 
   requiredMaterials: []
   towerPrefab: {fileID: 0}

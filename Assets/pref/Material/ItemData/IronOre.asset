@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: "\uCCA0\uAD11\uC11D"
   itemType: 1
   icon: {fileID: 6393494597868139826, guid: 375cfee077268864d8167e84ab1f4b03, type: 3}
-  maxStack: 99
+  maxStack: 999
   description: 
   requiredMaterials: []
   towerPrefab: {fileID: 0}
