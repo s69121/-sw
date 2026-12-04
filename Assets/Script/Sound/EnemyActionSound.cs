@@ -63,8 +63,7 @@ public class EnemyActionSound : MonoBehaviour
         attackSource = CreateSource();
         summonSource = CreateSource();
 
-        nextApproachTime = Time.time
-            + Random.Range(0f, approachInterval);
+        nextApproachTime = Time.time + Random.Range(0f, 0.5f);
     }
 
     private AudioSource CreateSource()
