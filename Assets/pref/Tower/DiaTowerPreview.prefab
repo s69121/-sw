@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &5235734749155286523
+--- !u!1 &4074096648026058116
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,7 +8,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6161475500016286022}
+  - component: {fileID: 8618888445504046894}
   m_Layer: 0
   m_Name: Barrel
   m_TagString: Untagged
@@ -16,22 +16,22 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6161475500016286022
+--- !u!4 &8618888445504046894
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5235734749155286523}
+  m_GameObject: {fileID: 4074096648026058116}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.01, y: 0.76, z: 0}
+  m_LocalPosition: {x: -0.00999999, y: 0.76, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 0.6494}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8030825706020688769}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6852449080843007679
+--- !u!1 &8931032559496995129
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -39,8 +39,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6819849632153270525}
-  - component: {fileID: 7152389417296742942}
+  - component: {fileID: 6339294830215623929}
+  - component: {fileID: 5858929278924732378}
   m_Layer: 0
   m_Name: BladeRange
   m_TagString: Untagged
@@ -48,13 +48,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6819849632153270525
+--- !u!4 &6339294830215623929
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6852449080843007679}
+  m_GameObject: {fileID: 8931032559496995129}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -63,14 +63,14 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8030825706020688769}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &7152389417296742942
+--- !u!212 &5858929278924732378
 SpriteRenderer:
   serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6852449080843007679}
+  m_GameObject: {fileID: 8931032559496995129}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -132,8 +132,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8030825706020688769}
-  - component: {fileID: 5383476634806882334}
-  - component: {fileID: 903392225047861306}
+  - component: {fileID: 7387068244259781677}
+  - component: {fileID: 1444854944694007421}
   m_Layer: 0
   m_Name: DiaTowerPreview
   m_TagString: Untagged
@@ -154,11 +154,11 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6819849632153270525}
-  - {fileID: 6161475500016286022}
+  - {fileID: 6339294830215623929}
+  - {fileID: 8618888445504046894}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &5383476634806882334
+--- !u!212 &7387068244259781677
 SpriteRenderer:
   serializedVersion: 3
   m_ObjectHideFlags: 0
@@ -218,7 +218,7 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!114 &903392225047861306
+--- !u!114 &1444854944694007421
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -231,3 +231,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerPreview
   towerPrefab: {fileID: 261979463457121251, guid: 71f84757d63b26949a7d1427d8259e86, type: 3}
+  validColor: {r: 1, g: 1, b: 1, a: 0.7}
+  invalidColor: {r: 1, g: 0.3, b: 0.3, a: 0.7}

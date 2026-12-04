@@ -518,9 +518,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f28e80fbb209f449ab29702a3f8d046, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerStat
-  Range: 5
-  Damage: 75
-  Interval: 0.1
+  Range: 6
+  Damage: 60
+  Interval: 0.2
   DamagePlus: 1
   RangePlus: 1
   SpeedPlus: 1
@@ -582,8 +582,8 @@ BoxCollider2D:
   m_Offset: {x: -0.015894175, y: 0.22659883}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5115595, y: 0.37149605}
-    oldSize: {x: 1.375, y: 1.7633605}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1.5567988, y: 1.5567988}
     newSize: {x: 3.4499998, y: 4.6022463}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
