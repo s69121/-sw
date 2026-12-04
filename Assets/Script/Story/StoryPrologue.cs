@@ -10,9 +10,21 @@ using UnityEngine.UI;
 public sealed class StoryPrologue : MonoBehaviour
 {
     private static bool shown;
+    public static bool IsPlaying { get; private set; }
+
+
+    private static int endedFrame = -1;
+
+    public static bool IsPauseInputBlocked =>
+        IsPlaying || Time.frameCount == endedFrame;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => shown = false;
+    private static void ResetStatics()
+    {
+        shown = false;
+        IsPlaying = false;
+        endedFrame = -1;
+    }
 
     // 씬이 시작되자마자(첫 프레임 전에) 멈춰야 첫 웨이브 타이머가 흐르지 않음
     private void Awake()
@@ -20,6 +32,7 @@ public sealed class StoryPrologue : MonoBehaviour
         var book = StoryBook.Get();
         if (shown || book == null || book.prologue == null || book.prologue.IsEmpty) { enabled = false; return; }
         shown = true;
+        IsPlaying = true;
         PauseManager.Request(this);
     }
 
@@ -50,12 +63,15 @@ public sealed class StoryPrologue : MonoBehaviour
         flash.color = new Color(1f, 1f, 1f, 0f);
 
         // 검은 화면이 걷히며 게임 시작
+        IsPlaying = false;
+        endedFrame = Time.frameCount;
         PauseManager.Release(this);
         for (float t = 0f; t < 1.2f; t += Time.unscaledDeltaTime)
         {
             shade.color = new Color(0f, 0f, 0f, 1f - Mathf.SmoothStep(0f, 1f, t / 1.2f));
             yield return null;
         }
+
         Destroy(canvas.gameObject);
     }
 

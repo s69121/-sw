@@ -112,6 +112,7 @@ public class Enemy : MonoBehaviour
 
 
     private Transform chaseTarget;
+    private EnemyActionSound enemyActionSound;
     private float slowAmount;
     private float slowUntil;
     private float EffectiveMoveSpeed => moveSpeed * (Time.time < slowUntil ? 1f - slowAmount : 1f);
@@ -232,6 +233,11 @@ public class Enemy : MonoBehaviour
                 : transform.position;
             GameObject prefab = candidates[UnityEngine.Random.Range(0, candidates.Count)];
             GameObject instance = Instantiate(prefab, spawnPosition, Quaternion.identity);
+            // 첫 번째 소환수가 생성될 때 소환 효과음 재생
+            if (i == 0)
+            {
+                enemyActionSound?.PlaySummonSound(chaseTarget);
+            }
             Enemy unit = instance.GetComponent<Enemy>();
             unit.QuestSourcePrefab = prefab;
             unit.InitializeSummoned(this);
@@ -244,6 +250,7 @@ public class Enemy : MonoBehaviour
     // 스프라이트·체력바·초기 상태를 준비함.
     private void Awake()
     {
+        enemyActionSound = GetComponent<EnemyActionSound>();
         ActorDepthSorting.Attach(gameObject, transform);
         if (spriteRenderer == null)
             spriteRenderer = GetComponent<SpriteRenderer>();
@@ -609,6 +616,17 @@ public class Enemy : MonoBehaviour
                 spriteRenderer.flipX = moveTarget.x < transform.position.x;
             transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, moveTarget, EffectiveMoveSpeed * Time.deltaTime));
             TrackStuck(previousPosition, transform.position, moveTarget);
+            // 실제 이동 중 접근 효과음 재생
+            if (Vector2.Distance(
+                    previousPosition,
+                    transform.position) > 0.0001f)
+            {
+                enemyActionSound?.PlayApproachSound(chaseTarget);
+            }
+            else
+            {
+                enemyActionSound?.StopApproachSound();
+            }
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0)
             {
                 walkFrameAccumulator += Time.deltaTime;
@@ -629,9 +647,15 @@ public class Enemy : MonoBehaviour
     // 공격 애니메이션의 지정 프레임에 플레이어에게 피해를 줌.
     private IEnumerator PlayAttackAndDamagePlayer(PlayerHealth target)
     {
+        // 이동 효과음 정지
+        enemyActionSound?.StopApproachSound();
+
         if (isInvisible) SetInvisible(false);
         if (attackRightFrames == null || attackRightFrames.Length == 0)
         {
+            // 공격 애니메이션이 없는 경우
+            enemyActionSound?.PlayAttackSound(chaseTarget);
+
             if (traitSettings.rangedAttackRange > 0f)
                 StartCoroutine(FlyArrow(target.transform, () => ApplyAttackToPlayer(target)));
             else ApplyAttackToPlayer(target);
@@ -645,6 +669,9 @@ public class Enemy : MonoBehaviour
             SetFrame(attackRightFrames, i);
             if (i == hitFrame)
             {
+                // 실제 공격 프레임에서 효과음 재생
+                enemyActionSound?.PlayAttackSound(chaseTarget);
+
                 if (traitSettings.rangedAttackRange > 0f)
                     StartCoroutine(FlyArrow(target.transform, () => ApplyAttackToPlayer(target)));
                 else ApplyAttackToPlayer(target);
@@ -658,9 +685,13 @@ public class Enemy : MonoBehaviour
     // 공격 애니메이션의 지정 프레임에 타워에 피해를 줌.
     private IEnumerator PlayAttackAndDamageTower(TowerStat target)
     {
+        enemyActionSound?.StopApproachSound();
+
         if (isInvisible) SetInvisible(false);
         if (attackRightFrames == null || attackRightFrames.Length == 0)
         {
+            enemyActionSound?.PlayAttackSound(chaseTarget);
+
             TowerHealth towerHealth = target != null ? target.GetComponentInParent<TowerHealth>() : null;
             if (towerHealth == null && target != null) towerHealth = target.GetComponentInChildren<TowerHealth>();
             Transform hitTarget = towerHealth != null ? towerHealth.transform : target.transform;
@@ -678,6 +709,7 @@ public class Enemy : MonoBehaviour
             SetFrame(attackRightFrames, i);
             if (i == hitFrame && target != null)
             {
+                enemyActionSound?.PlayAttackSound(chaseTarget);
                 TowerHealth towerHealth = target.GetComponentInParent<TowerHealth>();
                 if (towerHealth == null) towerHealth = target.GetComponentInChildren<TowerHealth>();
                 Transform hitTarget = towerHealth != null ? towerHealth.transform : target.transform;

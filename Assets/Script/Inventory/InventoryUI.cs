@@ -4,6 +4,11 @@ using UnityEngine.UI;
 public class InventoryUI : MonoBehaviour
 {
     public GameObject inventoryPanel;
+    [Header("Áöµµ UI ¿¬°á")]
+    public MapUIManager mapUIManager;
+
+    public bool IsInventoryOpen =>
+        inventoryPanel != null && inventoryPanel.activeSelf;
     public TowerCraftUI towerCraftUI;
     public Transform slotParent;
     public InventorySlotUI slotPrefab;
@@ -35,11 +40,12 @@ public class InventoryUI : MonoBehaviour
 
     public void PanelOn()
     {
-        inventoryPanel.SetActive(true);
+        SetOpen(true);
     }
+
     public void PanelOff()
     {
-        inventoryPanel.SetActive(false);
+        SetOpen(false);
     }
     void OnSlotClicked(ItemData item)
     {
@@ -64,36 +70,38 @@ public class InventoryUI : MonoBehaviour
         }
     }
 
+
     void Update()
     {
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
         {
-            SetOpen(!inventoryPanel.activeSelf);
+            // Áöµµ°¡ ¿­·Á ÀÖÀ¸¸é EÅ° ÀÔ·Â ¹«½Ã
+            if (mapUIManager == null || !mapUIManager.IsMapOpen)
+            {
+                SetOpen(!inventoryPanel.activeSelf);
+            }
         }
-
-        // ë‹¤ë¥¸ ìŠ¤í¬ë¦½íŠ¸ê°€ ì°½ì„ ì§ì ‘ ê»ì„ ë•Œ(ì˜ˆ: TowerCraftUIê°€ ì œì‘ í›„ ë‹«ìŒ)ë„ ì¼ì‹œì •ì§€ í•´ì œ
-        if (pausing && !inventoryPanel.activeSelf) SetPause(false);
     }
-
-    private bool pausing;
-
-    void SetPause(bool pause)
+    public void CloseInventory()
     {
-        pausing = pause;
-        if (pause) PauseManager.Request(this);
-        else PauseManager.Release(this);
+        SetOpen(false);
     }
 
-    // ì¸ë²¤í† ë¦¬ê°€ ì—´ë ¤ ìˆëŠ” ë™ì•ˆ ê²Œì„ ì¼ì‹œì •ì§€
+
+    // ?¸ë²¤? ë¦¬ê°€ ?´ë ¤ ?ˆëŠ” ?™ì•ˆ ê²Œì„ ?¼ì‹œ?•ì?
+
     void SetOpen(bool open)
     {
-        if (open && BossEntranceSequence.IsPlaying) return; // ë³´ìŠ¤ ë“±ì¥ ì—°ì¶œ ì¤‘ì—ëŠ” ì—´ ìˆ˜ ì—†ìŒ
-        inventoryPanel.SetActive(open);
-    }
+        if (open && BossEntranceSequence.IsPlaying)
+            return;
 
-    void OnDisable()
-    {
-        SetPause(false);
+        // Áöµµ°¡ ¿­·Á ÀÖÀ¸¸é ÀÎº¥Åä¸® ¿­±â ±İÁö
+        if (open &&mapUIManager != null &&mapUIManager.IsMapOpen)
+        {
+            return;
+        }
+
+        inventoryPanel.SetActive(open);
     }
 
     public void ShowTower()

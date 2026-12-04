@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 6014271024344648214}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.20000, z: 0}
+  m_LocalPosition: {x: 0, y: 1.2, z: 0}
   m_LocalScale: {x: 0.88889, y: 0.05, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 6950690841884966431}
   - component: {fileID: 1545864062255906374}
   - component: {fileID: 913570000000000001}
+  - component: {fileID: -3871898914105288407}
   m_Layer: 6
   m_Name: Necromancer
   m_TagString: Enemy
@@ -200,10 +201,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc21fafff5ea04c4da075444830b4ef6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  displayName: "네크로맨서"
+  displayName: "\uB124\uD06C\uB85C\uB9E8\uC11C"
   role: 1
   traitType: 7
-  traitMemo: "Wave 2 mid-boss. Summons undead; killing the boss stops further summons."
+  traitMemo: Wave 2 mid-boss. Summons undead; killing the boss stops further summons.
   traitSettings:
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
@@ -221,9 +222,11 @@ MonoBehaviour:
     summonCount: 2
     summonInterval: 6
   moveSpeed: 0.65
+  wallCheckRadius: 0.3
   health: 1200
   attackDamage: 12
   attackInterval: 1.4
+  playerAttackRange: 0.8
   maxHealth: 1200
   healthBar: {fileID: 118451239900213434}
   healthBarScreenSize: {x: 92, y: 5}
@@ -245,10 +248,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 8b282da6e4fe424e9c123435798d4f96, type: 3}
   - {fileID: 21300000, guid: cb7674a9e5d74d45980710e6d50d1d01, type: 3}
   - {fileID: 21300000, guid: d94118529a31411ea70f04d57b6378f7, type: 3}
+  rangedProjectileSprite: {fileID: 0}
   walkFramesPerSecond: 7
   attackFramesPerSecond: 7
   attackHitFrame: 3
   hitFlashDuration: 0.08
+  bodyRadius: -1
+  bodyMass: -1
 --- !u!61 &1545864062255906374
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -283,17 +289,17 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.05625, y: 0.55000}
+  m_Offset: {x: -0.05625, y: 0.55}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0}
-    oldSize: {x: 1.05, y: 1.05}
+    pivot: {x: 0.5, y: 0.07142857}
+    oldSize: {x: 1.4, y: 1.4}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.84875, y: 0.99000}
+  m_Size: {x: 0.84875, y: 0.99}
   m_EdgeRadius: 0
 --- !u!114 &913570000000000001
 MonoBehaviour:
@@ -318,3 +324,24 @@ MonoBehaviour:
   auraHeight: 0.95
   pixelSize: 0.024
   orbitSpeed: 1.1
+--- !u!114 &-3871898914105288407
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7464529381025017919}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 773832d25ff157045a3105b96691a583, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyActionSound
+  approachClip: {fileID: 0}
+  attackClip: {fileID: 0}
+  summonClip: {fileID: 8300000, guid: 132366d0a2250c140ba8bc5af9c74ef3, type: 3}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  approachVolume: 0.35
+  attackVolume: 0.7
+  summonVolume: 0.8
+  approachInterval: 0.8

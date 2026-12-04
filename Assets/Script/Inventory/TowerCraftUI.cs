@@ -6,13 +6,18 @@ public class TowerCraftUI : MonoBehaviour
 {
     public GameObject craftPanel;
     public TMP_Text towerName;
+
+    [Header("타워 설명 UI")]
+    public TMP_Text towerDescription;
+
     public Transform materialListParent;
     public GameObject materialTextPrefab;
     public Button craftButton;
 
     private ItemData selectedBlueprint;
     [Header("지도 아이템 추적")]
-    public MapTrackingToast mapTrackingToast;
+    public InventoryUI inventoryUI;
+    public MapUIManager mapUIManager;
 
 
     [Header("제작 버튼 이미지")]
@@ -49,65 +54,95 @@ public class TowerCraftUI : MonoBehaviour
         Refresh();
     }
 
+
     public void Refresh()
     {
         if (selectedBlueprint == null)
             return;
 
         towerName.text = selectedBlueprint.itemName;
+        if (towerDescription != null)
+        {
+            towerDescription.text = selectedBlueprint.description;
+        }
 
         // 기존 재료 UI 삭제
         foreach (Transform child in materialListParent)
         {
+            child.gameObject.SetActive(false);
             Destroy(child.gameObject);
         }
 
         bool canCraft = true;
 
-        foreach (CraftMaterial material in selectedBlueprint.requiredMaterials)
+        foreach (CraftMaterial material
+                 in selectedBlueprint.requiredMaterials)
         {
-            int owned = InventoryManager.Instance.GetItemCount(material.item);
+            int owned = InventoryManager.Instance
+                .GetItemCount(material.item);
 
-            // GameObject 프리팹 생성
-            GameObject materialObj = Instantiate(materialTextPrefab,materialListParent);
+            // 기존 재료 프리팹 생성
+            GameObject materialObj = Instantiate(
+                materialTextPrefab,
+                materialListParent);
 
-            Transform iconTransform = materialObj.transform.Find("MaterialIcon");
+            // 기존 재료 이미지 설정
+            Transform iconTransform =
+                materialObj.transform.Find("MaterialIcon");
 
-            if (iconTransform != null &&iconTransform.TryGetComponent(out Image icon))
+            if (iconTransform != null &&
+                iconTransform.TryGetComponent(out Image icon))
             {
                 icon.sprite = material.item.icon;
-                icon.raycastTarget = true;
 
-                ItemData materialItem = material.item;
-
-                Button iconButton =  iconTransform.GetComponent<Button>();
-
-                if (iconButton != null)
-                {
-                    iconButton.onClick.AddListener(() =>
-                    {
-                        TrackMaterialOnMap(materialItem);
-                    });
-                }
-                else
-                {
-                    Debug.LogWarning( "MaterialIcon에 Button이 없습니다.");
-                }
+                // 최상위 슬롯에서 클릭을 처리
+                icon.raycastTarget = false;
             }
 
-            // 자식에 있는 TMP_Text 가져오기
-            TMP_Text materialText = materialObj.GetComponentInChildren<TMP_Text>(true);
+            // 재료 슬롯 전체에 클릭 기능 연결
+            Button materialButton =
+                materialObj.GetComponent<Button>();
 
-            if (materialText != null)
+            if (materialButton != null)
             {
-                materialText.text = $"{owned} / {material.amount}";
+                ItemData materialItem = material.item;
 
-                // 재료 부족 여부에 따라 색상 변경
-                materialText.color = owned < material.amount ? Color.red: Color.green;
+                materialButton.interactable = true;
+
+                materialButton.transition =
+                    Selectable.Transition.None;
+
+                materialButton.onClick.AddListener(() =>
+                {
+                    TrackMaterialOnMap(materialItem);
+                });
             }
             else
             {
-                Debug.LogWarning("MaterialPrefab에 TMP_Text가 없습니다.");
+                Debug.LogWarning(
+                    "MaterialTextPrefab에 Button이 없습니다.");
+            }
+
+            // 기존 재료 개수 표시
+            TMP_Text materialText =
+                materialObj.GetComponentInChildren<TMP_Text>(true);
+
+            if (materialText != null)
+            {
+                materialText.text =
+                    $"{owned} / {material.amount}";
+
+                materialText.color =
+                    owned < material.amount
+                    ? Color.red
+                    : Color.green;
+
+                materialText.raycastTarget = false;
+            }
+            else
+            {
+                Debug.LogWarning(
+                    "MaterialPrefab에 TMP_Text가 없습니다.");
             }
 
             if (owned < material.amount)
@@ -118,8 +153,10 @@ public class TowerCraftUI : MonoBehaviour
 
         craftButton.interactable = canCraft;
 
-        craftButtonImage.sprite = canCraft ? craftOnSprite : craftOffSprite;
+        craftButtonImage.sprite =
+            canCraft ? craftOnSprite : craftOffSprite;
     }
+
 
     public void CraftTower()
     {
@@ -146,25 +183,37 @@ public class TowerCraftUI : MonoBehaviour
         Refresh();
     }
 
+
     private void TrackMaterialOnMap(ItemData item)
     {
         if (item == null)
             return;
 
+        if (BossEntranceSequence.IsPlaying)
+            return;
+
+        // Inspector 연결 확인
+        if (inventoryUI == null || mapUIManager == null)
+        {
+            Debug.LogWarning(
+                "InventoryUI 또는 MapUIManager가 연결되지 않았습니다.");
+            return;
+        }
+
         // 지도 추적 대상 변경
         MaterialMapTracker.TrackItem(item);
+
+        // 인벤토리 닫기
+        inventoryUI.CloseInventory();
+
+        // 선택한 재료가 표시된 지도 열기
+        mapUIManager.OpenMap();
 
         // 기존 버튼 클릭 효과음
         AudioManager.Instance?.PlayButtonClick();
 
-        // 화면 하단 알림
-        if (mapTrackingToast != null)
-        {
-            mapTrackingToast.ShowMessage(
-                "지도에 아이템이 표시되었습니다");
-        }
-
         Debug.Log("지도 추적 아이템: " + item.itemName);
     }
+
 
 }

@@ -27,7 +27,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 1.09171, z: 0}
-  m_LocalScale: {x: 0.64000, y: 0.02600, z: 1}
+  m_LocalScale: {x: 0.64, y: 0.026, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2804320927718658519}
@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 8506072568114845456}
   - component: {fileID: 8786313790749022955}
   - component: {fileID: 913570000000000001}
+  - component: {fileID: -5616331750443460707}
   m_Layer: 6
   m_Name: Giant
   m_TagString: Enemy
@@ -208,14 +209,21 @@ MonoBehaviour:
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
     effectDuration: 0
+    invisibilityInterval: 6
+    invisibleOpacity: 0.18
     healPerAttack: 0
     summonPrefab: {fileID: 0}
+    summonPrefabs: []
+    maxLivingSummons: 6
+    summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
   moveSpeed: 0.45
+  wallCheckRadius: 0.3
   health: 800
   attackDamage: 20
   attackInterval: 1.2
+  playerAttackRange: 0.8
   maxHealth: 800
   healthBar: {fileID: 7353751179570117332}
   healthBarScreenSize: {x: 92, y: 5}
@@ -239,10 +247,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: dba72dd662a1a7a4ab37cec63b91ccf8, type: 3}
   - {fileID: 21300000, guid: e63fa1b1a7bce844ea68e9ec58c5de93, type: 3}
   - {fileID: 21300000, guid: a971867277d2486408ec6f51f3617882, type: 3}
+  rangedProjectileSprite: {fileID: 0}
   walkFramesPerSecond: 5
   attackFramesPerSecond: 5
   attackHitFrame: 3
   hitFlashDuration: 0.08
+  bodyRadius: -1
+  bodyMass: -1
 --- !u!61 &8786313790749022955
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -312,3 +323,24 @@ MonoBehaviour:
   auraHeight: 0.95
   pixelSize: 0.024
   orbitSpeed: 0.6
+--- !u!114 &-5616331750443460707
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3410448888782345619}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 773832d25ff157045a3105b96691a583, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyActionSound
+  approachClip: {fileID: 0}
+  attackClip: {fileID: 8300000, guid: cc8c44ca6d018834493591d10d5fda29, type: 3}
+  summonClip: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  approachVolume: 0.35
+  attackVolume: 0.7
+  summonVolume: 0.8
+  approachInterval: 0.8

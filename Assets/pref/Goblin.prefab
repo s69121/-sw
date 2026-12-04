@@ -104,6 +104,7 @@ GameObject:
   - component: {fileID: 2451979850376303961}
   - component: {fileID: 6950690841884966431}
   - component: {fileID: 1545864062255906374}
+  - component: {fileID: 7470227087588674582}
   m_Layer: 6
   m_Name: Goblin
   m_TagString: Enemy
@@ -216,12 +217,8 @@ MonoBehaviour:
     summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
-    gazeRange: 4
-    gazeMinInterval: 5
-    gazeMaxInterval: 8
-    gazeSpeed: 12
-    gazeOriginOffset: {x: 0.15, y: 0.85}
   moveSpeed: 2
+  wallCheckRadius: 0.3
   health: 10
   attackDamage: 1
   attackInterval: 1
@@ -249,10 +246,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d3aa245e1ff7b0e4ebfd77c7e8f26043, type: 3}
   - {fileID: 21300000, guid: 1015497197c5f094ebe4d5a1ed56d018, type: 3}
   - {fileID: 21300000, guid: dda0f37edd8f8c347b9285321c5b8d1b, type: 3}
+  rangedProjectileSprite: {fileID: 0}
   walkFramesPerSecond: 5
   attackFramesPerSecond: 5
   attackHitFrame: 3
   hitFlashDuration: 0.08
+  bodyRadius: -1
+  bodyMass: -1
 --- !u!61 &1545864062255906374
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -299,3 +299,24 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.42, y: 0.64125}
   m_EdgeRadius: 0
+--- !u!114 &7470227087588674582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7464529381025017919}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 773832d25ff157045a3105b96691a583, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyActionSound
+  approachClip: {fileID: 8300000, guid: 9665ad5b05343394e8f7480550695d98, type: 3}
+  attackClip: {fileID: 8300000, guid: 013966507b324fd42a304677b81ac198, type: 3}
+  summonClip: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  approachVolume: 0.35
+  attackVolume: 0.7
+  summonVolume: 0.8
+  approachInterval: 0.8

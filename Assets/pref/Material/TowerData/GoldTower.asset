@@ -16,7 +16,7 @@ MonoBehaviour:
   itemType: 0
   icon: {fileID: 4677592374802939126, guid: 0d1003bbebfeac840afed03192ec878b, type: 3}
   maxStack: 99
-  description: 
+  description: "\uAE30\uBCF8\uD0C0\uC6CC\uC5D0\uC11C \uB450 \uB2E8\uACC4 \uBC1C\uC804\uD55C \uD0C0\uC6CC\uC785\uB2C8\uB2E4.\n\uC911\uAC04 \uC815\uB3C4\uC758 \uC790\uC6D0\uC744 \uD544\uC694\uB85C \uD569\uB2C8\uB2E4."
   requiredMaterials:
   - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
     amount: 8

@@ -174,11 +174,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7480ebe0f7c99a0469f00fd597059edb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuffTower
-  damageBonus: 0.25
+  damageBonus: 0.5
   refreshInterval: 0.1
   auraRing: {fileID: 904358263132998598}
   pulseRing: {fileID: 1485553493779293628}
   coreGlow: {fileID: 8669191405174945842}
+  buffSoundInterval: 2
 --- !u!1 &322756744256503419
 GameObject:
   m_ObjectHideFlags: 0

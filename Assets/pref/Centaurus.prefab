@@ -104,6 +104,7 @@ GameObject:
   - component: {fileID: 2451979850376303961}
   - component: {fileID: 6950690841884966431}
   - component: {fileID: 1545864062255906374}
+  - component: {fileID: -1664157168875164921}
   m_Layer: 6
   m_Name: Centaurus
   m_TagString: Enemy
@@ -202,19 +203,26 @@ MonoBehaviour:
   displayName: Centaurus
   role: 0
   traitType: 1
-  traitMemo: "Fast moving wave 2 enemy."
+  traitMemo: Fast moving wave 2 enemy.
   traitSettings:
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
     effectDuration: 0
+    invisibilityInterval: 6
+    invisibleOpacity: 0.18
     healPerAttack: 0
     summonPrefab: {fileID: 0}
+    summonPrefabs: []
+    maxLivingSummons: 6
+    summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
   moveSpeed: 2.4
+  wallCheckRadius: 0.3
   health: 100
   attackDamage: 1
   attackInterval: 1
+  playerAttackRange: 0.8
   maxHealth: 100
   healthBar: {fileID: 118451239900213434}
   healthBarScreenSize: {x: 56, y: 5}
@@ -238,10 +246,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: a1e4b85b1a5d41f3bbaa706fe93c4639, type: 3}
   - {fileID: 21300000, guid: 41748d9881884bfc85955776aa5c2bc5, type: 3}
   - {fileID: 21300000, guid: cc1e9942ea8c4adb97288b9681662543, type: 3}
+  rangedProjectileSprite: {fileID: 0}
   walkFramesPerSecond: 5
   attackFramesPerSecond: 5
   attackHitFrame: 3
   hitFlashDuration: 0.08
+  bodyRadius: -1
+  bodyMass: -1
 --- !u!61 &1545864062255906374
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -279,12 +290,33 @@ BoxCollider2D:
   m_Offset: {x: -0.11875, y: 0.40625}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0}
-    oldSize: {x: 1.05, y: 1.05}
+    pivot: {x: 0.5, y: 0.15}
+    oldSize: {x: 1.25, y: 1.25}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.53000, y: 0.73125}
+  m_Size: {x: 0.53, y: 0.73125}
   m_EdgeRadius: 0
+--- !u!114 &-1664157168875164921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7464529381025017919}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 773832d25ff157045a3105b96691a583, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyActionSound
+  approachClip: {fileID: 8300000, guid: fc2ed56f290b5364a88c0617aa6246fb, type: 3}
+  attackClip: {fileID: 8300000, guid: 013966507b324fd42a304677b81ac198, type: 3}
+  summonClip: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  approachVolume: 0.35
+  attackVolume: 0.7
+  summonVolume: 0.8
+  approachInterval: 0.8

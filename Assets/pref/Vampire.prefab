@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 6014271024344648214}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.19500, z: 0}
+  m_LocalPosition: {x: 0, y: 1.195, z: 0}
   m_LocalScale: {x: 0.79167, y: 0.05417, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -104,6 +104,7 @@ GameObject:
   - component: {fileID: 2451979850376303961}
   - component: {fileID: 6950690841884966431}
   - component: {fileID: 1545864062255906374}
+  - component: {fileID: 6992521565941888657}
   m_Layer: 6
   m_Name: Vampire
   m_TagString: Enemy
@@ -202,7 +203,7 @@ MonoBehaviour:
   displayName: Vampire
   role: 0
   traitType: 6
-  traitMemo: "공격이 실제로 적중하면 자신의 체력을 회복합니다. 최대 체력은 초과하지 않습니다."
+  traitMemo: "\uACF5\uACA9\uC774 \uC2E4\uC81C\uB85C \uC801\uC911\uD558\uBA74 \uC790\uC2E0\uC758 \uCCB4\uB825\uC744 \uD68C\uBCF5\uD569\uB2C8\uB2E4. \uCD5C\uB300 \uCCB4\uB825\uC740 \uCD08\uACFC\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
   traitSettings:
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
@@ -216,15 +217,12 @@ MonoBehaviour:
     summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
-    gazeRange: 4
-    gazeMinInterval: 5
-    gazeMaxInterval: 8
-    gazeSpeed: 12
-    gazeOriginOffset: {x: 0.28, y: 0.85}
   moveSpeed: 1.2
+  wallCheckRadius: 0.3
   health: 320
   attackDamage: 8
   attackInterval: 1.2
+  playerAttackRange: 0.8
   maxHealth: 320
   healthBar: {fileID: 118451239900213434}
   healthBarScreenSize: {x: 56, y: 5}
@@ -244,10 +242,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: b86317a9a2eb4e9691169af00e8e7179, type: 3}
   - {fileID: 21300000, guid: 0431641482c74c51a33aeefda2b8a470, type: 3}
   - {fileID: 21300000, guid: aece881fad32443483e0db5b3bb716f0, type: 3}
+  rangedProjectileSprite: {fileID: 0}
   walkFramesPerSecond: 6
   attackFramesPerSecond: 8
   attackHitFrame: 3
   hitFlashDuration: 0.08
+  bodyRadius: -1
+  bodyMass: -1
 --- !u!61 &1545864062255906374
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -282,15 +283,36 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.16250, y: 0.53750}
+  m_Offset: {x: -0.1625, y: 0.5375}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0}
-    oldSize: {x: 1.05, y: 1.05}
+    pivot: {x: 0.5, y: 0.07142857}
+    oldSize: {x: 1.4, y: 1.4}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.76875, y: 0.96750}
+  m_Size: {x: 0.76875, y: 0.9675}
   m_EdgeRadius: 0
+--- !u!114 &6992521565941888657
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7464529381025017919}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 773832d25ff157045a3105b96691a583, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyActionSound
+  approachClip: {fileID: 0}
+  attackClip: {fileID: 8300000, guid: cfa36b0fc11f26c46a2ae1dc9ca3c97d, type: 3}
+  summonClip: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  approachVolume: 0.35
+  attackVolume: 0.7
+  summonVolume: 0.8
+  approachInterval: 0.8

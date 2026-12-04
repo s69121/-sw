@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7602734727894223014}
   - component: {fileID: 2314729142928866623}
   - component: {fileID: 4668606967459456394}
+  - component: {fileID: -6132116633352352673}
   m_Layer: 6
   m_Name: Skeleton
   m_TagString: Enemy
@@ -130,7 +131,6 @@ MonoBehaviour:
   attackDamage: 3
   attackInterval: 1.4
   playerAttackRange: 0.8
-  towerDetectionRange: 4
   maxHealth: 5
   healthBar: {fileID: 7131933923841292349}
   healthBarScreenSize: {x: 56, y: 5}
@@ -157,6 +157,8 @@ MonoBehaviour:
   attackFramesPerSecond: 8
   attackHitFrame: 5
   hitFlashDuration: 0.08
+  bodyRadius: -1
+  bodyMass: -1
 --- !u!61 &4668606967459456394
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -203,6 +205,27 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.28333, y: 0.525}
   m_EdgeRadius: 0
+--- !u!114 &-6132116633352352673
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1597079030073079818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 773832d25ff157045a3105b96691a583, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyActionSound
+  approachClip: {fileID: 0}
+  attackClip: {fileID: 8300000, guid: ac6c8bcab77a81740b17ec47024743db, type: 3}
+  summonClip: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  approachVolume: 0.35
+  attackVolume: 0.7
+  summonVolume: 0.8
+  approachInterval: 0.8
 --- !u!1 &8041602325492066172
 GameObject:
   m_ObjectHideFlags: 0

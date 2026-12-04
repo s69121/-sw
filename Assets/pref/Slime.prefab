@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7602734727894223014}
   - component: {fileID: 2314729142928866623}
   - component: {fileID: 4668606967459456394}
+  - component: {fileID: 4657742038581204150}
   m_Layer: 6
   m_Name: Slime
   m_TagString: Enemy
@@ -110,7 +111,7 @@ MonoBehaviour:
   displayName: "\uC2AC\uB77C\uC784"
   role: 0
   traitType: 0
-  traitMemo: "1웨이브 기본 적."
+  traitMemo: "1\uC6E8\uC774\uBE0C \uAE30\uBCF8 \uC801."
   traitSettings:
     hitsPerHealthLoss: 0
     rangedAttackRange: 0
@@ -124,11 +125,6 @@ MonoBehaviour:
     summonSpawnDelay: 0.25
     summonCount: 0
     summonInterval: 0
-    gazeRange: 4
-    gazeMinInterval: 5
-    gazeMaxInterval: 8
-    gazeSpeed: 12
-    gazeOriginOffset: {x: 0.15, y: 0.85}
   moveSpeed: 0.75
   wallCheckRadius: 0.3
   health: 25
@@ -160,10 +156,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 13a5e7eb9f5e37f45a69bbc7d6262f3e, type: 3}
   - {fileID: 21300000, guid: 8c0cbf37bf554fa4b97bb021d4b64093, type: 3}
   - {fileID: 21300000, guid: a5b0d17163afd7748bf1445fd8f858bd, type: 3}
+  rangedProjectileSprite: {fileID: 0}
   walkFramesPerSecond: 5
   attackFramesPerSecond: 5
   attackHitFrame: 3
   hitFlashDuration: 0.08
+  bodyRadius: -1
+  bodyMass: -1
 --- !u!61 &4668606967459456394
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -210,6 +209,27 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.65714, y: 0.59464}
   m_EdgeRadius: 0
+--- !u!114 &4657742038581204150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1597079030073079818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 773832d25ff157045a3105b96691a583, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyActionSound
+  approachClip: {fileID: 0}
+  attackClip: {fileID: 8300000, guid: 6a85eabc21b76fc4cbe8a365b1a565a4, type: 3}
+  summonClip: {fileID: 0}
+  maxHearDistance: 15
+  fullVolumeDistance: 3
+  approachVolume: 0.35
+  attackVolume: 0.7
+  summonVolume: 0.8
+  approachInterval: 0.8
 --- !u!1 &8041602325492066172
 GameObject:
   m_ObjectHideFlags: 0

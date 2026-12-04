@@ -29,6 +29,10 @@ public class SettingsWindow : MonoBehaviour
 
     private void Update()
     {
+        // 프롤로그 진행 및 종료 연출 중 ESC 입력 무시
+        if (StoryPrologue.IsPauseInputBlocked)
+            return;
+
         if (Keyboard.current == null)
             return;
 
@@ -53,6 +57,10 @@ public class SettingsWindow : MonoBehaviour
 
     public void OpenSettings()
     {
+        // 프롤로그 중 설정창 열기 금지
+        if (StoryPrologue.IsPauseInputBlocked)
+            return;
+
         if (settingsPanel == null || IsOpen)
             return;
 

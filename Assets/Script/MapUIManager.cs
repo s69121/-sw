@@ -17,22 +17,33 @@ public class MapUIManager : MonoBehaviour
     public Color markerRingColor = new Color(0.3f, 0.9f, 1f, 0.9f);
 
     private bool isMapOpen = false;
+    [Header("인벤토리 UI 연결")]
+    public InventoryUI inventoryUI;
+
+    public bool IsMapOpen => isMapOpen;
     private RectTransform marker, markerRing;
     private Image ringImage;
+
 
     void Update()
     {
         if (Input.GetKeyDown(KeyCode.M))
         {
-            ToggleMap();
+            // 인벤토리가 열려 있으면 M키 입력 무시
+            if (inventoryUI == null ||
+                !inventoryUI.IsInventoryOpen)
+            {
+                ToggleMap();
+            }
         }
 
         if (isMapOpen)
         {
             UpdateItemBadges();
-            UpdateMarker();   // 마커가 배지보다 위에 오도록 나중에
+            UpdateMarker();
         }
     }
+
 
     // 구역별 재료 아이콘 + 개수 (MiniMapItemBadges)
     private MiniMapItemBadges itemBadges;
@@ -48,21 +59,45 @@ public class MapUIManager : MonoBehaviour
 
     void ToggleMap()
     {
-        isMapOpen = !isMapOpen;
-
-        mapPanel.SetActive(isMapOpen);
-
         if (isMapOpen)
         {
-            UpdateItemBadges();
-            UpdateMarker();
+            CloseMap();
+        }
+        else
+        {
+            OpenMap();
         }
     }
 
-    // 지도가 열린 채로 오브젝트가 꺼지거나 씬이 바뀌어도 멈춤이 남지 않게
-    void OnDisable()
+    public void OpenMap()
     {
-        PauseManager.Release(this);
+        if (mapPanel == null || isMapOpen)
+            return;
+
+        if (BossEntranceSequence.IsPlaying)
+            return;
+
+        // 인벤토리가 열려 있으면 지도 열기 금지
+        if (inventoryUI != null && inventoryUI.IsInventoryOpen)
+        {
+            return;
+        }
+
+        isMapOpen = true;
+        mapPanel.SetActive(true);
+
+        // 기존 아이템 위치 및 플레이어 위치 갱신
+        UpdateItemBadges();
+        UpdateMarker();
+    }
+    public void CloseMap()
+    {
+        isMapOpen = false;
+
+        if (mapPanel != null)
+        {
+            mapPanel.SetActive(false);
+        }
     }
 
     // ===================== 플레이어 마커 =====================

@@ -20,7 +20,8 @@ public class ItemData : ScriptableObject
     public Sprite icon;
     public int maxStack = 99;
 
-    [TextArea]
+    //[TextArea]
+    [TextArea(2, 4)]
     public string description;
 
     [Header("타워 설계도 전용")]
