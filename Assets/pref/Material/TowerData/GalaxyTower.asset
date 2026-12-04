@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: GalaxyTower
   itemType: 0
-  icon: {fileID: 3585014941289166974, guid: 0d1003bbebfeac840afed03192ec878b, type: 3}
+  icon: {fileID: 21300000, guid: 27ad20847108934f9ec135490e488b86, type: 3}
   maxStack: 99
   description: 
   requiredMaterials:

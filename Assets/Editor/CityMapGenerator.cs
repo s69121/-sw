@@ -183,6 +183,8 @@ public static class CityMapGenerator
         // 폐허를 먼저 그린 뒤 덮어쓰기 때문에 난수 순서가 바뀌지 않아 나머지 부지는 그대로 유지됨
         FortressBuilder.Apply(ground, decor, walls, mapInfo);
         PaintBorder();
+        ground.RefreshAllTiles();
+        walls.RefreshAllTiles();
 
         // 맵 경계: 플레이어/적 모두 막음 (레이어 MapBounds)
         GameObject boundsObj = new GameObject("MapBounds");
@@ -1141,8 +1143,10 @@ public static class CityMapGenerator
         {
             foreach (var item in list)
             {
+                string path = $"{TexDir}/{item.name}.png";
+                if (File.Exists(path)) continue;
                 Stylize(item.px, item.collide);
-                File.WriteAllBytes($"{TexDir}/{item.name}.png", item.px.ToPng());
+                File.WriteAllBytes(path, item.px.ToPng());
             }
         }
         finally { AssetDatabase.StopAssetEditing(); }

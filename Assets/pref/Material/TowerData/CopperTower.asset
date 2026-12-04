@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: CopperTower
   itemType: 0
-  icon: {fileID: -8487398565568305079, guid: 0d1003bbebfeac840afed03192ec878b, type: 3}
+  icon: {fileID: 21300000, guid: cb3b03a7245c67843b50f289eb1b00b1, type: 3}
   maxStack: 1
   description: 
   requiredMaterials:
