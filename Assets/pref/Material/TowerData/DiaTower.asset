@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: DiaTower
   itemType: 0
-  icon: {fileID: 2842613440746857490, guid: 0d1003bbebfeac840afed03192ec878b, type: 3}
+  icon: {fileID: 21300000, guid: 38cc9d80b2b93a5097575cfd00ad6a3f, type: 3}
   maxStack: 99
   description: "\uAE30\uBCF8\uD0C0\uC6CC\uC5D0\uC11C \uC138 \uB2E8\uACC4 \uBC1C\uC804\uD55C \uD0C0\uC6CC\uC785\uB2C8\uB2E4.\n\uB9CE\uC740 \uC790\uC6D0\uC744 \uD544\uC694\uB85C \uD569\uB2C8\uB2E4."
   requiredMaterials:

@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
+  m_Script: {fileID: 11500000, guid: 12a88b4159224f8b96f983fa72ebd540, type: 3}
   m_Name: wall_lab
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
+  m_EditorClassIdentifier: Assembly-CSharp::CityConnectedTile
   m_Sprite: {fileID: 21300000, guid: c9b11ae260eff8347924fb8efa7f70f0, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Transform:
@@ -34,3 +34,21 @@ MonoBehaviour:
   m_InstancedGameObject: {fileID: 0}
   m_Flags: 1
   m_ColliderType: 2
+  surface: 0
+  variants:
+  - {fileID: 2130100, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130101, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130102, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130103, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130104, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130105, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130106, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130107, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130108, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130109, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130110, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130111, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130112, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130113, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130114, guid: 8b938e430a7b116d308d284910599166, type: 3}
+  - {fileID: 2130115, guid: 8b938e430a7b116d308d284910599166, type: 3}

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: "\uC5D0\uB108\uC9C0 \uD0C0\uC6CC"
   itemType: 0
-  icon: {fileID: 21300000, guid: c7f631329bc8484f8322423e6f108ce7, type: 3}
+  icon: {fileID: 21300000, guid: a0720a11f80905ef610227c4ad25da07, type: 3}
   maxStack: 99
   description: "\uD55C \uC801\uC744 \uACE0\uC815\uD574 \uB808\uC774\uC800\uB97C \uBC1C\uC0AC\uD569\uB2C8\uB2E4. \n\uC624\uB798 \uB9DE\uC744\uC218\uB85D \uD53C\uD574\uAC00 \uC99D\uAC00\uD569\uB2C8\uB2E4."
   requiredMaterials:
