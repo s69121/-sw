@@ -476,6 +476,7 @@ public class Enemy : MonoBehaviour
     // 벽(BuildingWall/MapBounds)에 가리지 않고 목표가 보이는지. 벽 너머로는 공격/기절을 하지 않음
     public float PushByPlayer(Vector2 step)
     {
+        if (IsMidBoss || IsFinalBoss) return 0f;
         Vector3 before = transform.position;
         transform.position = StepBlockedByWalls(before, before + (Vector3)step);
         return Vector2.Dot((Vector2)(transform.position - before), step.normalized);
