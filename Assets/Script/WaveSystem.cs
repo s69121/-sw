@@ -359,7 +359,16 @@ public class WaveSystem : MonoBehaviour
     {
         while (!MapReady) yield return null;
         Monster m = wave.monster[index];
-        Enemy boss = SpawnEnemy(wave, m, GetScreenEdgePosition());
+        Vector3 spawnPosition = m.enemyPrefab.TryGetComponent<DemonKingBoss>(out _)
+            ? GetMapCenterSpawnPosition()
+            : GetScreenEdgePosition();
+        Enemy boss = SpawnEnemy(wave, m, spawnPosition);
+        if (boss is DemonKingBoss demonKing)
+        {
+            if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
+            yield return entranceSequence.Play(demonKing);
+            yield break;
+        }
         MidBossEffects effects = boss != null ? boss.GetComponent<MidBossEffects>() : null;
         if (boss == null || effects == null || !effects.showEntrance) yield break;
         if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
@@ -388,6 +397,7 @@ public class WaveSystem : MonoBehaviour
 
         RegisterEnemy(enemy);
         enemy.SetChaseTarget(playerTarget);
+        if (enemy is DemonKingBoss demonKing) demonKing.SetBossTarget(playerTarget);
         return enemy;
     }
 
@@ -426,7 +436,16 @@ public class WaveSystem : MonoBehaviour
         return FindFallbackSpawn(candidate);
     }
 
-    private Vector3 FindFallbackSpawn(Vector3 preferred)
+    private Vector3 GetMapCenterSpawnPosition()
+    {
+        CityMap map = CityMap.Instance;
+        if (map == null) return Vector3.zero;
+        Vector3 center = map.Bounds.center;
+        if (IsWalkable(center) && !BuildingLayout.IsInsideAnyWallEnclosedSpace(center)) return center;
+        return FindFallbackSpawn(center, preferReachableFromPlayer: false);
+    }
+
+    private Vector3 FindFallbackSpawn(Vector3 preferred, bool preferReachableFromPlayer = true)
     {
         CityMap map = CityMap.Instance;
         if (map == null) return preferred;
@@ -455,7 +474,7 @@ public class WaveSystem : MonoBehaviour
             }
 
         candidates.Sort((a, b) => (a - preferred).sqrMagnitude.CompareTo((b - preferred).sqrMagnitude));
-        if (playerTarget != null)
+        if (preferReachableFromPlayer && playerTarget != null)
             foreach (Vector3 candidate in candidates)
                 if (EnemyNavigator.CanReach(candidate, playerTarget.position)) return candidate;
         if (candidates.Count > 0) return candidates[0];
@@ -534,6 +553,7 @@ public class WaveSystem : MonoBehaviour
     // 웨이브·몹·타워 동작을 멈춤.
     private void StopGame()
     {
+        if (entranceSequence != null) entranceSequence.Cancel();
         StopAllCoroutines();
         foreach (Enemy living in livingEnemies)
             if (living != null) living.StopCombat();

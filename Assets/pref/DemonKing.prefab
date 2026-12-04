@@ -104,7 +104,6 @@ GameObject:
   - component: {fileID: 2451979850376303961}
   - component: {fileID: 6950690841884966431}
   - component: {fileID: 1545864062255906374}
-  - component: {fileID: 913570000000000001}
   m_Layer: 6
   m_Name: DemonKing
   m_TagString: Enemy
@@ -197,9 +196,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 7464529381025017919}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cc21fafff5ea04c4da075444830b4ef6, type: 3}
+  m_Script: {fileID: 11500000, guid: bfcfaf488bc745a08159065233886575, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Enemy
+  m_EditorClassIdentifier: Assembly-CSharp::DemonKingBoss
   displayName: "마왕"
   role: 2
   traitType: 0
@@ -228,7 +227,7 @@ MonoBehaviour:
   damageTrailHold: 0.035
   damageTrailDuration: 0.18
   spriteRenderer: {fileID: 2451979850376303961}
-  walkRightFrames:
+  bossWalkFrames:
   - {fileID: 21300000, guid: 44d97d59e9624379b7447e255523fa61, type: 3}
   - {fileID: 21300000, guid: 580df3aee8ba45649e98d863f38a68fa, type: 3}
   - {fileID: 21300000, guid: 563b7b85cb034f42a7dab85eaed5a5de, type: 3}
@@ -237,7 +236,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 13dbdb21b5e74b37b095ab7b0e27638c, type: 3}
   - {fileID: 21300000, guid: 91a34a398d2a425590cb3f820274691d, type: 3}
   - {fileID: 21300000, guid: 3dcb3d3df6214e78ac714d8da64db48c, type: 3}
-  attackRightFrames:
+  bossAttackFrames:
   - {fileID: 21300000, guid: bce4c3ff5f234ccf81a72b3f085eb24d, type: 3}
   - {fileID: 21300000, guid: a809fbba191243eca1b9e6a19d78f5bb, type: 3}
   - {fileID: 21300000, guid: 482d289464ac460798dd8f8291c5ce21, type: 3}
@@ -253,10 +252,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 9209bf11fb694d9eae326939018508bd, type: 3}
   - {fileID: 21300000, guid: e56a39c462974a888e7d8347c0a29637, type: 3}
   - {fileID: 21300000, guid: 76744a6c87de4b7ca84e4d45a7d5333d, type: 3}
-  walkFramesPerSecond: 10
-  attackFramesPerSecond: 10
-  attackHitFrame: 8
+  bossWalkRate: 10
+  bossAttackRate: 10
+  slashReleaseFrame: 8
   hitFlashDuration: 0.08
+  swordWaveSprite: {fileID: 21300000, guid: 27ecf8b950d0468eb01946361999048e, type: 3}
+  shockwaveSprite: {fileID: 21300000, guid: 76375c9e3ea841c19a8d98c70a5428f7, type: 3}
+  portalSprite: {fileID: 21300000, guid: 55f2bd85f6d84bb7bfea9e32f48eb866, type: 3}
 --- !u!61 &1545864062255906374
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -303,26 +305,3 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.58, y: 0.88}
   m_EdgeRadius: 0
---- !u!114 &913570000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7464529381025017919}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 41fa2aee84e84eac8834c3801be2f79b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MidBossEffects
-  showEntrance: 1
-  entranceDuration: 3.8
-  effectColor: {r: 1, g: 0.55, b: 0.15, a: 1}
-  showAura: 0
-  pixelSprite: {fileID: 21300000, guid: 51b75b26bb6c20149be14de1b78a6519, type: 3}
-  ringParticles: 20
-  risingParticles: 12
-  auraRadius: 0.48
-  auraHeight: 0.95
-  pixelSize: 0.024
-  orbitSpeed: 0.6

@@ -86,7 +86,8 @@ public sealed class ShockwaveTower : MonoBehaviour
             Enemy enemy = collider.GetComponentInParent<Enemy>();
             if (enemy == null || !enemy.IsTargetable || !hitEnemies.Add(enemy)) continue;
             enemy.TakeDamage(damage);
-            enemy.ApplySlow(slowAmount, slowDuration);
+            if (enemy is DemonKingBoss boss) boss.ApplyBossSlow(slowAmount, slowDuration);
+            else enemy.ApplySlow(slowAmount, slowDuration);
         }
         hitEnemies.Clear();
     }
