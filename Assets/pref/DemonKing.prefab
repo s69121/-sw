@@ -338,10 +338,11 @@ MonoBehaviour:
   approachClip: {fileID: 0}
   attackClip: {fileID: 8300000, guid: 203fafb0e13485240bf7c5860f48dafd, type: 3}
   summonClip: {fileID: 0}
-  maxHearDistance: 15
-  fullVolumeDistance: 3
+  maxHearDistance: 25
+  fullVolumeDistance: 10
   approachVolume: 0.35
   attackVolume: 0.7
   summonVolume: 0.8
   approachInterval: 0.8
+  shockwaveClip: {fileID: 8300000, guid: 323d1daeae73a41488fb074e5a2ea837, type: 3}
   shareApproachCooldown: 0

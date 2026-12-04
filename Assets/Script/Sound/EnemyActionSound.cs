@@ -37,6 +37,7 @@ public class EnemyActionSound : MonoBehaviour
     private AudioSource approachSource;
     private AudioSource attackSource;
     private AudioSource summonSource;
+    public AudioClip shockwaveClip;
 
     private Transform player;
     private Enemy enemy;
@@ -223,7 +224,25 @@ public class EnemyActionSound : MonoBehaviour
 
         attackSource.PlayOneShot(attackClip);
     }
+    public void PlayShockwaveSound(Transform target)
+    {
+        player = target;
 
+        if (shockwaveClip == null || IsBlocked())
+            return;
+
+        float distanceVolume = GetDistanceVolume();
+
+        if (distanceVolume <= 0f)
+            return;
+
+        attackSource.volume =
+            attackVolume
+            * distanceVolume
+            * GetGlobalVolume();
+
+        attackSource.PlayOneShot(shockwaveClip);
+    }
     public void PlaySummonSound(Transform target)
     {
         player = target;

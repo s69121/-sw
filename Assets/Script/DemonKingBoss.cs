@@ -31,6 +31,7 @@ public sealed class DemonKingBoss : Enemy
 
     private Transform player;
     private SpriteRenderer body;
+    private EnemyActionSound bossActionSound;
     private Vector3 waypoint;
     private float nextNavigationTime;
     private float walkTime;
@@ -50,6 +51,7 @@ public sealed class DemonKingBoss : Enemy
 
     private IEnumerator Start()
     {
+        bossActionSound = GetComponent<EnemyActionSound>();
         body = GetComponent<SpriteRenderer>();
         wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
         if (player == null)
@@ -139,6 +141,7 @@ public sealed class DemonKingBoss : Enemy
             {
                 Vector2 direction = (player.position - transform.position).normalized;
                 if (direction == Vector2.zero) direction = body.flipX ? Vector2.left : Vector2.right;
+                bossActionSound?.PlayAttackSound(player);
                 StartCoroutine(FlySwordWave(direction));
             }
             yield return new WaitForSeconds(frameDuration);
@@ -187,7 +190,7 @@ public sealed class DemonKingBoss : Enemy
             ring.color = new Color(1f, 0.65f, 0.85f, Mathf.Lerp(0.25f, 0.75f, elapsed / shockwaveWindup));
             yield return null;
         }
-
+        bossActionSound?.PlayShockwaveSound(player);
         var hit = new HashSet<Component>();
         foreach (Collider2D collider in Physics2D.OverlapCircleAll(center, shockwaveRadius))
             DamageTarget(collider, hit, shockwaveDamage);
