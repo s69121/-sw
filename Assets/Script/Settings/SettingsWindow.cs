@@ -33,6 +33,10 @@ public class SettingsWindow : MonoBehaviour
         if (StoryPrologue.IsPauseInputBlocked)
             return;
 
+        // 엔딩 중 ESC는 대사 건너뛰기 / 타이틀로 가기에 쓰이므로 설정창을 열지 않음
+        if (EndingWatcher.IsPlaying && !IsOpen)
+            return;
+
         if (Keyboard.current == null)
             return;
 
@@ -58,7 +62,7 @@ public class SettingsWindow : MonoBehaviour
     public void OpenSettings()
     {
         // 프롤로그 중 설정창 열기 금지
-        if (StoryPrologue.IsPauseInputBlocked)
+        if (StoryPrologue.IsPauseInputBlocked || EndingWatcher.IsPlaying)
             return;
 
         if (settingsPanel == null || IsOpen)

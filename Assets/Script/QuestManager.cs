@@ -260,7 +260,7 @@ public sealed class QuestManager : MonoBehaviour
     // ===================== 현상금 (반복 보상) =====================
     // (숫자는 기본값. 인스펙터 '현상금 설정'에서 변경 가능)
     // 일반 몬스터를 잡으면 체력 ÷ 40 (올림, 최소 1) 점. 점수가 차면 기본 타워 1개분 재료를 줌. 횟수 제한 없음.
-    // 필요 점수는 한 밤 안에서 보상을 받을 때마다 올라감 (20 → 30 → 40 …), 새 밤이 되면 다시 20부터.
+    // 필요 점수는 20점 고정 ('보상마다 늘어나는 점수'를 올리면 20 → 30 → 40 …처럼 늘릴 수 있음). 넘친 점수는 다음 보상으로 이어짐.
     // 한 밤의 1~2번째 보상은 구리타워 재료, 3번째부터는 철타워 재료.
     // 단, 5번째 보상부터 2번에 1번(5·7·9…번째)은 '희귀 보상'(기본 다이너마이트 5)을 대신 줌.
     // 모아 둔 점수는 밤이 바뀌어도 이어짐. 타워가 잡아도 인정. 보스는 제외 (따로 설계도 보상이 있음).
@@ -270,8 +270,8 @@ public sealed class QuestManager : MonoBehaviour
     [SerializeField, InspectorName("체력 몇당 1점"), Min(1f)] private float bountyHealthPerPoint = 40f;
     [Tooltip("한 밤의 첫 보상에 필요한 점수")]
     [SerializeField, InspectorName("첫 보상 필요 점수"), Min(1)] private int bountyBasePoints = 20;
-    [Tooltip("한 밤 안에서 보상을 받을 때마다 다음 필요 점수가 이만큼 늘어남")]
-    [SerializeField, InspectorName("보상마다 늘어나는 점수"), Min(0)] private int bountyPointsStep = 10;
+    [Tooltip("한 밤 안에서 보상을 받을 때마다 다음 필요 점수가 이만큼 늘어남 (0이면 항상 '첫 보상 필요 점수'마다 보상)")]
+    [SerializeField, InspectorName("보상마다 늘어나는 점수"), Min(0)] private int bountyPointsStep = 0;
     [Tooltip("한 밤에서 몇 번째 보상부터 '현상금 상위 보상 타워'를 줄지 (3이면 1·2번째는 기본, 3번째부터 상위)")]
     [SerializeField, InspectorName("상위 보상 시작 번째"), Min(1)] private int bountyUpgradeStartAt = 3;
     [Tooltip("보상을 받았을 때 '현상금 보상 획득!' 표시를 보여 줄 시간(초)")]
@@ -309,9 +309,17 @@ public sealed class QuestManager : MonoBehaviour
         RefreshBountyNight();
 
         bountyPoints += Mathf.Max(1, Mathf.CeilToInt(enemy.maxHealth / BountyHealthPerPoint));
-        if (bountyPoints < BountyPointsNeeded) return;
 
-        bountyPoints = 0;
+        // 필요 점수만큼 빼고 남은 점수는 다음 보상으로 이어서 쌓음 (큰 적을 잡아 두 번 넘치면 보상도 두 번)
+        while (bountyPoints >= BountyPointsNeeded)
+        {
+            bountyPoints -= BountyPointsNeeded;
+            GiveBountyReward();
+        }
+    }
+
+    private void GiveBountyReward()
+    {
         int index = bountyRewardsThisNight;
         bountyLastReward = BountyRewardText(index);
         bountyRewardsThisNight++;
@@ -402,10 +410,81 @@ public sealed class QuestManager : MonoBehaviour
 
     // ===================== 긴급 퀘스트 (보스 웨이브) =====================
     // 중간 보스 / 마왕이 있는 웨이브가 시작되면 퀘스트창 아래에 '보스 처치' 칸을 띄움. 처치하면 잠깐 완료 표시 후 사라짐.
+    // 보스가 없는 밤에는 '밤이 끝날 때까지 생존' 칸을 띄움.
+    // 화면에 나오는 글은 QuestManager 인스펙터의 '긴급 퀘스트 문구'에서 바꿀 수 있음.
+    //   글 안의 {보스} {시간} {보상} {밤} 은 실제 보스 이름 / 남은 시간(0:00) / 보상 이름 / 몇 번째 밤 으로 바뀜
+
+    [Serializable]
+    public sealed class UrgentNightText
+    {
+        [Tooltip("몇 번째 밤인지 (1부터)")]
+        [InspectorName("밤 번호"), Min(1)] public int night = 1;
+        [Tooltip("이 밤의 목표 문구. 기본 문구('밤이 끝날 때까지 생존' 또는 '{보스} 처치') 대신 나옴. {보스} {밤} 사용 가능")]
+        [InspectorName("목표 문구")] public string goal;
+    }
+
+    [Serializable]
+    public sealed class UrgentQuestTexts
+    {
+        [InspectorName("제목")] public string title = "긴급 퀘스트";
+        [InspectorName("완료 제목")] public string doneTitle = "긴급 퀘스트 완료!";
+
+        [Header("보스가 있는 밤")]
+        [Tooltip("{보스} = 보스 이름")]
+        [InspectorName("보스 목표")] public string bossGoal = "{보스} 처치";
+        [InspectorName("보스 등장함")] public string bossAppeared = "보스가 나타났다!";
+        [Tooltip("{시간} = 보스 등장까지 남은 시간")]
+        [InspectorName("보스 등장까지")] public string bossCountdown = "등장까지 {시간}";
+        [InspectorName("등장 시간 모름")] public string bossLate = "이번 밤이 끝날 무렵 등장";
+        [Tooltip("{보상} = 보스가 떨어뜨리는 보상 이름")]
+        [InspectorName("보상 안내")] public string bossReward = "보상: {보상}";
+        [Tooltip("{보상} = 보스가 떨어뜨린 보상 이름")]
+        [InspectorName("처치 후 보상 안내")] public string bossRewardDropped = "떨어진 보상 줍기: {보상}";
+
+        [Header("보스가 없는 밤")]
+        [InspectorName("생존 목표")] public string surviveGoal = "밤이 끝날 때까지 생존";
+        [Tooltip("{시간} = 밤이 끝날 때까지 남은 시간")]
+        [InspectorName("남은 시간")] public string surviveTimeLeft = "남은 시간 {시간}";
+        [Tooltip("{밤} = 몇 번째 밤")]
+        [InspectorName("생존 완료")] public string surviveDone = "{밤}번째 밤 생존";
+
+        [Header("밤별 목표 문구 (선택)")]
+        [Tooltip("특정 밤에만 목표 문구를 바꾸고 싶을 때 추가. 비워 두면 위의 기본 문구 사용")]
+        [InspectorName("밤별 문구")] public UrgentNightText[] perNight = Array.Empty<UrgentNightText>();
+    }
+
+    [Header("긴급 퀘스트 문구")]
+    [Tooltip("긴급 퀘스트 칸에 나오는 글. {보스} {시간} {보상} {밤} 은 실제 값으로 바뀜")]
+    [SerializeField, InspectorName("긴급 퀘스트 문구")] private UrgentQuestTexts urgentTexts = new UrgentQuestTexts();
+
+    private UrgentQuestTexts UrgentTexts => urgentTexts ??= new UrgentQuestTexts();
+
+    // {보스} {시간} {보상} {밤} 자리를 실제 값으로 채움. 문구가 비어 있으면 기본 문구 사용
+    private static string FillUrgent(string text, string fallback, string boss = null, float time = -1f, string reward = null, int night = 0)
+    {
+        string s = string.IsNullOrEmpty(text) ? fallback : text;
+        if (boss != null) s = s.Replace("{보스}", boss);
+        if (time >= 0f) s = s.Replace("{시간}", $"{(int)time / 60}:{(int)time % 60:00}");
+        if (reward != null) s = s.Replace("{보상}", reward);
+        if (night > 0) s = s.Replace("{밤}", night.ToString());
+        return s;
+    }
+
+    // 밤별 문구가 있으면 그것을, 없으면 기본 목표 문구를 사용
+    private string UrgentGoal(string defaultGoal, string fallback, string boss, int night)
+    {
+        string goal = defaultGoal;
+        if (UrgentTexts.perNight != null)
+            foreach (UrgentNightText n in UrgentTexts.perNight)
+                if (n != null && n.night == night && !string.IsNullOrWhiteSpace(n.goal)) { goal = n.goal; break; }
+        return FillUrgent(goal, fallback, boss, night: night);
+    }
+
     private const float UrgentDoneSeconds = 4f;
     private WaveSystem waveSystem;
     private Enemy urgentBoss;
     private string urgentReward;
+    private int urgentNight;
     private float urgentDoneUntil;
     private string urgentShown;
 
@@ -422,6 +501,7 @@ public sealed class QuestManager : MonoBehaviour
             if (boss != null && !defeatedBosses.Contains(boss.gameObject))
             {
                 urgentBoss = boss;
+                urgentNight = waveSystem.CurrentWave;
                 urgentReward = RewardName(wave);
                 urgentDoneUntil = 0f;
             }
@@ -431,6 +511,8 @@ public sealed class QuestManager : MonoBehaviour
         if (urgentBoss != null)
         {
             string name = string.IsNullOrWhiteSpace(urgentBoss.DisplayName) ? urgentBoss.name : urgentBoss.DisplayName;
+            UrgentQuestTexts t = UrgentTexts;
+            string goal = UrgentGoal(t.bossGoal, "{보스} 처치", name, urgentNight);
             if (urgentDoneUntil <= 0f && defeatedBosses.Contains(urgentBoss.gameObject))
                 urgentDoneUntil = Time.unscaledTime + UrgentDoneSeconds;
 
@@ -438,23 +520,27 @@ public sealed class QuestManager : MonoBehaviour
             {
                 if (Time.unscaledTime < urgentDoneUntil)
                 {
-                    title = "긴급 퀘스트 완료!";
-                    body = $"{name} 처치  1/1" + (urgentReward != null ? $"\n떨어진 보상 줍기: {urgentReward}" : "");
+                    title = FillUrgent(t.doneTitle, "긴급 퀘스트 완료!");
+                    body = $"{goal}  1/1" + (urgentReward != null
+                        ? "\n" + FillUrgent(t.bossRewardDropped, "떨어진 보상 줍기: {보상}", reward: urgentReward) : "");
                 }
                 else urgentBoss = null;
             }
             else if (!inWave) urgentBoss = null;   // 처치하지 못하고 웨이브가 끝남 (게임 오버 등)
             else
             {
-                title = "긴급 퀘스트";
+                title = FillUrgent(t.title, "긴급 퀘스트");
                 string when;
-                if (waveSystem.BossSpawnedThisWave) when = "보스가 나타났다!";
+                if (waveSystem.BossSpawnedThisWave) when = FillUrgent(t.bossAppeared, "보스가 나타났다!");
                 else
                 {
                     float left = waveSystem.PhaseRemaining;
-                    when = left >= 0f ? $"등장까지 {(int)left / 60}:{(int)left % 60:00}" : "이번 밤이 끝날 무렵 등장";
+                    when = left >= 0f
+                        ? FillUrgent(t.bossCountdown, "등장까지 {시간}", time: left)
+                        : FillUrgent(t.bossLate, "이번 밤이 끝날 무렵 등장");
                 }
-                body = $"{name} 처치  0/1\n{when}" + (urgentReward != null ? $"\n보상: {urgentReward}" : "");
+                body = $"{goal}  0/1\n{when}" + (urgentReward != null
+                    ? "\n" + FillUrgent(t.bossReward, "보상: {보상}", reward: urgentReward) : "");
             }
         }
 
@@ -479,8 +565,10 @@ public sealed class QuestManager : MonoBehaviour
             surviveWave = waveSystem.CurrentWave;
             surviveDoneUntil = 0f;
             float left = waveSystem.PhaseRemaining;
-            title = "긴급 퀘스트";
-            body = "밤이 끝날 때까지 생존" + (left >= 0f ? $"\n남은 시간 {(int)left / 60}:{(int)left % 60:00}" : "");
+            UrgentQuestTexts t = UrgentTexts;
+            title = FillUrgent(t.title, "긴급 퀘스트");
+            body = UrgentGoal(t.surviveGoal, "밤이 끝날 때까지 생존", null, surviveWave) +
+                   (left >= 0f ? "\n" + FillUrgent(t.surviveTimeLeft, "남은 시간 {시간}", time: left) : "");
             return;
         }
 
@@ -489,8 +577,8 @@ public sealed class QuestManager : MonoBehaviour
             if (surviveDoneUntil <= 0f) surviveDoneUntil = Time.unscaledTime + UrgentDoneSeconds;
             if (Time.unscaledTime < surviveDoneUntil)
             {
-                title = "긴급 퀘스트 완료!";
-                body = $"{surviveWave}번째 밤 생존";
+                title = FillUrgent(UrgentTexts.doneTitle, "긴급 퀘스트 완료!");
+                body = FillUrgent(UrgentTexts.surviveDone, "{밤}번째 밤 생존", night: surviveWave);
                 return;
             }
             surviveWave = 0;

@@ -12,9 +12,21 @@ public sealed class EndingWatcher : MonoBehaviour
     [Tooltip("전투가 멈춘 뒤 엔딩이 시작되기까지 기다리는 시간(초, 실제 시간)")]
     public float delay = 1.0f;
 
+    // 엔딩(대사 + 엔딩 화면)이 시작됐는지. 설정창 등이 ESC 입력을 무시하는 데 씀
+    public static bool IsPlaying { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => IsPlaying = false;
+
     private WaveSystem waves;
     private bool started;
     private float endedAt = -1f;
+
+    // 씬을 다시 불러오거나 타이틀로 가면 이 오브젝트가 사라지면서 해제됨
+    private void OnDestroy()
+    {
+        if (endedAt >= 0f) IsPlaying = false;
+    }
 
     private void Start() =>
         waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>();
@@ -24,7 +36,11 @@ public sealed class EndingWatcher : MonoBehaviour
         if (started || waves == null) return;
         if (!waves.IsCleared && !waves.IsGameOver) return;
 
-        if (endedAt < 0f) endedAt = Time.unscaledTime;
+        if (endedAt < 0f)
+        {
+            endedAt = Time.unscaledTime;
+            IsPlaying = true;
+        }
         if (Time.unscaledTime - endedAt < delay) return;
 
         started = true;
