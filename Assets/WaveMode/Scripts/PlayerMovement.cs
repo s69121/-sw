@@ -115,6 +115,12 @@ public sealed class PlayerMovement : MonoBehaviour
     // 충돌 설정을 갱신하고 키 입력을 읽음.
     private void Update()
     {
+        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
+        if (waveSystem != null && (waveSystem.IsGameOver || waveSystem.IsCleared))
+        {
+            moveInput = Vector2.zero;
+            return;
+        }
         if (Time.time >= nextCollisionRefresh)
         {
             nextCollisionRefresh = Time.time + 0.1f;
@@ -174,8 +180,9 @@ public sealed class PlayerMovement : MonoBehaviour
         KeepInsideWalls();
         body.linearVelocity = Vector2.zero; // 적에게 밀린 반동 속도가 쌓이지 않게
 
-        if (Time.time < stunnedUntil)
+        if (Time.time < stunnedUntil || (waveSystem != null && (waveSystem.IsGameOver || waveSystem.IsCleared)))
         {
+            moveInput = Vector2.zero;
             body.linearVelocity = Vector2.zero;
             return;
         }
