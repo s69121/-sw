@@ -510,6 +510,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "\uBC84\uD504\uD0C0\uC6CC\uCCAD\uC0AC\uC9C4"
       objectReference: {fileID: 0}
+    - target: {fileID: 5924120925114385901, guid: 280caea1f4294bde836573e7580dc731, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -37964,7 +37968,7 @@ MonoBehaviour:
       amount: 4
     tip: "\uD50C\uB808\uC774\uC5B4 \uC606\uC758 <color=#7fdcff>\uD558\uB298\uC0C9 \uD654\uC0B4\uD45C</color>\uAC00 \uAC00\uB9AC\uD0A4\uB294 \uBC29\uD5A5\uC73C\uB85C \uAC00\uC138\uC694."
     tutorialOnly: 0
-  - title: "\uACF5\uC7A5 \uC5F4\uC1E0 \uCC3E\uAE30"
+  - title: "\uACBD\uCC30\uC11C \uC5F4\uC1E0 \uCC3E\uAE30"
     type: 8
     materials: []
     enemyPrefab: {fileID: 0}
@@ -38021,15 +38025,15 @@ MonoBehaviour:
       amount: 4
     tip: "\uACF5\uC7A5 \uBB38\uC744 <color=#ffb35a>F</color>\uB85C \uC5F4\uACE0, \uC548\uCABD <color=#ffb35a>\uBC1C\uC804\uAE30</color> \uC55E\uC5D0\uC11C <color=#ffb35a>F</color>\uB97C \uB20C\uB7EC \uAC00\uB3D9\uD558\uC138\uC694."
     tutorialOnly: 0
-  - title: "\uACF5\uC6D0\uC5D0\uC11C \uC124\uACC4\uB3C4 \uCC3E\uAE30"
-    type: 4
+  - title: "\uACF5\uC6D0\uC5D0 \uAC00\uAE30"
+    type: 9
     materials: []
     enemyPrefab: {fileID: 0}
     location: {fileID: 0}
     radius: 2
     zoneName: "\uACF5\uC6D0"
     item: {fileID: 0}
-    towerBlueprint: {fileID: 11400000, guid: c84beb14b6f937840b22926618814436, type: 2}
+    towerBlueprint: {fileID: 0}
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 499472b50fcf59848b26ed9b3dc92d54, type: 2}
@@ -38038,7 +38042,7 @@ MonoBehaviour:
       amount: 3
     - item: {fileID: 11400000, guid: 1e58d5a25ef148f4c98934013af1ab9d, type: 2}
       amount: 1
-    tip: "\uACF5\uC6D0 \uD55C\uAC00\uC6B4\uB370 <color=#ffb35a>\uBE5B\uB098\uB294 \uC124\uACC4\uB3C4</color>\uB97C \uC8FC\uC6B0\uC138\uC694. \uADFC\uCC98\uC758 \uB098\uBB34\xB7\uC2E0\uBE44\uD55C \uD480\uB3C4 \uCC59\uACA8 \uB450\uBA74 \uBC84\uD504\uD0C0\uC6CC\uB97C \uC9C0\uC744 \uC218 \uC788\uC5B4\uC694."
+    tip: "\uD654\uC0B4\uD45C\uB97C \uB530\uB77C <color=#ffb35a>\uACF5\uC6D0</color>\uC5D0 \uAC00\uBA74 <color=#ffb35a>\uBC84\uD504\uD0C0\uC6CC \uC7AC\uB8CC</color>\uB97C \uBC1B\uC2B5\uB2C8\uB2E4. \uBC84\uD504\uD0C0\uC6CC \uC124\uACC4\uB3C4\uB294 <color=#ffb35a>2\uBC88\uC9F8 \uBC24\uC758 \uBCF4\uC2A4</color>\uAC00 \uB5A8\uC5B4\uB728\uB9BD\uB2C8\uB2E4."
     tutorialOnly: 0
   - title: "\uC5F0\uAD6C\uC18C\uB85C \uAC00\uAE30"
     type: 9
@@ -38091,7 +38095,7 @@ MonoBehaviour:
   mapCheckSeconds: 1.5
   bountyHealthPerPoint: 40
   bountyBasePoints: 20
-  bountyPointsStep: 10
+  bountyPointsStep: 0
   bountyUpgradeStartAt: 3
   bountyNoticeSeconds: 2.5
   bountyRewardTower: {fileID: 0}
@@ -38101,6 +38105,19 @@ MonoBehaviour:
   bountyRareRewards:
   - item: {fileID: 11400000, guid: 4eedc39f0af83094db05a7b2c639ead9, type: 2}
     amount: 5
+  urgentTexts:
+    title: "\uAE34\uAE09 \uD018\uC2A4\uD2B8"
+    doneTitle: "\uAE34\uAE09 \uD018\uC2A4\uD2B8 \uC644\uB8CC!"
+    bossGoal: "{\uBCF4\uC2A4} \uCC98\uCE58"
+    bossAppeared: "\uBCF4\uC2A4\uAC00 \uB098\uD0C0\uB0AC\uB2E4!"
+    bossCountdown: "\uB4F1\uC7A5\uAE4C\uC9C0 {\uC2DC\uAC04}"
+    bossLate: "\uC774\uBC88 \uBC24\uC774 \uB05D\uB0A0 \uBB34\uB835 \uB4F1\uC7A5"
+    bossReward: "\uBCF4\uC0C1: {\uBCF4\uC0C1}"
+    bossRewardDropped: "\uB5A8\uC5B4\uC9C4 \uBCF4\uC0C1 \uC90D\uAE30: {\uBCF4\uC0C1}"
+    surviveGoal: "\uBC24\uC774 \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uC0DD\uC874"
+    surviveTimeLeft: "\uB0A8\uC740 \uC2DC\uAC04 {\uC2DC\uAC04}"
+    surviveDone: "{\uBC24}\uBC88\uC9F8 \uBC24 \uC0DD\uC874"
+    perNight: []
 --- !u!1 &919390822
 GameObject:
   m_ObjectHideFlags: 0

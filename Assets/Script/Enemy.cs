@@ -481,11 +481,19 @@ public class Enemy : MonoBehaviour
         return Vector2.Dot((Vector2)(transform.position - before), step.normalized);
     }
 
+    // 목표 기준점이 벽 경계에 걸쳐 있어도(플레이어가 벽에 붙은 경우) 막힌 것으로 보지 않도록 끝부분을 조금 남기고 검사함
+    private const float LineOfSightEndSlack = 0.35f;
+
     private bool HasLineOfSight(Vector3 target)
     {
         int mask = WallMask;
         if (mask == 0) return true;
-        return Physics2D.Linecast(transform.position, target, mask).collider == null;
+        Vector2 from = transform.position;
+        Vector2 delta = (Vector2)target - from;
+        float distance = delta.magnitude;
+        if (distance <= LineOfSightEndSlack) return true;
+        Vector2 to = from + delta / distance * (distance - LineOfSightEndSlack);
+        return Physics2D.Linecast(from, to, mask).collider == null;
     }
 
     private Vector3 StepBlockedByWalls(Vector3 from, Vector3 to)
