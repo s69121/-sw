@@ -37914,6 +37914,19 @@ MonoBehaviour:
       amount: 4
     tip: "\uACF5\uC7A5 \uBB38\uC744 <color=#ffb35a>F</color>\uB85C \uC5F4\uACE0, \uC548\uCABD <color=#ffb35a>\uBC1C\uC804\uAE30</color> \uC55E\uC5D0\uC11C <color=#ffb35a>F</color>\uB97C \uB20C\uB7EC \uAC00\uB3D9\uD558\uC138\uC694."
     tutorialOnly: 0
+  - title: "\uACF5\uC6D0\uC5D0\uC11C \uC124\uACC4\uB3C4 \uCC3E\uAE30"
+    type: 4
+    materials: []
+    enemyPrefab: {fileID: 0}
+    location: {fileID: 0}
+    radius: 2
+    zoneName: "\uACF5\uC6D0"
+    item: {fileID: 0}
+    towerBlueprint: {fileID: 11400000, guid: c84beb14b6f937840b22926618814436, type: 2}
+    amount: 1
+    rewards: []
+    tip: "\uACF5\uC6D0 \uD55C\uAC00\uC6B4\uB370 <color=#ffb35a>\uBE5B\uB098\uB294 \uC124\uACC4\uB3C4</color>\uB97C \uC8FC\uC6B0\uC138\uC694. \uADFC\uCC98\uC758 \uB098\uBB34\xB7\uC2E0\uBE44\uD55C \uD480\uB3C4 \uCC59\uACA8 \uB450\uBA74 \uBC84\uD504\uD0C0\uC6CC\uB97C \uC9C0\uC744 \uC218 \uC788\uC5B4\uC694."
+    tutorialOnly: 0
   - title: "\uC5F0\uAD6C\uC18C\uB85C \uAC00\uAE30"
     type: 9
     materials: []

@@ -218,7 +218,9 @@ public sealed class QuestManager : MonoBehaviour
         if (quest == null) return null;
         if (quest.type == QuestType.ReachLocation) return quest.location;
         if (quest.type == QuestType.ReadJournal) return ResearchJournal.Instance != null ? ResearchJournal.Instance.transform : null;
-        if (quest.type != QuestType.ReachZone || !TryGetZone(quest.zoneName, out Rect zone)) return null;
+        // 구역 도착, 또는 '구역 이름'을 적어 둔 설계도 획득 퀘스트(예: 공원에서 설계도 찾기)는 그 구역 가운데를 가리킴
+        bool zoneQuest = quest.type == QuestType.ReachZone || quest.type == QuestType.ObtainBlueprint;
+        if (!zoneQuest || !TryGetZone(quest.zoneName, out Rect zone)) return null;
         if (zoneArrowTarget == null) zoneArrowTarget = new GameObject("Quest Zone Target").transform;
         zoneArrowTarget.position = zone.center;
         return zoneArrowTarget;
@@ -256,22 +258,32 @@ public sealed class QuestManager : MonoBehaviour
     }
 
     // ===================== 현상금 (반복 보상) =====================
+    // (숫자는 기본값. 인스펙터 '현상금 설정'에서 변경 가능)
     // 일반 몬스터를 잡으면 체력 ÷ 40 (올림, 최소 1) 점. 점수가 차면 기본 타워 1개분 재료를 줌. 횟수 제한 없음.
     // 필요 점수는 한 밤 안에서 보상을 받을 때마다 올라감 (20 → 30 → 40 …), 새 밤이 되면 다시 20부터.
     // 한 밤의 1~2번째 보상은 구리타워 재료, 3번째부터는 철타워 재료.
     // 모아 둔 점수는 밤이 바뀌어도 이어짐. 타워가 잡아도 인정. 보스는 제외 (따로 설계도 보상이 있음).
-    private const float BountyHealthPerPoint = 40f;
-    private const int BountyBasePoints = 20;
-    private const int BountyPointsStep = 10;
-    private const int BountyUpgradeFrom = 2;   // 이번 밤 이만큼 받은 뒤부터 상위 보상
-    private const float BountyNoticeSeconds = 2.5f;
+    // 아래 값들은 QuestManager 인스펙터의 '현상금 설정'에서 바꿀 수 있음
+    [Header("현상금 설정")]
+    [Tooltip("일반 몬스터 체력 이만큼당 처치 점수 1점 (올림, 최소 1점)")]
+    [SerializeField, InspectorName("체력 몇당 1점"), Min(1f)] private float bountyHealthPerPoint = 40f;
+    [Tooltip("한 밤의 첫 보상에 필요한 점수")]
+    [SerializeField, InspectorName("첫 보상 필요 점수"), Min(1)] private int bountyBasePoints = 20;
+    [Tooltip("한 밤 안에서 보상을 받을 때마다 다음 필요 점수가 이만큼 늘어남")]
+    [SerializeField, InspectorName("보상마다 늘어나는 점수"), Min(0)] private int bountyPointsStep = 10;
+    [Tooltip("한 밤에서 몇 번째 보상부터 '현상금 상위 보상 타워'를 줄지 (3이면 1·2번째는 기본, 3번째부터 상위)")]
+    [SerializeField, InspectorName("상위 보상 시작 번째"), Min(1)] private int bountyUpgradeStartAt = 3;
+    [Tooltip("보상을 받았을 때 '현상금 보상 획득!' 표시를 보여 줄 시간(초)")]
+    [SerializeField, InspectorName("보상 알림 시간(초)"), Min(0f)] private float bountyNoticeSeconds = 2.5f;
 
-    private int BountyPointsNeeded => BountyBasePoints + BountyPointsStep * bountyRewardsThisNight;
+    private float BountyHealthPerPoint => Mathf.Max(1f, bountyHealthPerPoint);
+    private int BountyUpgradeFrom => Mathf.Max(0, bountyUpgradeStartAt - 1);   // 이번 밤 이만큼 받은 뒤부터 상위 보상
+    private int BountyPointsNeeded => Mathf.Max(1, bountyBasePoints + Mathf.Max(0, bountyPointsStep) * bountyRewardsThisNight);
 
     [Tooltip("현상금 보상으로 줄 타워 설계도 (그 타워의 제작 재료를 그대로 줌). 비우면 '타워 설치' 퀘스트의 타워(구리타워)를 사용")]
     [SerializeField, InspectorName("현상금 보상 타워")] private ItemData bountyRewardTower;
 
-    [Tooltip("한 밤에 현상금을 2번 받은 뒤부터 줄 상위 타워 설계도 (철타워). 비우면 계속 기본 보상")]
+    [Tooltip("'상위 보상 시작 번째'부터 줄 상위 타워 설계도 (철타워). 비우면 계속 기본 보상")]
     [SerializeField, InspectorName("현상금 상위 보상 타워")] private ItemData bountyUpgradeTower;
 
     private int bountyPoints;
@@ -297,7 +309,7 @@ public sealed class QuestManager : MonoBehaviour
             foreach (CraftMaterial m in tower.requiredMaterials)
                 if (m?.item != null && m.amount > 0) pendingRewards.Add(new InventorySlot(m.item, m.amount));
         nextRewardAttempt = 0f;
-        bountyNoticeUntil = Time.unscaledTime + BountyNoticeSeconds;
+        bountyNoticeUntil = Time.unscaledTime + bountyNoticeSeconds;
     }
 
     // 밤(웨이브 번호)이 바뀌면 이번 밤 보상 횟수(= 필요 점수 단계)를 초기화. 쉬는 시간은 방금 끝난 밤에 포함
@@ -409,10 +421,44 @@ public sealed class QuestManager : MonoBehaviour
             }
         }
 
+        if (urgentBoss == null) SurviveQuest(inWave, ref title, ref body);
+
         string key = title == null ? null : title + "\n" + body;
         if (key == urgentShown) return;
         urgentShown = key;
         tracker.ShowUrgent(title, body);
+    }
+
+    // 보스가 없는 밤: '밤이 끝날 때까지 생존' 긴급 퀘스트. 밤을 버티면 잠깐 완료 표시 후 사라짐 (게임 오버면 바로 사라짐)
+    private int surviveWave;
+    private float surviveDoneUntil;
+
+    private void SurviveQuest(bool inWave, ref string title, ref string body)
+    {
+        if (waveSystem == null || waveSystem.IsGameOver) { surviveWave = 0; surviveDoneUntil = 0f; return; }
+
+        if (inWave && MidBossOf(waveSystem.CurrentWaveData) == null)
+        {
+            surviveWave = waveSystem.CurrentWave;
+            surviveDoneUntil = 0f;
+            float left = waveSystem.PhaseRemaining;
+            title = "긴급 퀘스트";
+            body = "밤이 끝날 때까지 생존" + (left >= 0f ? $"\n남은 시간 {(int)left / 60}:{(int)left % 60:00}" : "");
+            return;
+        }
+
+        if (surviveWave > 0 && !inWave)
+        {
+            if (surviveDoneUntil <= 0f) surviveDoneUntil = Time.unscaledTime + UrgentDoneSeconds;
+            if (Time.unscaledTime < surviveDoneUntil)
+            {
+                title = "긴급 퀘스트 완료!";
+                body = $"{surviveWave}번째 밤 생존";
+                return;
+            }
+            surviveWave = 0;
+            surviveDoneUntil = 0f;
+        }
     }
 
     private static Enemy MidBossOf(Wave wave)
