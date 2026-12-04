@@ -112,7 +112,6 @@ public class Enemy : MonoBehaviour
 
 
     private Transform chaseTarget;
-    private EnemyActionSound enemyActionSound;
     private float slowAmount;
     private float slowUntil;
     private float EffectiveMoveSpeed => moveSpeed * (Time.time < slowUntil ? 1f - slowAmount : 1f);
@@ -172,6 +171,7 @@ public class Enemy : MonoBehaviour
         spriteRenderer.color = color;
         Destroy(gameObject);
     }
+    private bool playerWasNear;
     private WaveSystem owningWave;
     private float nextSummonTime;
     private readonly List<Enemy> livingSummons = new List<Enemy>();
@@ -228,16 +228,12 @@ public class Enemy : MonoBehaviour
             if (i > 0 && traitSettings.summonSpawnDelay > 0)
                 yield return new WaitForSeconds(traitSettings.summonSpawnDelay);
             if (health <= 0) yield break;
+            if (owningWave != null && !owningWave.CanSpawnRegular) yield break;
             Vector3 spawnPosition = owningWave != null
                 ? owningWave.GetSafeSpawnPosition(transform.position)
                 : transform.position;
             GameObject prefab = candidates[UnityEngine.Random.Range(0, candidates.Count)];
             GameObject instance = Instantiate(prefab, spawnPosition, Quaternion.identity);
-            // 첫 번째 소환수가 생성될 때 소환 효과음 재생
-            if (i == 0)
-            {
-                enemyActionSound?.PlaySummonSound(chaseTarget);
-            }
             Enemy unit = instance.GetComponent<Enemy>();
             unit.QuestSourcePrefab = prefab;
             unit.InitializeSummoned(this);
@@ -250,7 +246,6 @@ public class Enemy : MonoBehaviour
     // 스프라이트·체력바·초기 상태를 준비함.
     private void Awake()
     {
-        enemyActionSound = GetComponent<EnemyActionSound>();
         ActorDepthSorting.Attach(gameObject, transform);
         if (spriteRenderer == null)
             spriteRenderer = GetComponent<SpriteRenderer>();
@@ -274,6 +269,12 @@ public class Enemy : MonoBehaviour
     private void Update()
     {
         if (combatEnded || BossEntranceSequence.IsPlaying) return;
+        if (chaseTarget != null && health > 0)
+        {
+            bool near = Vector2.Distance(transform.position, chaseTarget.position) <= playerAttackRange && HasLineOfSight(chaseTarget.position);
+            if (near && !playerWasNear) ApplyAttackToPlayer(chaseTarget.GetComponent<PlayerHealth>());
+            playerWasNear = near;
+        }
         // 적끼리 밀어내기: 이동 중이든 공격 중이든 매 프레임 적용 (공격하느라 멈춘 적도 겹치지 않게)
         if (chaseTarget != null && health > 0)
         {
@@ -466,19 +467,18 @@ public class Enemy : MonoBehaviour
     }
 
     // 벽(BuildingWall/MapBounds)에 가리지 않고 목표가 보이는지. 벽 너머로는 공격/기절을 하지 않음
-    // 목표 기준점이 벽 경계에 걸쳐 있어도(플레이어가 벽에 붙은 경우) 막힌 것으로 보지 않도록 끝부분을 조금 남기고 검사함
-    private const float LineOfSightEndSlack = 0.35f;
+    public float PushByPlayer(Vector2 step)
+    {
+        Vector3 before = transform.position;
+        transform.position = StepBlockedByWalls(before, before + (Vector3)step);
+        return Vector2.Dot((Vector2)(transform.position - before), step.normalized);
+    }
 
     private bool HasLineOfSight(Vector3 target)
     {
         int mask = WallMask;
         if (mask == 0) return true;
-        Vector2 from = transform.position;
-        Vector2 delta = (Vector2)target - from;
-        float distance = delta.magnitude;
-        if (distance <= LineOfSightEndSlack) return true;
-        Vector2 to = from + delta / distance * (distance - LineOfSightEndSlack);
-        return Physics2D.Linecast(from, to, mask).collider == null;
+        return Physics2D.Linecast(transform.position, target, mask).collider == null;
     }
 
     private Vector3 StepBlockedByWalls(Vector3 from, Vector3 to)
@@ -624,17 +624,6 @@ public class Enemy : MonoBehaviour
                 spriteRenderer.flipX = moveTarget.x < transform.position.x;
             transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, moveTarget, EffectiveMoveSpeed * Time.deltaTime));
             TrackStuck(previousPosition, transform.position, moveTarget);
-            // 실제 이동 중 접근 효과음 재생
-            if (Vector2.Distance(
-                    previousPosition,
-                    transform.position) > 0.0001f)
-            {
-                enemyActionSound?.PlayApproachSound(chaseTarget);
-            }
-            else
-            {
-                enemyActionSound?.StopApproachSound();
-            }
             if (transform.position != previousPosition && walkRightFrames != null && walkRightFrames.Length > 0)
             {
                 walkFrameAccumulator += Time.deltaTime;
@@ -655,15 +644,9 @@ public class Enemy : MonoBehaviour
     // 공격 애니메이션의 지정 프레임에 플레이어에게 피해를 줌.
     private IEnumerator PlayAttackAndDamagePlayer(PlayerHealth target)
     {
-        // 이동 효과음 정지
-        enemyActionSound?.StopApproachSound();
-
         if (isInvisible) SetInvisible(false);
         if (attackRightFrames == null || attackRightFrames.Length == 0)
         {
-            // 공격 애니메이션이 없는 경우
-            enemyActionSound?.PlayAttackSound(chaseTarget);
-
             if (traitSettings.rangedAttackRange > 0f)
                 StartCoroutine(FlyArrow(target.transform, () => ApplyAttackToPlayer(target)));
             else ApplyAttackToPlayer(target);
@@ -675,11 +658,8 @@ public class Enemy : MonoBehaviour
         for (int i = 0; i < attackRightFrames.Length; i++)
         {
             SetFrame(attackRightFrames, i);
-            if (i == hitFrame)
+            if (i == hitFrame && target != null && HasLineOfSight(target.transform.position))
             {
-                // 실제 공격 프레임에서 효과음 재생
-                enemyActionSound?.PlayAttackSound(chaseTarget);
-
                 if (traitSettings.rangedAttackRange > 0f)
                     StartCoroutine(FlyArrow(target.transform, () => ApplyAttackToPlayer(target)));
                 else ApplyAttackToPlayer(target);
@@ -693,13 +673,9 @@ public class Enemy : MonoBehaviour
     // 공격 애니메이션의 지정 프레임에 타워에 피해를 줌.
     private IEnumerator PlayAttackAndDamageTower(TowerStat target)
     {
-        enemyActionSound?.StopApproachSound();
-
         if (isInvisible) SetInvisible(false);
         if (attackRightFrames == null || attackRightFrames.Length == 0)
         {
-            enemyActionSound?.PlayAttackSound(chaseTarget);
-
             TowerHealth towerHealth = target != null ? target.GetComponentInParent<TowerHealth>() : null;
             if (towerHealth == null && target != null) towerHealth = target.GetComponentInChildren<TowerHealth>();
             Transform hitTarget = towerHealth != null ? towerHealth.transform : target.transform;
@@ -717,7 +693,6 @@ public class Enemy : MonoBehaviour
             SetFrame(attackRightFrames, i);
             if (i == hitFrame && target != null)
             {
-                enemyActionSound?.PlayAttackSound(chaseTarget);
                 TowerHealth towerHealth = target.GetComponentInParent<TowerHealth>();
                 if (towerHealth == null) towerHealth = target.GetComponentInChildren<TowerHealth>();
                 Transform hitTarget = towerHealth != null ? towerHealth.transform : target.transform;
@@ -750,7 +725,13 @@ public class Enemy : MonoBehaviour
         {
             Vector2 direction = target.position - arrow.transform.position;
             arrow.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
-            arrow.transform.position = Vector2.MoveTowards(arrow.transform.position, target.position, 12f * Time.deltaTime);
+            Vector2 next = Vector2.MoveTowards(arrow.transform.position, target.position, 12f * Time.deltaTime);
+            if (Physics2D.Linecast(arrow.transform.position, next, WallMask).collider != null)
+            {
+                Destroy(arrow);
+                yield break;
+            }
+            arrow.transform.position = next;
             yield return null;
         }
         if (target != null) hit();
@@ -763,9 +744,9 @@ public class Enemy : MonoBehaviour
     {
         if (combatEnded || BossEntranceSequence.IsPlaying || health <= 0 || target == null || attackDamage <= 0f) return;
         // 근접 공격: 피격 순간에 다시 확인. 공격 동작 중에 사거리 밖으로 피했거나 벽 뒤로 숨었으면 빗나감
+        if (!HasLineOfSight(target.transform.position)) return;
         if (traitSettings.rangedAttackRange <= 0f &&
-            (Vector2.Distance(transform.position, target.transform.position) > playerAttackRange + 0.4f ||
-             !HasLineOfSight(target.transform.position))) return;
+            Vector2.Distance(transform.position, target.transform.position) > playerAttackRange + 0.4f) return;
         if (!target.TakeDamage(attackDamage)) return;
         PlayerHit?.Invoke(this, attackDamage);
         if (traitType == EnemyTraitType.TowerStun)

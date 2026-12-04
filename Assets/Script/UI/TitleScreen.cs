@@ -36,7 +36,8 @@ public class TitleScreen : MonoBehaviour
         Time.timeScale = 1f;
         Transform root = ScreenKit.CreateCanvas("Title Screen Canvas", 100).transform;
 
-        ScreenKit.BuildScene(root, ScreenKit.Dusk, backgroundSeed);
+        ScreenKit.BuildScene(root, ScreenKit.Dusk, backgroundSeed,
+            backdrop: Resources.Load<Texture2D>("UI/IndustrialDusk"));
         ScreenKit.Vignette(root, 0.75f);
 
         // ── 타이틀 ──

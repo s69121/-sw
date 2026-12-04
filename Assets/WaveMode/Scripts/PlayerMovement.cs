@@ -6,8 +6,8 @@ using UnityEngine;
 public sealed class PlayerMovement : MonoBehaviour
 {
     // 플레이어 이동 속도를 설정함.
-    [SerializeField, Min(0f)] private float moveSpeed = 3.5f;
-    [SerializeField, Range(0f, 1f)] private float waveSpeedMultiplier = 0.75f;
+    [SerializeField, Min(0f)] private float moveSpeed = 5f;
+    [SerializeField, Range(0f, 1f)] private float waveSpeedMultiplier = 0.5f;
 
     private Rigidbody2D body;
     private WaveSystem waveSystem;
@@ -25,6 +25,7 @@ public sealed class PlayerMovement : MonoBehaviour
 
     // 애니메이션에서 이동 입력을 읽음.
     public Vector2 MoveInput => moveInput;
+    public Vector2 FacingDirection { get; private set; } = Vector2.down;
 
     // 충돌을 분리하고 Rigidbody와 플레이어 체력을 준비함.
     private void Awake()
@@ -128,6 +129,7 @@ public sealed class PlayerMovement : MonoBehaviour
         float horizontal = Input.GetAxisRaw("Horizontal");
         float vertical = Input.GetAxisRaw("Vertical");
         moveInput = Vector2.ClampMagnitude(new Vector2(horizontal, vertical), 1f);
+        if (moveInput.sqrMagnitude > 0f) FacingDirection = moveInput.normalized;
     }
 
     // 플레이어·몹·타워가 서로 밀지 않도록 충돌을 분리함.
@@ -180,7 +182,26 @@ public sealed class PlayerMovement : MonoBehaviour
         if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
         float speedMultiplier = waveSystem != null && waveSystem.IsWaveActive
             ? Mathf.Clamp01(waveSpeedMultiplier) : 1f;
-        body.MovePosition(body.position + moveInput * moveSpeed * speedMultiplier * Time.fixedDeltaTime);
+        Vector2 step = moveInput * moveSpeed * speedMultiplier * Time.fixedDeltaTime;
+        Collider2D playerCollider = GetComponent<Collider2D>();
+        foreach (Enemy enemy in Enemy.ActiveEnemies)
+        {
+            if (enemy == null || enemy.health <= 0) continue;
+            Collider2D col = enemy.GetComponent<Collider2D>();
+            if (col == null || !col.enabled) continue;
+            ColliderDistance2D distance = playerCollider.Distance(col);
+            Vector2 normal = distance.normal;
+            Vector2 toward = (Vector2)col.bounds.center - (Vector2)playerCollider.bounds.center;
+            if (Vector2.Dot(normal, toward) < 0f) normal = -normal;
+            float approach = Vector2.Dot(step, normal);
+            float push = approach - Mathf.Max(0f, distance.distance);
+            if (push > 0f)
+            {
+                float moved = Mathf.Max(0f, enemy.PushByPlayer(normal * push));
+                step -= normal * Mathf.Max(0f, push - moved);
+            }
+        }
+        body.MovePosition(body.position + step);
     }
 
     // 기절 시간 동안 이동 입력을 멈춤.

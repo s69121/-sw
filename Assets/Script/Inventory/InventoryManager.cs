@@ -25,6 +25,24 @@ public class InventoryManager : MonoBehaviour
 
     public int AddItem(ItemData item, int amount)
     {
+        int added = AddToSlots(item, amount, maxSlots);
+        if (added > 0)
+            OnInventoryChanged?.Invoke();
+        return added;
+    }
+
+    public void RefundMaterials(Dictionary<ItemData, int> costs)
+    {
+        if (costs == null || costs.Count == 0) return;
+
+        foreach (var cost in costs)
+            AddToSlots(cost.Key, cost.Value, int.MaxValue);
+
+        OnInventoryChanged?.Invoke();
+    }
+
+    private int AddToSlots(ItemData item, int amount, int slotLimit)
+    {
         if (item == null || amount <= 0)
             return 0;
 
@@ -52,7 +70,7 @@ public class InventoryManager : MonoBehaviour
         }
 
         // ºó ½½·ÔÀÌ ÀÖÀ¸¸é »õ ½½·Ô »ý¼º
-        while (remaining > 0 && slots.Count < maxSlots)
+        while (remaining > 0 && slots.Count < slotLimit)
         {
             int add = Mathf.Min(maxStack, remaining);
 
@@ -61,12 +79,7 @@ public class InventoryManager : MonoBehaviour
             remaining -= add;
         }
 
-        int added = amount - remaining;
-
-        if (added > 0)
-            OnInventoryChanged?.Invoke();
-
-        return added;
+        return amount - remaining;
     }
 
     public bool RemoveItem(ItemData item, int amount)
@@ -82,12 +95,12 @@ public class InventoryManager : MonoBehaviour
         return true;
     }
 
-    public bool TryConsumeMaterials(CraftMaterial[] materials)
+    public bool TryConsumeMaterials(CraftMaterial[] materials, out Dictionary<ItemData, int> costs)
     {
+        costs = new Dictionary<ItemData, int>();
         if (materials == null || materials.Length == 0)
             return true;
 
-        var costs = new Dictionary<ItemData, int>();
         foreach (CraftMaterial material in materials)
         {
             if (material == null || material.item == null || material.amount <= 0)

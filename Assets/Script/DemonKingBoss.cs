@@ -1,0 +1,256 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed class DemonKingBoss : Enemy
+{
+    [Header("Boss Animation")]
+    [SerializeField] private Sprite[] bossWalkFrames = Array.Empty<Sprite>();
+    [SerializeField] private Sprite[] bossAttackFrames = Array.Empty<Sprite>();
+    [SerializeField, Min(1f)] private float bossWalkRate = 10f;
+    [SerializeField, Min(1f)] private float bossAttackRate = 10f;
+    [SerializeField, Min(0)] private int slashReleaseFrame = 8;
+
+    [Header("Sword Wave")]
+    [SerializeField] private Sprite swordWaveSprite;
+    [SerializeField, Min(0.1f)] private float swordRange = 9f;
+    [SerializeField, Min(0.1f)] private float swordSpeed = 8f;
+    [SerializeField, Min(0.1f)] private float swordHitRadius = 0.65f;
+
+    [Header("Shockwave")]
+    [SerializeField] private Sprite shockwaveSprite;
+    [SerializeField, Min(0.1f)] private float shockwaveInterval = 7f;
+    [SerializeField, Min(0.1f)] private float shockwaveWindup = 0.8f;
+    [SerializeField, Min(0.1f)] private float shockwaveRadius = 4.5f;
+    [SerializeField, Min(0f)] private float shockwaveDamage = 20f;
+
+    [Header("Entrance")]
+    [SerializeField] private Sprite portalSprite;
+    public Sprite PortalSprite => portalSprite;
+
+    private Transform player;
+    private SpriteRenderer body;
+    private Vector3 waypoint;
+    private float nextNavigationTime;
+    private float walkTime;
+    private float slowedUntil;
+    private float movementSlow;
+    private int wallMask;
+    private readonly List<SpriteRenderer> attackEffects = new List<SpriteRenderer>();
+
+    public void SetBossTarget(Transform target) => player = target;
+
+    public void ApplyBossSlow(float amount, float duration)
+    {
+        if (!IsTargetable || amount <= 0f || duration <= 0f) return;
+        movementSlow = Mathf.Clamp01(amount);
+        slowedUntil = Time.time + duration;
+    }
+
+    private IEnumerator Start()
+    {
+        body = GetComponent<SpriteRenderer>();
+        wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
+        if (player == null)
+            player = GameObject.FindGameObjectWithTag("Player")?.transform;
+
+        while (BossEntranceSequence.IsPlaying) yield return null;
+
+        float nextSword = Time.time + 0.5f;
+        float nextShockwave = Time.time + shockwaveInterval;
+        while (player != null && IsTargetable)
+        {
+            if (Time.timeScale <= 0f || BossEntranceSequence.IsPlaying)
+            {
+                yield return null;
+                continue;
+            }
+
+            if (Time.time >= nextShockwave)
+            {
+                nextShockwave = Time.time + shockwaveInterval;
+                yield return CastShockwave();
+            }
+            else if (Time.time >= nextSword && CanReleaseSword())
+            {
+                nextSword = Time.time + attackInterval;
+                yield return SwingSword();
+            }
+            else
+            {
+                MoveTowardPlayer();
+            }
+            yield return null;
+        }
+    }
+
+    private bool CanReleaseSword()
+    {
+        return Vector2.Distance(transform.position, player.position) <= swordRange &&
+            Physics2D.Linecast(transform.position, player.position, wallMask).collider == null;
+    }
+
+    private void MoveTowardPlayer()
+    {
+        if (Time.time >= nextNavigationTime)
+        {
+            nextNavigationTime = Time.time + 0.12f;
+            waypoint = EnemyNavigator.NextWaypoint(transform.position, player.position, wallCheckRadius, strict: true);
+            waypoint.z = transform.position.z;
+        }
+
+        float speed = moveSpeed * (Time.time < slowedUntil ? 1f - movementSlow : 1f);
+        Vector3 step = Vector3.MoveTowards(transform.position, waypoint, speed * Time.deltaTime) - transform.position;
+        if (step.sqrMagnitude < 0.000001f || Vector2.Distance(transform.position, player.position) <= playerAttackRange) return;
+        if (Physics2D.OverlapCircle(transform.position + step, wallCheckRadius, wallMask) != null)
+        {
+            nextNavigationTime = 0f;
+            return;
+        }
+        transform.position += step;
+        walkTime += Time.deltaTime;
+        ShowWalkFrame(walkTime, step);
+    }
+
+    public void ShowWalkFrame(float elapsed, Vector2 direction)
+    {
+        if (body == null) body = GetComponent<SpriteRenderer>();
+        Face(direction);
+        if (bossWalkFrames.Length > 0)
+            body.sprite = bossWalkFrames[Mathf.FloorToInt(elapsed * bossWalkRate) % bossWalkFrames.Length];
+    }
+
+    private void Face(Vector2 direction)
+    {
+        if (Mathf.Abs(direction.x) > 0.001f) body.flipX = direction.x < 0f;
+    }
+
+    private IEnumerator SwingSword()
+    {
+        float frameDuration = 1f / bossAttackRate;
+        int release = Mathf.Min(slashReleaseFrame, Mathf.Max(0, bossAttackFrames.Length - 1));
+        for (int frame = 0; frame < Mathf.Max(1, bossAttackFrames.Length); frame++)
+        {
+            if (frame <= release && player != null)
+                Face(player.position - transform.position);
+            if (frame < bossAttackFrames.Length) body.sprite = bossAttackFrames[frame];
+            if (frame == release && player != null)
+            {
+                Vector2 direction = (player.position - transform.position).normalized;
+                if (direction == Vector2.zero) direction = body.flipX ? Vector2.left : Vector2.right;
+                StartCoroutine(FlySwordWave(direction));
+            }
+            yield return new WaitForSeconds(frameDuration);
+        }
+        ShowWalkFrame(0f, Vector2.zero);
+    }
+
+    private IEnumerator FlySwordWave(Vector2 direction)
+    {
+        Vector2 position = transform.position;
+        SpriteRenderer sprite = CreateEffect("Demon King Sword Wave", swordWaveSprite, transform.position);
+        sprite.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+        SetEffectSize(sprite, new Vector2(1f, swordHitRadius * 2f));
+        var hit = new HashSet<Component>();
+        float remaining = swordRange;
+        while (remaining > 0f && IsTargetable)
+        {
+            float step = Mathf.Min(remaining, swordSpeed * Time.deltaTime);
+            if (step > 0f)
+            {
+                RaycastHit2D wall = Physics2D.CircleCast(position, swordHitRadius, direction, step, wallMask);
+                if (wall.collider != null) step = wall.distance;
+                foreach (Collider2D collider in Physics2D.OverlapCircleAll(position, swordHitRadius))
+                    DamageTarget(collider, hit, attackDamage);
+                foreach (RaycastHit2D contact in Physics2D.CircleCastAll(position, swordHitRadius, direction, step))
+                    DamageTarget(contact.collider, hit, attackDamage);
+
+                position += direction * step;
+                remaining -= step;
+                sprite.transform.position = new Vector3(position.x, position.y, transform.position.z);
+                if (wall.collider != null) break;
+            }
+            yield return null;
+        }
+        RemoveEffect(sprite);
+    }
+
+    private IEnumerator CastShockwave()
+    {
+        Vector3 center = transform.position;
+        SpriteRenderer ring = CreateEffect("Demon King Shockwave", shockwaveSprite, center);
+        SetEffectSize(ring, Vector2.one * (shockwaveRadius * 2f));
+        if (bossAttackFrames.Length > 0) body.sprite = bossAttackFrames[0];
+        for (float elapsed = 0f; elapsed < shockwaveWindup; elapsed += Time.deltaTime)
+        {
+            ring.color = new Color(1f, 0.65f, 0.85f, Mathf.Lerp(0.25f, 0.75f, elapsed / shockwaveWindup));
+            yield return null;
+        }
+
+        var hit = new HashSet<Component>();
+        foreach (Collider2D collider in Physics2D.OverlapCircleAll(center, shockwaveRadius))
+            DamageTarget(collider, hit, shockwaveDamage);
+
+        const float fadeDuration = 0.38f;
+        for (float elapsed = 0f; elapsed < fadeDuration; elapsed += Time.deltaTime)
+        {
+            float progress = elapsed / fadeDuration;
+            SetEffectSize(ring, Vector2.one * (shockwaveRadius * 2f * Mathf.Lerp(0.35f, 1f, progress)));
+            ring.color = new Color(1f, 1f, 1f, 1f - progress);
+            yield return null;
+        }
+        RemoveEffect(ring);
+        ShowWalkFrame(0f, Vector2.zero);
+    }
+
+    private void DamageTarget(Collider2D collider, HashSet<Component> hit, float damage)
+    {
+        if (!IsTargetable || collider == null) return;
+        PlayerHealth playerHealth = collider.GetComponentInParent<PlayerHealth>();
+        if (playerHealth != null && hit.Add(playerHealth))
+            playerHealth.TakeDamage(damage);
+        TowerHealth tower = collider.GetComponentInParent<TowerHealth>();
+        if (tower != null && hit.Add(tower))
+            tower.TakeDamage(damage);
+    }
+
+    private SpriteRenderer CreateEffect(string effectName, Sprite asset, Vector3 position)
+    {
+        SpriteRenderer renderer = new GameObject(effectName).AddComponent<SpriteRenderer>();
+        renderer.transform.position = position;
+        renderer.sprite = asset;
+        renderer.sortingLayerID = body.sortingLayerID;
+        if (TryGetComponent(out UnityEngine.Rendering.SortingGroup sorting))
+            renderer.sortingOrder = sorting.sortingOrder + 1;
+        attackEffects.Add(renderer);
+        return renderer;
+    }
+
+    public static void SetEffectSize(SpriteRenderer renderer, Vector2 size)
+    {
+        if (renderer.sprite == null) return;
+        Vector2 bounds = renderer.sprite.bounds.size;
+        renderer.transform.localScale = new Vector3(size.x / bounds.x, size.y / bounds.y, 1f);
+    }
+
+    private void RemoveEffect(SpriteRenderer renderer)
+    {
+        attackEffects.Remove(renderer);
+        if (renderer != null) Destroy(renderer.gameObject);
+    }
+
+    private void LateUpdate()
+    {
+        if (CombatEnded) ClearEffects();
+    }
+
+    private void OnDestroy() => ClearEffects();
+
+    private void ClearEffects()
+    {
+        foreach (SpriteRenderer effect in attackEffects)
+            if (effect != null) Destroy(effect.gameObject);
+        attackEffects.Clear();
+    }
+}

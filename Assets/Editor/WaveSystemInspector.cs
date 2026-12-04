@@ -52,6 +52,8 @@ public class WaveSystemInspector : Editor
             EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Script"), new GUIContent("스크립트", "웨이브 진행을 관리하는 스크립트입니다."));
 
         EditorGUILayout.PropertyField(firstWaveDelay, new GUIContent("첫 웨이브 전 대기(초)", "게임 시작 후 첫 웨이브가 시작되기 전까지 기다리는 시간입니다."));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("maxLivingEnemies"), new GUIContent("일반 적 생성 제한", "생존한 적 수가 이 값 이상이면 일반 적과 소환 적의 생성을 멈춥니다."));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("spawnAngle"), new GUIContent("일반 적 생성 각도(도)", "플레이어가 바라보는 방향을 중심으로 한 전체 생성 각도입니다."));
         EditorGUILayout.PropertyField(playerTarget, new GUIContent("플레이어 대상", "비워 두면 Player 태그가 붙은 오브젝트를 자동으로 찾습니다."));
 
         EditorGUILayout.Space(6f);

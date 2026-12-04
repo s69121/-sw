@@ -93,7 +93,7 @@ public sealed class PlayerVignette : MonoBehaviour
     {
         if (vignetteMaterial == null) return;
         if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
-        canvas.enabled = waveSystem != null && waveSystem.IsWaveActive;
+        canvas.enabled = waveSystem != null && waveSystem.IsWaveActive && !waveSystem.FinalBossSpawned;
         if (!canvas.enabled) return;
         if (player == null)
         {

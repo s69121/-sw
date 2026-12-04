@@ -38,6 +38,18 @@ public class WaveSystem : MonoBehaviour
     [Tooltip("게임 시작 후 첫 웨이브까지 대기 시간(초)")]
     [Min(0f)] public float firstWaveDelay = 30f;
     public Transform playerTarget;
+    [SerializeField, Min(1)] private int maxLivingEnemies = 50;
+    [SerializeField, Range(10f, 180f)] private float spawnAngle = 90f;
+    public bool CanSpawnRegular
+    {
+        get
+        {
+            int count = 0;
+            foreach (Enemy enemy in livingEnemies)
+                if (enemy != null && enemy.health > 0 && ++count >= maxLivingEnemies) return false;
+            return true;
+        }
+    }
 
     public bool IsCleared { get; private set; }
     public int CurrentWave => w + 1;                 // 1부터
@@ -310,7 +322,7 @@ public class WaveSystem : MonoBehaviour
 
     private void SpawnWeightedRegular(Wave wave)
     {
-        if (wave.monster == null) return;
+        if (wave.monster == null || !CanSpawnRegular) return;
         float total = 0f;
         foreach (Monster m in wave.monster)
         {
@@ -333,15 +345,18 @@ public class WaveSystem : MonoBehaviour
     private void SpawnGroup(Wave wave, int index, int count)
     {
         Monster m = wave.monster[index];
-        Vector3 center = GetScreenEdgePosition();
+        if (!TryGetForwardSpawnPosition(out Vector3 center)) return;
         for (int n = 0; n < count; n++)
         {
+            if (!CanSpawnRegular) break;
             Vector3 pos = center;
             if (n > 0)
             {
                 Vector3 offset = (Vector3)(Random.insideUnitCircle * 1.2f);
                 Vector3 candidate = center + offset;
-                if (IsValidSpawn(candidate)) pos = candidate;
+                Vector2 facing = playerTarget.GetComponent<PlayerMovement>().FacingDirection;
+                Vector2 direction = (Vector2)(candidate - playerTarget.position);
+                if (Vector2.Angle(facing, direction) <= spawnAngle * 0.5f && IsValidSpawn(candidate)) pos = candidate;
             }
             SpawnEnemy(wave, m, pos);
         }
@@ -359,7 +374,16 @@ public class WaveSystem : MonoBehaviour
     {
         while (!MapReady) yield return null;
         Monster m = wave.monster[index];
-        Enemy boss = SpawnEnemy(wave, m, GetScreenEdgePosition());
+        Vector3 spawnPosition = m.enemyPrefab.TryGetComponent<DemonKingBoss>(out _)
+            ? GetMapCenterSpawnPosition()
+            : GetScreenEdgePosition();
+        Enemy boss = SpawnEnemy(wave, m, spawnPosition);
+        if (boss is DemonKingBoss demonKing)
+        {
+            if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
+            yield return entranceSequence.Play(demonKing);
+            yield break;
+        }
         MidBossEffects effects = boss != null ? boss.GetComponent<MidBossEffects>() : null;
         if (boss == null || effects == null || !effects.showEntrance) yield break;
         if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
@@ -388,16 +412,49 @@ public class WaveSystem : MonoBehaviour
 
         RegisterEnemy(enemy);
         enemy.SetChaseTarget(playerTarget);
+        if (enemy is DemonKingBoss demonKing) demonKing.SetBossTarget(playerTarget);
         return enemy;
+    }
+
+    // 바라보는 방향을 중심으로 화면 바깥의 생성 위치를 찾는다.
+    private bool TryGetForwardSpawnPosition(out Vector3 position)
+    {
+        position = Vector3.zero;
+        Vector2 origin = playerTarget.position;
+        Vector2 facing = playerTarget.GetComponent<PlayerMovement>().FacingDirection;
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        float depth = Mathf.Abs(cam.transform.position.z - playerTarget.position.z);
+        Vector3 min = cam.ViewportToWorldPoint(new Vector3(0f, 0f, depth));
+        Vector3 max = cam.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
+        min -= Vector3.one;
+        max += Vector3.one;
+        for (int attempt = 0; attempt < 32; attempt++)
+        {
+            float angle = Random.Range(-spawnAngle * 0.5f, spawnAngle * 0.5f);
+            Vector2 direction = Quaternion.Euler(0f, 0f, angle) * facing;
+            float tx = direction.x > 0.0001f ? (max.x - origin.x) / direction.x :
+                       direction.x < -0.0001f ? (min.x - origin.x) / direction.x : float.PositiveInfinity;
+            float ty = direction.y > 0.0001f ? (max.y - origin.y) / direction.y :
+                       direction.y < -0.0001f ? (min.y - origin.y) / direction.y : float.PositiveInfinity;
+            float distance = Mathf.Min(tx > 0f ? tx : float.PositiveInfinity, ty > 0f ? ty : float.PositiveInfinity);
+            if (float.IsInfinity(distance)) continue;
+            position = (Vector3)(origin + direction * distance);
+            position.z = playerTarget.position.z;
+            if (IsValidSpawn(position)) return true;
+        }
+        return false;
     }
 
     // 화면 바깥에서만 적을 생성함.
     private Vector3 GetScreenEdgePosition()
     {
+        PlayerMovement movement = playerTarget != null ? playerTarget.GetComponent<PlayerMovement>() : null;
+        Vector2 facing = movement != null ? movement.FacingDirection : Vector2.down;
         Camera cam = Camera.main;
         if (cam == null)
         {
-            Vector3 fallback = playerTarget != null ? playerTarget.position + Vector3.right * 15f : Vector3.zero;
+            Vector3 fallback = playerTarget != null ? playerTarget.position + (Vector3)(facing * 15f) : Vector3.zero;
             if (CityMap.Instance == null || IsValidSpawn(fallback)) return fallback;
             return FindFallbackSpawn(fallback);
         }
@@ -419,14 +476,24 @@ public class WaveSystem : MonoBehaviour
                 case 2: candidate = new Vector3(Random.Range(min.x, max.x), min.y - margin, 0f); break;
                 default: candidate = new Vector3(Random.Range(min.x, max.x), max.y + margin, 0f); break;
             }
-            if (map == null) return candidate;
-            if (IsValidSpawn(candidate)) return candidate;
+            if (playerTarget != null && Vector2.Dot((Vector2)(candidate - playerTarget.position), facing) <= 0f) continue;
+            if (map == null || IsValidSpawn(candidate)) return candidate;
         }
         // 화면 가장자리 후보가 모두 막히면 건물 밖의 걸을 수 있는 위치를 찾아 스폰함.
-        return FindFallbackSpawn(candidate);
+        Vector3 preferred = playerTarget != null ? playerTarget.position + (Vector3)(facing * 8f) : candidate;
+        return FindFallbackSpawn(preferred);
     }
 
-    private Vector3 FindFallbackSpawn(Vector3 preferred)
+    private Vector3 GetMapCenterSpawnPosition()
+    {
+        CityMap map = CityMap.Instance;
+        if (map == null) return Vector3.zero;
+        Vector3 center = map.Bounds.center;
+        if (IsWalkable(center) && !BuildingLayout.IsInsideAnyWallEnclosedSpace(center)) return center;
+        return FindFallbackSpawn(center, preferReachableFromPlayer: false);
+    }
+
+    private Vector3 FindFallbackSpawn(Vector3 preferred, bool preferReachableFromPlayer = true)
     {
         CityMap map = CityMap.Instance;
         if (map == null) return preferred;
@@ -455,7 +522,7 @@ public class WaveSystem : MonoBehaviour
             }
 
         candidates.Sort((a, b) => (a - preferred).sqrMagnitude.CompareTo((b - preferred).sqrMagnitude));
-        if (playerTarget != null)
+        if (preferReachableFromPlayer && playerTarget != null)
             foreach (Vector3 candidate in candidates)
                 if (EnemyNavigator.CanReach(candidate, playerTarget.position)) return candidate;
         if (candidates.Count > 0) return candidates[0];
@@ -534,6 +601,7 @@ public class WaveSystem : MonoBehaviour
     // 웨이브·몹·타워 동작을 멈춤.
     private void StopGame()
     {
+        if (entranceSequence != null) entranceSequence.Cancel();
         StopAllCoroutines();
         foreach (Enemy living in livingEnemies)
             if (living != null) living.StopCombat();

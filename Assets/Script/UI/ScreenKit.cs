@@ -403,7 +403,7 @@ public static class ScreenKit
     }
 
     // 하늘 + 3겹 실루엣 + 연기 + 불씨/재. 화면비가 달라도 꽉 채움.
-    public static RectTransform BuildScene(Transform parent, Palette p, int seed, float scroll = 1f)
+    public static RectTransform BuildScene(Transform parent, Palette p, int seed, float scroll = 1f, Texture2D backdrop = null)
     {
         var holder = Stretch(Rect("Background", parent));
         holder.gameObject.AddComponent<RectMask2D>();
@@ -412,25 +412,31 @@ public static class ScreenKit
         stage.sizeDelta = new Vector2(ViewW * Ref, ViewH * Ref);
         var fit = stage.gameObject.AddComponent<AspectRatioFitter>();
         fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-        fit.aspectRatio = ViewW / (float)ViewH;
+        fit.aspectRatio = backdrop != null ? backdrop.width / (float)backdrop.height : ViewW / (float)ViewH;
 
-        Raw("Sky", stage, Sky(p, seed));
-        var far = Raw("Far Ruins", stage, Layer(p, 0, seed + 1));
-        var smoke = Stretch(Rect("Smoke", stage));
-        var mid = Raw("Mid Ruins", stage, Layer(p, 1, seed + 2));
-        var near = Raw("Near Rubble", stage, Layer(p, 2, seed + 3));
+        if (backdrop != null)
+        {
+            Raw("Industrial Dusk", stage, backdrop);
+        }
+        else
+        {
+            Raw("Sky", stage, Sky(p, seed));
+            var far = Raw("Far Ruins", stage, Layer(p, 0, seed + 1));
+            var smoke = Stretch(Rect("Smoke", stage));
+            var mid = Raw("Mid Ruins", stage, Layer(p, 1, seed + 2));
+            var near = Raw("Near Rubble", stage, Layer(p, 2, seed + 3));
+            var drift = stage.gameObject.AddComponent<ParallaxDrift>();
+            drift.Add(far, 1.2f * scroll);
+            drift.Add(mid, 3f * scroll);
+            drift.Add(near, 7f * scroll);
+
+            var plumes = smoke.gameObject.AddComponent<SmokePlumes>();
+            plumes.color = Color.Lerp(p.mid, p.skyMid, 0.5f);
+            plumes.glow = p.rim;
+            plumes.seed = seed;
+        }
+
         var fx = Stretch(Rect("Particles", stage));
-
-        var drift = stage.gameObject.AddComponent<ParallaxDrift>();
-        drift.Add(far, 1.2f * scroll);
-        drift.Add(mid, 3f * scroll);
-        drift.Add(near, 7f * scroll);
-
-        var plumes = smoke.gameObject.AddComponent<SmokePlumes>();
-        plumes.color = Color.Lerp(p.mid, p.skyMid, 0.5f);
-        plumes.glow = p.rim;
-        plumes.seed = seed;
-
         var parts = fx.gameObject.AddComponent<DriftParticles>();
         parts.colorA = p.particle;
         parts.colorB = p.particle2;
