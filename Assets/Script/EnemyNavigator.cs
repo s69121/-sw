@@ -57,6 +57,12 @@ public static class EnemyNavigator
         nextFlankRefresh = 0f;
     }
 
+    // 벽 구성이 바뀌었을 때(잠긴 문 열림 등) 호출: 다음 길찾기 때 격자를 다시 검사함
+    public static void Invalidate()
+    {
+        blocked = null;
+    }
+
     // strict: 끼인 적용. 앞을 멀리 내다보지 않고 흐름장의 다음 칸 중앙으로 한 칸씩 이동
     public static Vector3 NextWaypoint(Vector3 from, Vector3 target, float radius, int flankSide = 0, bool strict = false)
     {
