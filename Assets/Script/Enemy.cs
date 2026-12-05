@@ -110,6 +110,12 @@ public class Enemy : MonoBehaviour
     [SerializeField, InspectorName("공격 적중 프레임"), Min(0)] private int attackHitFrame = 2;
     [SerializeField, InspectorName("피격 섬광 지속 시간(초)"), Min(0.01f)] private float hitFlashDuration = 0.08f;
 
+    // 화면 밖으로 멀리 뒤처진 일반 적을 플레이어 앞쪽 화면 밖으로 옮김 (뱀파이어 서바이벌식). 보스는 제외.
+    [Header("뒤처짐 재배치")]
+    [SerializeField, InspectorName("뒤처지면 앞으로 재배치"), Tooltip("일반 적이 화면 밖 멀리 떨어진 채 대기 시간이 지나면 플레이어 앞쪽 화면 밖으로 옮깁니다.")]
+    private bool relocateWhenLeftBehind = true;
+    [SerializeField, InspectorName("재배치까지 대기(초)"), Min(0.5f)] private float relocateDelay = 4f;
+
 
     private Transform chaseTarget;
     private EnemyActionSound enemyActionSound;
@@ -415,6 +421,8 @@ public class Enemy : MonoBehaviour
     {
         wallMask = -1;
         flankCounter = 0;
+        relocateFrame = -1;
+        relocationsThisFrame = 0;
         PlayerHit = null;
         ActiveEnemies.Clear();
         SeparationEnabled = true;
@@ -630,6 +638,9 @@ public class Enemy : MonoBehaviour
                 yield return PlayAttackAndDamagePlayer(playerHealth);
                 continue;
             }
+            // 플레이어를 쫓다가 화면 밖 멀리 뒤처지면 앞쪽으로 재배치 (타워로 가는 중이면 제외)
+            if (towerIsCloser) leftBehindTimer = 0f;
+            else if (TryRelocateAhead(playerMovement)) { yield return null; continue; }
             // 안전장치: 맵 밖에 있으면(경계벽 바깥) 길을 못 찾으므로 맵 안 가장 가까운 칸으로 옮김
             if (CityMap.Instance != null && !CityMap.Instance.Contains(transform.position))
                 transform.position = EnemyNavigator.NearestWalkable(transform.position);
@@ -664,6 +675,93 @@ public class Enemy : MonoBehaviour
             yield return null;
         }
 
+    }
+
+    // ===== 뒤처짐 재배치 =====
+    private const float FarViewportMargin = 0.3f;   // 화면 밖으로 화면 크기의 30% 이상 벗어나야 '뒤처짐'
+    private const float RelocateAngle = 90f;        // 플레이어 정면 기준 재배치 각도 범위
+    private const int MaxRelocationsPerFrame = 3;   // 한 프레임에 옮기는 적 수 제한 (렉 방지)
+    private static int relocateFrame = -1;
+    private static int relocationsThisFrame;
+    private float leftBehindTimer;
+
+    private bool TryRelocateAhead(PlayerMovement movement)
+    {
+        if (!relocateWhenLeftBehind || role != EnemyRole.Normal || owningWave == null ||
+            !owningWave.IsWaveActive || chaseTarget == null)
+        {
+            leftBehindTimer = 0f;
+            return false;
+        }
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        Vector3 vp = cam.WorldToViewportPoint(transform.position);
+        bool far = vp.x < -FarViewportMargin || vp.x > 1f + FarViewportMargin ||
+                   vp.y < -FarViewportMargin || vp.y > 1f + FarViewportMargin;
+        if (!far) { leftBehindTimer = 0f; return false; }
+
+        leftBehindTimer += Time.deltaTime;
+        if (leftBehindTimer < relocateDelay) return false;
+
+        if (relocateFrame != Time.frameCount) { relocateFrame = Time.frameCount; relocationsThisFrame = 0; }
+        if (relocationsThisFrame >= MaxRelocationsPerFrame) return false;
+        relocationsThisFrame++;
+
+        if (!TryFindAheadPosition(cam, movement, out Vector3 pos))
+        {
+            leftBehindTimer = relocateDelay * 0.5f;   // 자리가 없으면 잠시 뒤 다시 시도
+            return false;
+        }
+        pos.z = transform.position.z;
+        transform.position = pos;
+        leftBehindTimer = 0f;
+        nextNavTime = 0f;
+        stuckTimer = 0f;
+        strictUntil = 0f;
+        playerWasNear = false;
+        return true;
+    }
+
+    // 플레이어가 바라보는 방향의 화면 바로 바깥에서 걸어갈 수 있는 위치를 찾음 (WaveSystem 생성 조건과 같음)
+    private bool TryFindAheadPosition(Camera cam, PlayerMovement movement, out Vector3 position)
+    {
+        position = Vector3.zero;
+        Vector2 origin = chaseTarget.position;
+        Vector2 facing = movement != null ? movement.FacingDirection : Vector2.down;
+        if (facing.sqrMagnitude < 0.0001f) facing = Vector2.down;
+        float depth = Mathf.Abs(cam.transform.position.z - chaseTarget.position.z);
+        Vector3 min = cam.ViewportToWorldPoint(new Vector3(0f, 0f, depth)) - Vector3.one;
+        Vector3 max = cam.ViewportToWorldPoint(new Vector3(1f, 1f, depth)) + Vector3.one;
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            float angle = UnityEngine.Random.Range(-RelocateAngle * 0.5f, RelocateAngle * 0.5f);
+            Vector2 dir = Quaternion.Euler(0f, 0f, angle) * facing;
+            float tx = dir.x > 0.0001f ? (max.x - origin.x) / dir.x :
+                       dir.x < -0.0001f ? (min.x - origin.x) / dir.x : float.PositiveInfinity;
+            float ty = dir.y > 0.0001f ? (max.y - origin.y) / dir.y :
+                       dir.y < -0.0001f ? (min.y - origin.y) / dir.y : float.PositiveInfinity;
+            float distance = Mathf.Min(tx > 0f ? tx : float.PositiveInfinity, ty > 0f ? ty : float.PositiveInfinity);
+            if (float.IsInfinity(distance)) continue;
+            Vector2 candidate = origin + dir * distance;
+            if (!IsValidRelocation(candidate)) continue;
+            position = candidate;
+            return true;
+        }
+        return false;
+    }
+
+    private bool IsValidRelocation(Vector2 pos)
+    {
+        CityMap map = CityMap.Instance;
+        if (map != null)
+        {
+            Rect inner = map.Bounds;
+            inner.xMin += 1f; inner.yMin += 1f; inner.xMax -= 1f; inner.yMax -= 1f;
+            if (!inner.Contains(pos)) return false;
+        }
+        if (BuildingLayout.IsInsideAnyWallEnclosedSpace(pos)) return false;
+        if (WallMask != 0 && Physics2D.OverlapCircle(pos, Mathf.Max(0.4f, wallCheckRadius), WallMask) != null) return false;
+        return EnemyNavigator.CanReach(pos, chaseTarget.position);
     }
 
     // 공격 애니메이션의 지정 프레임에 플레이어에게 피해를 줌.

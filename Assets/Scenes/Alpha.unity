@@ -6113,7 +6113,7 @@ MonoBehaviour:
       enabled: 0
       spawnWeight: 1
     spawnInterval: 1
-    maxDuration: 180
+    maxDuration: 150
     waveDelay: 20
     announcement:
       enabled: 1
@@ -6211,7 +6211,7 @@ MonoBehaviour:
       enabled: 0
       spawnWeight: 1
     spawnInterval: 1
-    maxDuration: 180
+    maxDuration: 150
     waveDelay: 60
     announcement:
       enabled: 1
@@ -6273,10 +6273,10 @@ MonoBehaviour:
     bossDropPrefab: {fileID: 0}
     healthMultiplier: 1
     speedMultiplier: 1
-  firstWaveDelay: 5
+  firstWaveDelay: 30
   playerTarget: {fileID: 465117679}
   maxLivingEnemies: 50
-  spawnAngle: 10
+  spawnAngle: 180
 --- !u!4 &178689488
 Transform:
   m_ObjectHideFlags: 0
@@ -37950,12 +37950,12 @@ MonoBehaviour:
     tip: "\uC81C\uC791\uCC3D\uC5D0\uC11C <color=#ffb35a>\uC81C\uC791</color>\uC744 \uB204\uB978 \uB4A4 <color=#ffb35a>\uB9C8\uC6B0\uC2A4 \uC67C\uCABD</color>\uC73C\uB85C \uC6D0\uD558\uB294 \uACF3\uC5D0 \uC124\uCE58\uD558\uC138\uC694. \uC801\uC774 \uC624\uBA74 \uD0C0\uC6CC\uAC00 \uC54C\uC544\uC11C \uACF5\uACA9\uD569\uB2C8\uB2E4."
     tutorialOnly: 0
   - title: "\uACBD\uCC30\uC11C\uB85C \uAC00\uAE30"
-    type: 2
+    type: 9
     materials: []
     enemyPrefab: {fileID: 0}
-    location: {fileID: 990819285}
-    radius: 3
-    zoneName: 
+    location: {fileID: 0}
+    radius: 1
+    zoneName: "\uACBD\uCC30\uC11C"
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
     amount: 1
@@ -37968,7 +37968,7 @@ MonoBehaviour:
       amount: 4
     tip: "\uD50C\uB808\uC774\uC5B4 \uC606\uC758 <color=#7fdcff>\uD558\uB298\uC0C9 \uD654\uC0B4\uD45C</color>\uAC00 \uAC00\uB9AC\uD0A4\uB294 \uBC29\uD5A5\uC73C\uB85C \uAC00\uC138\uC694."
     tutorialOnly: 0
-  - title: "\uACBD\uCC30\uC11C \uC5F4\uC1E0 \uCC3E\uAE30"
+  - title: "\uACF5\uC7A5 \uC5F4\uC1E0 \uCC3E\uAE30"
     type: 8
     materials: []
     enemyPrefab: {fileID: 0}
@@ -37987,7 +37987,7 @@ MonoBehaviour:
       amount: 5
     - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
       amount: 5
-    tip: "\uACBD\uCC30\uC11C \uC548 <color=#ffb35a>\uCC45\uC0C1</color> \uADFC\uCC98\uC5D0\uC11C <color=#ffb35a>F</color>\uB97C \uB20C\uB7EC \uACF5\uC7A5 \uC5F4\uC1E0\uB97C \uC8FC\uC6B0\uC138\uC694."
+    tip: "\uACBD\uCC30\uC11C \uC548 <color=#ffb35a>\uCC45\uC0C1</color> \uADFC\uCC98\uC5D0\uC11C <color=#ffb35a>F</color>\uB97C \uB20C\uB7EC \uACBD\uCC30\uC11C \uC5F4\uC1E0\uB97C \uC8FC\uC6B0\uC138\uC694."
     tutorialOnly: 0
   - title: "\uACF5\uC7A5\uC73C\uB85C \uAC00\uAE30"
     type: 9
