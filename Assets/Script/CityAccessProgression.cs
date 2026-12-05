@@ -223,6 +223,7 @@ public sealed class CityAccessProgression : MonoBehaviour
             walls.RemoveTileFlags(door.cell, TileFlags.LockColor);
             walls.SetColor(door.cell, Color.clear);
         }
+        EnemyNavigator.Invalidate();   // 열린 문을 적 길찾기 격자에 반영
         Notify(success);
         return true;
     }
