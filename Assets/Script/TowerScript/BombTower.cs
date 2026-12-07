@@ -33,18 +33,19 @@ public sealed class BombTower : MonoBehaviour
         if (cooldown > 0f) return;
         var candidates = TowerTargeting.Candidates;
         candidates.Clear();
+        Vector3 origin = firePoint != null ? firePoint.position : transform.position;
+        if (!TowerSight.CanSee(transform.position, origin)) return;
         foreach (Collider2D collider in Physics2D.OverlapCircleAll(transform.position, Range))
         {
             Enemy enemy = collider.GetComponentInParent<Enemy>();
             if (enemy == null || !enemy.IsTargetable) continue;
-            if (!TowerSight.CanSee(transform.position, enemy)) continue;   // 벽 너머 적은 제외
+            if (!TowerSight.CanSee(transform.position, enemy) || !TowerSight.CanSee(origin, enemy)) continue;
             if (!candidates.Contains(enemy)) candidates.Add(enemy);
         }
         // 둔화탄으로 지시된 적 먼저, 없으면 가장 가까운 적
         Enemy target = TowerTargeting.Pick(lastTarget, candidates, transform.position);
         lastTarget = target;
         if (target == null) return;
-        Vector3 origin = firePoint != null ? firePoint.position : transform.position;
         Vector3 destination = target.transform.position;
         destination.z = origin.z;
         BombProjectile projectile = new GameObject("Bomb").AddComponent<BombProjectile>();
@@ -69,9 +70,14 @@ public sealed class BombTower : MonoBehaviour
 
     private void OnMouseDown()
     {
-        if (PauseManager.IsPaused || rangeCircle == null) return;
-        rangeCircle.SetActive(!rangeCircle.activeSelf);
-        UpdateRange();
+        stats.ToggleSelection(SetRangeVisible);
+    }
+
+    private void SetRangeVisible(bool visible)
+    {
+        if (rangeCircle == null) return;
+        rangeCircle.SetActive(visible);
+        if (visible) UpdateRange();
     }
 
     private void OnDrawGizmosSelected()

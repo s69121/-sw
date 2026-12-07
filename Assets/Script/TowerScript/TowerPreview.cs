@@ -67,11 +67,11 @@ public class TowerPreview : MonoBehaviour
 
         transform.position = mousePos;
 
-        // 벽 / 장애물 / 맵 밖 / 다른 타워 근처면 빨갛게 표시하고 설치 불가
+        // 설치할 수 없는 위치는 빨갛게 표시
         bool valid = TowerPlacementRules.CanPlace(mousePos, out string reason);
         Tint(valid ? validColor : invalidColor);
 
-        if (canInstall && mouse.leftButton.wasPressedThisFrame)
+        if (canInstall && mouse.leftButton.wasPressedThisFrame && !TowerStat.PointerOverDeleteButton)
         {
             if (!valid)
             {

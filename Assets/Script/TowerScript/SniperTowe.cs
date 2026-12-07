@@ -15,7 +15,6 @@ public class SniperTowe : MonoBehaviour
     public float bulletSize = 0.1f;
     public Transform firePoint;
     public GameObject rangeCircle;
-    private bool showRange = false;
 
     private Enemy target;
     public float attackTimer;
@@ -44,10 +43,7 @@ public class SniperTowe : MonoBehaviour
         transform.rotation = Quaternion.RotateTowards( transform.rotation,  targetRotation,  rotateSpeed * Time.deltaTime);
 
         if (attackTimer >= attackInterval)
-        {
             Attack();
-            attackTimer = 0f;
-        }
     }
 
     void FindTarget()
@@ -69,8 +65,10 @@ public class SniperTowe : MonoBehaviour
     void Attack()
     {
         if (target == null) return;
-        Vector2 start = firePoint.position;
+        Vector2 start = firePoint != null ? firePoint.position : transform.position;
         Vector2 end = target.transform.position;
+        if (!TowerSight.CanSee(transform.position, start) || !TowerSight.CanSee(start, end)) return;
+        attackTimer = 0f;
         Vector2 direction = end - start;
         float distance = direction.magnitude;
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
@@ -100,8 +98,7 @@ public class SniperTowe : MonoBehaviour
 
     void OnMouseDown()
     {
-        showRange = !showRange;
-        rangeCircle.SetActive(showRange);
+        stats.ToggleSelection(rangeCircle.SetActive);
     }
 
     void UpdateRangeSize()

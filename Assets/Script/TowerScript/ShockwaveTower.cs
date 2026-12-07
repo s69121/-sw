@@ -59,6 +59,14 @@ public sealed class ShockwaveTower : MonoBehaviour
         pulseRadius = Range;
         if (pulseRadius <= 0f) return;
 
+        foreach (Collider2D collider in Physics2D.OverlapCircleAll(transform.position, pulseRadius))
+        {
+            Enemy enemy = collider.GetComponentInParent<Enemy>();
+            if (enemy != null && enemy.IsTargetable && TowerSight.CanSee(transform.position, enemy))
+                hitEnemies.Add(enemy);
+        }
+        if (hitEnemies.Count == 0) return;
+
         pulseTimeRemaining = pulseDuration;
         UpdatePulseVisual(0f);
 
@@ -80,12 +88,9 @@ public sealed class ShockwaveTower : MonoBehaviour
         towerSound?.PlayAttackSound();
 
         float damage = Mathf.Max(0f, stats.Damage * stats.DamagePlus);
-        foreach (Collider2D collider in Physics2D.OverlapCircleAll(transform.position, pulseRadius))
+        foreach (Enemy enemy in hitEnemies)
         {
-            if (collider == null) continue;
-            Enemy enemy = collider.GetComponentInParent<Enemy>();
             if (enemy == null || !enemy.IsTargetable) continue;
-            if (!TowerSight.CanSee(transform.position, enemy) || !hitEnemies.Add(enemy)) continue;   // 충격파도 벽을 넘지 않음
             enemy.TakeDamage(damage);
             if (enemy is DemonKingBoss boss) boss.ApplyBossSlow(slowAmount, slowDuration);
             else enemy.ApplySlow(slowAmount, slowDuration);
@@ -121,8 +126,13 @@ public sealed class ShockwaveTower : MonoBehaviour
 
     private void OnMouseDown()
     {
-        if (PauseManager.IsPaused || BossEntranceSequence.IsPlaying || rangeRing == null) return;
-        rangeRing.enabled = !rangeRing.enabled;
-        if (rangeRing.enabled) FitRing(rangeRing, Range);
+        stats.ToggleSelection(SetRangeVisible);
+    }
+
+    private void SetRangeVisible(bool visible)
+    {
+        if (rangeRing == null) return;
+        rangeRing.enabled = visible;
+        if (visible) FitRing(rangeRing, Range);
     }
 }

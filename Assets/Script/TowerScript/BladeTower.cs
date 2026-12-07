@@ -12,7 +12,6 @@ public class BladeTower : MonoBehaviour
     private float attackTimer;
 
     public GameObject rangeCircle;
-    private bool showRange = false;
 
     void Start()
     {
@@ -84,8 +83,7 @@ public class BladeTower : MonoBehaviour
 
     void OnMouseDown()
     {
-        showRange = !showRange;
-        rangeCircle.SetActive(showRange);
+        stats.ToggleSelection(rangeCircle.SetActive);
     }
 
     void UpdateRangeSize()

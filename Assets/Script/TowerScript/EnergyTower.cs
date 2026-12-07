@@ -156,9 +156,14 @@ public sealed class EnergyTower : MonoBehaviour
 
     private void OnMouseDown()
     {
-        if (PauseManager.IsPaused || BossEntranceSequence.IsPlaying || rangeRing == null) return;
-        rangeRing.enabled = !rangeRing.enabled;
-        if (rangeRing.enabled) FitRangeRing(Range);
+        stats.ToggleSelection(SetRangeVisible);
+    }
+
+    private void SetRangeVisible(bool visible)
+    {
+        if (rangeRing == null) return;
+        rangeRing.enabled = visible;
+        if (visible) FitRangeRing(Range);
     }
 
     private void FitRangeRing(float range)

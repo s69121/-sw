@@ -41,7 +41,7 @@ public sealed class PlayerMovement : MonoBehaviour
             gameObject.AddComponent<PlayerHealth>();
         wallMask = LayerMask.GetMask("BuildingWall", "MapBounds");
         lastSafePosition = body.position;
-        RefreshTowerCollisions();
+        RefreshEnemyTowerCollisions();
     }
 
     // 충돌체(발) 중심의 몸 기준 위치. 충돌체가 발에만 있으므로 벽 검사도 발 기준으로 함
@@ -124,7 +124,7 @@ public sealed class PlayerMovement : MonoBehaviour
         if (Time.time >= nextCollisionRefresh)
         {
             nextCollisionRefresh = Time.time + 0.1f;
-            RefreshTowerCollisions();
+            RefreshEnemyTowerCollisions();
         }
 
         if (Time.time < stunnedUntil)
@@ -138,10 +138,9 @@ public sealed class PlayerMovement : MonoBehaviour
         if (moveInput.sqrMagnitude > 0f) FacingDirection = moveInput.normalized;
     }
 
-    // 플레이어·몹·타워가 서로 밀지 않도록 충돌을 분리함.
-    private void RefreshTowerCollisions()
+    // 적과 타워 사이의 물리 충돌을 분리함.
+    private void RefreshEnemyTowerCollisions()
     {
-        Collider2D[] playerColliders = GetComponentsInChildren<Collider2D>();
         Enemy[] enemies = FindObjectsByType<Enemy>();
         foreach (TowerStat tower in FindObjectsByType<TowerStat>())
         {
@@ -149,8 +148,6 @@ public sealed class PlayerMovement : MonoBehaviour
             {
                 if (towerColliders.Add(towerCollider))
                 {
-                    foreach (Collider2D playerCollider in playerColliders)
-                        Physics2D.IgnoreCollision(playerCollider, towerCollider);
                     foreach (Enemy enemy in enemies)
                         foreach (Collider2D enemyCollider in enemy.GetComponentsInChildren<Collider2D>())
                             Physics2D.IgnoreCollision(enemyCollider, towerCollider);

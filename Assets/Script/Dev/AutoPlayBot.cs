@@ -412,9 +412,7 @@ public class AutoPlayBot : MonoBehaviour
     {
         foreach (var s in towerSlots)
         {
-            bool taken = false;
-            foreach (var t in myTowers) if (t != null && Vector2.Distance(t.transform.position, s) < 0.8f) taken = true;
-            if (!taken) return s;
+            if (TowerPlacementRules.CanPlace(s)) return s;
         }
         return null;
     }

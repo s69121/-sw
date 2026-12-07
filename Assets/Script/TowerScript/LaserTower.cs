@@ -51,10 +51,9 @@ public sealed class LaserTower : MonoBehaviour
 
         if (chargeRemaining > 0f)
         {
-            if (chargingTarget == null || !chargingTarget.IsTargetable)
+            if (!CanFireAt(chargingTarget))
             {
-                chargeRemaining = 0f;
-                if (visuals != null) visuals.Stop();
+                CancelCharge();
                 return;
             }
             chargeRemaining -= Time.deltaTime;
@@ -69,7 +68,7 @@ public sealed class LaserTower : MonoBehaviour
         if (direction.sqrMagnitude > 0.0001f)
             transform.rotation = Quaternion.RotateTowards(transform.rotation,
                 Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f), rotateSpeed * Time.deltaTime);
-        if (cooldown <= 0f && Vector2.Angle(transform.up, direction) < 3f)
+        if (cooldown <= 0f && Vector2.Angle(transform.up, direction) < 3f && CanFireAt(target))
         {
             chargingTarget = target;
             chargeRemaining = Mathf.Max(0f, chargeDuration);
@@ -92,6 +91,19 @@ public sealed class LaserTower : MonoBehaviour
         // 둔화탄으로 지시된 적 먼저, 없으면 가장 가까운 적
         lastTarget = TowerTargeting.Pick(lastTarget, candidates, transform.position);
         return lastTarget;
+    }
+
+    private bool CanFireAt(Enemy target) =>
+        target != null && target.IsTargetable &&
+        TowerSight.CanSee(transform.position, target) &&
+        TowerSight.CanSee(transform.position, Origin) &&
+        TowerSight.CanSee(Origin, target);
+
+    private void CancelCharge()
+    {
+        chargeRemaining = 0f;
+        chargingTarget = null;
+        if (visuals != null) visuals.Stop();
     }
 
     private void Fire()
@@ -130,7 +142,7 @@ public sealed class LaserTower : MonoBehaviour
         foreach (Collider2D collider in Physics2D.OverlapBoxAll(center, new Vector2(width, length), transform.eulerAngles.z))
         {
             Enemy enemy = collider.GetComponentInParent<Enemy>();
-            if (enemy != null && enemy.IsTargetable && hitEnemies.Add(enemy))
+            if (CanFireAt(enemy) && hitEnemies.Add(enemy))
                 enemy.TakeDamage(Mathf.Max(0f, stats.Damage * stats.DamagePlus));
         }
 
@@ -151,14 +163,19 @@ public sealed class LaserTower : MonoBehaviour
 
     private void OnMouseDown()
     {
-        if (PauseManager.IsPaused || rangeCircle == null || stats == null) return;
+        stats.ToggleSelection(SetRangeVisible);
+    }
+
+    private void SetRangeVisible(bool visible)
+    {
+        if (rangeCircle == null) return;
         SpriteRenderer renderer = rangeCircle.GetComponent<SpriteRenderer>();
-        if (renderer != null && renderer.sprite != null)
+        if (visible && renderer != null && renderer.sprite != null)
         {
             float scale = Range * 2f / Mathf.Max(0.001f, renderer.sprite.bounds.size.x);
             rangeCircle.transform.localScale = new Vector3(scale, scale, 1f);
         }
-        rangeCircle.SetActive(!rangeCircle.activeSelf);
+        rangeCircle.SetActive(visible);
     }
 
     private void OnDisable()

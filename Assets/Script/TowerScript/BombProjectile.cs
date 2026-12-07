@@ -50,6 +50,12 @@ public sealed class BombProjectile : MonoBehaviour
 
     private void Explode()
     {
+        if (!TowerSight.CanSee(start, destination))
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         exploded = true;
         elapsed = 0f;
         transform.SetPositionAndRotation(destination, Quaternion.identity);
@@ -64,7 +70,8 @@ public sealed class BombProjectile : MonoBehaviour
         {
             Enemy enemy = collider.GetComponentInParent<Enemy>();
             // 폭발도 벽을 넘지 않음 (벽 반대편 적은 피해 없음)
-            if (enemy != null && enemy.IsTargetable && TowerSight.CanSee(destination, enemy) && hit.Add(enemy))
+            if (enemy != null && enemy.IsTargetable && TowerSight.CanSee(start, enemy) &&
+                TowerSight.CanSee(destination, enemy) && hit.Add(enemy))
                 enemy.TakeDamage(damage);
         }
     }

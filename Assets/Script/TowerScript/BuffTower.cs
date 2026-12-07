@@ -18,7 +18,6 @@ public sealed class BuffTower : MonoBehaviour
     private float buffSoundTimer;
     private float refreshTimer;
     private float animationTime;
-    private bool emphasizeRange;
     private readonly Dictionary<TowerStat, float> applied = new Dictionary<TowerStat, float>();
     private readonly HashSet<TowerStat> inRange = new HashSet<TowerStat>();
     private readonly List<TowerStat> removed = new List<TowerStat>();
@@ -35,7 +34,9 @@ public sealed class BuffTower : MonoBehaviour
     public int AffectedTowerCount => applied.Count;
     private void Awake()
     {
+        stats = GetComponent<TowerStat>();
         towerSound = GetComponent<TowerSound>();
+        SetRangeVisible(false);
     }
 
     private void OnEnable() { refreshTimer = 0f; }
@@ -156,7 +157,7 @@ public sealed class BuffTower : MonoBehaviour
         if (auraRing != null)
         {
             Fit(auraRing, diameter);
-            auraRing.color = new Color(0.25f, 1f, 0.65f, emphasizeRange ? 0.65f : 0.2f);
+            auraRing.color = new Color(0.25f, 1f, 0.65f, 0.65f);
         }
         float phase = Mathf.Repeat(animationTime * 0.45f, 1f);
         if (pulseRing != null)
@@ -182,8 +183,14 @@ public sealed class BuffTower : MonoBehaviour
 
     private void OnMouseDown()
     {
-        if (PauseManager.IsPaused) return;
-        emphasizeRange = !emphasizeRange;
+        stats.ToggleSelection(SetRangeVisible);
+    }
+
+    private void SetRangeVisible(bool visible)
+    {
+        if (auraRing != null) auraRing.enabled = visible;
+        if (pulseRing != null) pulseRing.enabled = visible;
+        if (!visible) return;
         UpdateVisuals();
     }
 
