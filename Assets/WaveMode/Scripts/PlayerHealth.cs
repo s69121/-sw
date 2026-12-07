@@ -14,8 +14,15 @@ public sealed class PlayerHealth : MonoBehaviour
     [SerializeField, InspectorName("무적 시간(초)"), Min(0f)] private float invulnerabilityDuration = 0.3f;
     [SerializeField, InspectorName("무적 중 체력바 색상")] private Color invulnerabilityBarColor = new Color(0.35f, 0.8f, 1f);
 
+    [Header("피격 감속")]
+    [Tooltip("피격 시 감속 시간. 감속 중 재피격해도 시간 유지.")]
+    [SerializeField, InspectorName("감속 시간(초)"), Min(0f)] private float hitSlowDuration = 1f;
+    [Tooltip("피격 시 이동 속도 감소율. 20이면 20% 감소.")]
+    [SerializeField, InspectorName("이동 속도 감소율(%)"), Range(0f, 100f)] private float hitSlowPercent = 20f;
+
     private float currentHealth;
     private float lastHitTime = -999f;
+    private float hitSlowUntil;
     private EnemyHealthBar healthBar;
     private SpriteRenderer playerRenderer;
     private Color originalColor = Color.white;
@@ -26,6 +33,7 @@ public sealed class PlayerHealth : MonoBehaviour
     public float RegenPerSecond => regenPerSecond;
     public float RegenDelay => regenDelay;
     public Color InvulnerabilityBarColor => invulnerabilityBarColor;
+    public float HitSpeedMultiplier => Time.time < hitSlowUntil ? 1f - hitSlowPercent / 100f : 1f;
     public bool IsInvulnerable => currentHealth > 0f && Time.time - lastHitTime < invulnerabilityDuration;
 
     private void Awake()
@@ -49,6 +57,7 @@ public sealed class PlayerHealth : MonoBehaviour
         if (damage <= 0f || currentHealth <= 0f || IsInvulnerable) return false;
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         lastHitTime = Time.time;
+        if (Time.time >= hitSlowUntil) hitSlowUntil = Time.time + hitSlowDuration;
 
         AudioManager.Instance?.PlayPlayerHit();
 
