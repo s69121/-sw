@@ -239,6 +239,7 @@ public sealed class QuestManager : MonoBehaviour
             if (minimap == null || minimap.Panel == null) return;
             tracker = new QuestTrackerUI(minimap.Panel);
             dirty = true;
+            questNoticeShown = false;
             urgentShown = null;
             bountyShown = null;
         }
@@ -249,6 +250,7 @@ public sealed class QuestManager : MonoBehaviour
         UpdateUrgentQuest();
         UpdateBounty();
 
+        if (UpdateQuestNotice()) return;
         if (!dirty) return;
         dirty = false;
         if (questIndex >= quests.Length)
@@ -723,8 +725,57 @@ public sealed class QuestManager : MonoBehaviour
         if (++progress >= Mathf.Max(1, quest.amount)) Advance();
     }
 
+    // ───── 퀘스트 완료 알림: 퀘스트 창에 잠깐 '퀘스트 완료! + 보상'을 보여 줌 (게임은 멈추지 않음) ─────
+    [Header("퀘스트 완료 알림")]
+    [Tooltip("퀘스트를 끝냈을 때 퀘스트 창에 '퀘스트 완료!'와 받은 보상을 보여 줄 시간(초). 0이면 알림 없음")]
+    [SerializeField, InspectorName("완료 알림 시간(초)"), Min(0f)] private float questNoticeSeconds = 2.5f;
+
+    private float questNoticeUntil;
+    private bool questNoticeShown;
+    private readonly List<string> questNoticeTitles = new List<string>();
+    private readonly List<string> questNoticeRewards = new List<string>();
+
+    private void NoticeQuestComplete(QuestDefinition quest)
+    {
+        if (quest == null || questNoticeSeconds <= 0f) return;
+        if (Time.unscaledTime >= questNoticeUntil) { questNoticeTitles.Clear(); questNoticeRewards.Clear(); }
+        // 여러 퀘스트가 한꺼번에 끝나면 (이미 해 둔 것 인정) 한 알림에 모아서 보여 줌
+        questNoticeTitles.Add(string.IsNullOrWhiteSpace(quest.title) ? "퀘스트" : quest.title);
+        if (quest.rewards != null)
+            foreach (var r in quest.rewards)
+                if (r?.item != null && r.amount > 0)
+                    questNoticeRewards.Add(ItemLabel(r.item) + (r.item.itemType == ItemType.Tower ? "" : $" {r.amount}"));
+        questNoticeUntil = Time.unscaledTime + questNoticeSeconds;
+        questNoticeShown = false;
+        AudioManager.Instance?.PlayItemPickup();
+    }
+
+    // 알림을 보여 주는 중이면 true (그동안 다음 퀘스트 표시는 잠깐 미룸)
+    private bool UpdateQuestNotice()
+    {
+        if (Time.unscaledTime < questNoticeUntil)
+        {
+            if (!questNoticeShown)
+            {
+                questNoticeShown = true;
+                string body = string.Join(", ", questNoticeTitles);
+                if (questNoticeRewards.Count > 0)
+                    body += $"\n<color=#ffd166>+ {string.Join(", ", questNoticeRewards)}</color>";
+                tracker.Show("퀘스트 완료!", body);   // 제목 칸은 색 태그를 지원하지 않음
+            }
+            return true;
+        }
+        if (questNoticeShown)
+        {
+            questNoticeShown = false;
+            dirty = true;   // 알림이 끝나면 다음 퀘스트를 보여 줌
+        }
+        return false;
+    }
+
     private void Advance()
     {
+        NoticeQuestComplete(Current);
         var rewards = Current?.rewards;
         questIndex++;
         BeginCurrentQuest();
