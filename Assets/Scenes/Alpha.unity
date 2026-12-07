@@ -5911,7 +5911,7 @@ Tilemap:
     m_Data: {r: 1, g: 1, b: 1, a: 1}
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.68, g: 0.72, b: 0.77, a: 1}
   m_Origin: {x: -1, y: -1, z: 0}
   m_Size: {x: 134, y: 134, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
@@ -19050,7 +19050,7 @@ Tilemap:
     m_Data: {r: 1, g: 1, b: 1, a: 1}
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.84, g: 0.86, b: 0.89, a: 1}
   m_Origin: {x: 0, y: 0, z: 0}
   m_Size: {x: 132, y: 132, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
@@ -36119,7 +36119,7 @@ Tilemap:
     m_Data: {r: 1, g: 1, b: 1, a: 1}
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.79, g: 0.82, b: 0.87, a: 1}
   m_Origin: {x: 6, y: 6, z: 0}
   m_Size: {x: 120, y: 120, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
@@ -215041,7 +215041,7 @@ Tilemap:
     m_Data: {r: 1, g: 1, b: 1, a: 1}
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.75, g: 0.79, b: 0.83, a: 1}
   m_Origin: {x: 0, y: 0, z: 0}
   m_Size: {x: 132, y: 132, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}

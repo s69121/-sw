@@ -158,10 +158,10 @@ public static class CityMapGenerator
         gridObj.transform.SetParent(root.transform, false);
         gridObj.transform.position = new Vector3(-half, -half, 0f);
 
-        ground = CreateTilemap(gridObj.transform, "Ground", -100);
-        decor = CreateTilemap(gridObj.transform, "Decor", -60);
-        walls = CreateTilemap(gridObj.transform, "BuildingWalls", -50);
-        border = CreateTilemap(gridObj.transform, "Border", -50);
+        ground = CreateTilemap(gridObj.transform, "Ground", -100, new Color(0.75f, 0.79f, 0.83f));
+        decor = CreateTilemap(gridObj.transform, "Decor", -60, new Color(0.84f, 0.86f, 0.89f));
+        walls = CreateTilemap(gridObj.transform, "BuildingWalls", -50, new Color(0.79f, 0.82f, 0.87f));
+        border = CreateTilemap(gridObj.transform, "Border", -50, new Color(0.68f, 0.72f, 0.77f));
 
         // 벽/울타리/창살: 플레이어와 적 모두 막는 충돌체 (레이어 BuildingWall)
         walls.gameObject.layer = wallLayer;
@@ -201,14 +201,16 @@ public static class CityMapGenerator
         border.CompressBounds();
     }
 
-    private static Tilemap CreateTilemap(Transform parent, string name, int order)
+    private static Tilemap CreateTilemap(Transform parent, string name, int order, Color tint)
     {
         GameObject obj = new GameObject(name, typeof(Tilemap), typeof(TilemapRenderer));
         obj.transform.SetParent(parent, false);
         TilemapRenderer r = obj.GetComponent<TilemapRenderer>();
         r.sortingOrder = order;
         r.mode = TilemapRenderer.Mode.Individual; // 2칸짜리 스프라이트(자동차/컨테이너)가 잘리지 않게
-        return obj.GetComponent<Tilemap>();
+        Tilemap tilemap = obj.GetComponent<Tilemap>();
+        tilemap.color = tint;
+        return tilemap;
     }
 
     private static void AddBox(GameObject obj, Vector2 center, Vector2 size)
