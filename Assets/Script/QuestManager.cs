@@ -16,7 +16,8 @@ public enum QuestType
     [InspectorName("아이템 획득 (열쇠 등)")] ObtainItem,
     [InspectorName("구역 도착 (공장·연구소 등)")] ReachZone,
     [InspectorName("연구 일지 읽기")] ReadJournal,
-    [InspectorName("빠른 제작으로 설치 (Z/X/R)")] QuickPlaceTower   // 맨 뒤에만 추가할 것 (씬에 숫자로 저장됨)
+    [InspectorName("빠른 제작으로 설치 (Z/X/R)")] QuickPlaceTower,
+    [InspectorName("둔화탄으로 적 맞히기 (좌클릭)")] SlowShotEnemy   // 맨 뒤에만 추가할 것 (씬에 숫자로 저장됨)
 }
 
 [Serializable]
@@ -46,7 +47,7 @@ public sealed class QuestDefinition
     [InspectorName("완료 보상")] public QuestReward[] rewards = Array.Empty<QuestReward>();
     [Tooltip("이 퀘스트가 진행 중일 때 화면 아래 TIP 상자에 보여 줄 방법 안내. 비우면 TIP 없음")]
     [InspectorName("TIP 안내"), TextArea(1, 3)] public string tip;
-    [Tooltip("체크하면 한 번 끝낸 뒤 '다시 도전' 때는 건너뜀 (게임을 껐다 켜면 다시 나옴)")]
+    [Tooltip("튜토리얼 퀘스트 표시 (시작할 때 튜토리얼 자막 재생에 사용). '다시 도전' 때도 건너뛰지 않음")]
     [InspectorName("튜토리얼 퀘스트")] public bool tutorialOnly;
 }
 
@@ -56,21 +57,15 @@ public sealed class QuestManager : MonoBehaviour
 {
     public static QuestManager Instance { get; private set; }
 
-    // 튜토리얼 퀘스트를 한 번 끝냈는지 (다시 도전 시 건너뛰기용)
-    private static bool tutorialSeen;
-
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
-        tutorialSeen = false;
-        tutorialWavesReleased = false;
         HoldingWaves = false;
     }
 
     // ───── 튜토리얼 웨이브 대기: '빠른 설치' 퀘스트를 끝낼 때까지 웨이브(첫 준비 카운트다운 포함)를 시작하지 않음 ─────
     // WaveSystem은 처음 켜질 때(Start) 카운트다운을 시작하므로, Awake에서 꺼 두었다가 퀘스트가 끝나면 켬.
-    // '다시 도전' 때는 이미 한 번 풀렸으므로 기다리지 않음.
-    private static bool tutorialWavesReleased;
+    // '다시 도전' 때도 처음 시작한 것처럼 튜토리얼(퀘스트·이동 제한·웨이브 대기)을 다시 진행함.
     public static bool HoldingWaves { get; private set; }   // WaveTimerUI가 '튜토리얼 진행 중' 표시에 사용
 
     [Header("튜토리얼 웨이브 대기")]
@@ -82,7 +77,7 @@ public sealed class QuestManager : MonoBehaviour
     private void HoldWavesIfNeeded()
     {
         HoldingWaves = false;
-        if (!enabled || !holdWavesForTutorial || tutorialWavesReleased) return;   // 퀘스트가 꺼져 있으면 풀어 줄 수 없으니 막지 않음
+        if (!enabled || !holdWavesForTutorial) return;   // 퀘스트가 꺼져 있으면 풀어 줄 수 없으니 막지 않음
         int gate = WaveGateQuestIndex;
         if (gate < 0 || questIndex > gate) return;
         if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
@@ -91,11 +86,69 @@ public sealed class QuestManager : MonoBehaviour
         HoldingWaves = true;
     }
 
+    // ───── 튜토리얼 건너뛰기 (TutorialSkipButton) ─────
+    // '빠른 설치'까지의 퀘스트를 한 번에 끝냄. 손해 보지 않도록
+    //   - 건너뛴 퀘스트의 보상을 모두 지급
+    //   - 시작 지점(이동 제한 구역) 바닥의 설계도·재료를 바로 인벤토리로
+    // 웨이브 대기·이동 제한은 다음 Update에서 자동으로 풀림 (ReleaseWavesIfReady / TutorialBoundary)
+    public bool CanSkipTutorial => isActiveAndEnabled && HoldingWaves && questIndex <= WaveGateQuestIndex;
+
+    public void SkipTutorial()
+    {
+        if (!CanSkipTutorial) return;
+        int gate = WaveGateQuestIndex;
+
+        // 받을 것 모으기 (같은 아이템은 합침, 순서 유지)
+        var order = new List<ItemData>();
+        var totals = new Dictionary<ItemData, int>();
+        void Collect(ItemData item, int amount)
+        {
+            if (item == null || amount <= 0) return;
+            if (!totals.ContainsKey(item)) { totals[item] = 0; order.Add(item); }
+            totals[item] += amount;
+        }
+
+        for (int i = questIndex; i <= gate && i < quests.Length; i++)
+            if (quests[i]?.rewards != null)
+                foreach (var r in quests[i].rewards) Collect(r?.item, r?.amount ?? 0);
+
+        // 시작 지점 바닥 아이템 (튜토리얼용 설계도·재료)
+        Rect area = TutorialBoundary.Active ? TutorialBoundary.Area : new Rect(-6f, -6f, 12f, 12f);
+        foreach (ItemPickup p in FindObjectsByType<ItemPickup>())
+        {
+            if (p == null || p.itemData == null || p.amount <= 0 || !area.Contains(p.transform.position)) continue;
+            Collect(p.itemData, p.amount);
+            Destroy(p.gameObject);
+        }
+
+        var rewardNames = new List<string>();
+        foreach (ItemData item in order)
+        {
+            pendingRewards.Add(new InventorySlot(item, totals[item]));
+            rewardNames.Add(ItemLabel(item) + (item.itemType == ItemType.Tower ? "" : $" {totals[item]}"));
+        }
+        nextRewardAttempt = 0f;
+
+        questIndex = gate + 1;
+        BeginCurrentQuest();
+
+        // 완료 알림: '튜토리얼 건너뜀' + 받은 것
+        if (questNoticeSeconds > 0f)
+        {
+            questNoticeTitles.Clear();
+            questNoticeRewards.Clear();
+            questNoticeTitles.Add("튜토리얼 건너뜀");
+            questNoticeRewards.AddRange(rewardNames);
+            questNoticeUntil = Time.unscaledTime + questNoticeSeconds + 1f;
+            questNoticeShown = false;
+        }
+        AudioManager.Instance?.PlayItemPickup();
+    }
+
     private void ReleaseWavesIfReady()
     {
         if (!HoldingWaves || questIndex <= WaveGateQuestIndex) return;
         HoldingWaves = false;
-        tutorialWavesReleased = true;
         if (waveSystem != null) waveSystem.enabled = true;   // 여기서 WaveSystem.Start → 준비 카운트다운 시작
     }
 
@@ -738,6 +791,7 @@ public sealed class QuestManager : MonoBehaviour
 
     public void RecordEnemyDefeat(Enemy enemy)
     {
+        if (TutorialTargetPractice.IsDummy(enemy)) return;   // 튜토리얼 연습용 고블린은 점수·퀘스트 집계 없음
         RecordBounty(enemy);
 
         // 보스는 한 번만 나오므로 처치 기록을 남겨 둠 (그 퀘스트 차례가 되기 전에 잡아도 인정)
@@ -751,6 +805,20 @@ public sealed class QuestManager : MonoBehaviour
     }
 
     private bool everQuickPlaced;
+
+    // 둔화탄 퀘스트: 퀘스트가 뜬 뒤 둔화탄으로 맞힌 '서로 다른 적' 수 (같은 적을 여러 번 맞혀도 1)
+    private readonly HashSet<Enemy> slowShotEnemies = new HashSet<Enemy>();
+
+    // PlayerAttack이 둔화탄으로 적을 맞혔을 때 호출 (= 타워에게 표적 지시)
+    public void RecordSlowShot(Enemy enemy)
+    {
+        var quest = Current;
+        if (enemy == null || quest?.type != QuestType.SlowShotEnemy) return;
+        if (!slowShotEnemies.Add(enemy)) return;
+        progress = Mathf.Min(slowShotEnemies.Count, Mathf.Max(1, quest.amount));
+        dirty = true;
+        if (progress >= Mathf.Max(1, quest.amount)) Advance();
+    }
 
     // quick = 빠른 제작(Z/X/R)으로 시작한 설치인지
     public void RecordTowerPlacement(GameObject prefab, bool quick = false)
@@ -863,14 +931,7 @@ public sealed class QuestManager : MonoBehaviour
 
     private void BeginCurrentQuest()
     {
-        // 다시 도전: 이미 본 튜토리얼 퀘스트는 건너뜀
-        while (tutorialSeen && Current != null && Current.tutorialOnly) questIndex++;
-
-        // 튜토리얼 뒤의 일반 퀘스트에 도달하면 튜토리얼을 본 것으로 기록
-        if (Current != null && !Current.tutorialOnly)
-            for (int i = 0; i < questIndex; i++)
-                if (quests[i] != null && quests[i].tutorialOnly) { tutorialSeen = true; break; }
-
+        // '다시 도전' 때도 튜토리얼 퀘스트를 건너뛰지 않음 (처음 시작한 것처럼)
         progress = 0;
         mapSeen = 0f;
         var quest = Current;
@@ -880,6 +941,7 @@ public sealed class QuestManager : MonoBehaviour
         creditOwnedMaterials = quest?.type == QuestType.CollectMaterials;
         // 빠른 설치 퀘스트는 퀘스트가 뜬 뒤에 한 설치만 인정 (앞 퀘스트에서 R로 지었으면 퀘스트가 보이기도 전에 끝나 버림)
         if (quest?.type == QuestType.QuickPlaceTower) everQuickPlaced = false;
+        slowShotEnemies.Clear();
         dirty = true;
     }
 
@@ -993,6 +1055,8 @@ public sealed class QuestManager : MonoBehaviour
                 return "E → 타워 탭에서 설계도 선택";
             case QuestType.QuickPlaceTower:
                 return "Z/X로 설계도 고르기 → R → 클릭으로 설치  0/1";
+            case QuestType.SlowShotEnemy:
+                return $"좌클릭 둔화탄으로 적 맞히기  {progress}/{Mathf.Max(1, quest.amount)}\n맞힌 적은 느려지고 타워가 먼저 공격해요";
             case QuestType.TrackItem:
                 return "제작창의 재료 그림 누르기";
             case QuestType.OpenMap:

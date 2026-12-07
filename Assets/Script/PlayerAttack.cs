@@ -32,11 +32,12 @@ public class PlayerAttack : MonoBehaviour
     [InspectorName("탄 색")] public Color projectileColor = new Color(0.55f, 0.85f, 1f);
     [InspectorName("둔화 표시 색")] public Color slowColor = new Color(0.35f, 0.7f, 1f);
     [InspectorName("발밑 원 크기")] public float ringSize = 0.9f;
+    [InspectorName("손 위치 (몸 가운데에서 거리)"), Min(0f)] public float handOffset = 0.28f;
     [InspectorName("발사 소리")] public AudioClip fireSound;
     [InspectorName("소리 크기"), Range(0f, 1f)] public float fireVolume = 0.35f;
 
     private struct Shot { public Transform tr; public Vector2 dir; public float travelled; }
-    private struct Spark { public Transform tr; public SpriteRenderer sr; public Vector2 vel; public float age; public Color color; }
+    private struct Spark { public Transform tr; public SpriteRenderer sr; public Vector2 vel; public float age; public Color color; public float size; public float life; public bool grow; }
     private class Ring { public SpriteRenderer sr; public float until; public float duration; }
 
     private readonly List<Shot> shots = new List<Shot>();
@@ -60,6 +61,7 @@ public class PlayerAttack : MonoBehaviour
     private SettingsWindow settings;
     private WaveSystem wave;
     private AudioSource audioSource;
+    private PlayerAnimation anim;
 
     private void Start()
     {
@@ -123,14 +125,23 @@ public class PlayerAttack : MonoBehaviour
     public void Fire(Vector2 target)
     {
         // 탄은 플레이어 몸 가운데에서 나감 (충돌체는 발 부분만 있음)
-        Vector2 origin = playerSprite != null ? (Vector2)playerSprite.bounds.center
+        // (던지는 동작 중에는 원래 그림이 잠깐 꺼지므로 그때는 겉모습 그림 기준)
+        SpriteRenderer shown = playerSprite != null && !playerSprite.enabled ? anim?.ThrowVisual : playerSprite;
+        Vector2 origin = shown != null ? (Vector2)shown.bounds.center
             : body != null ? (Vector2)body.bounds.center : (Vector2)transform.position;
         Vector2 dir = target - origin;
         if (dir.sqrMagnitude < 0.0001f) return;
         dir.Normalize();
         cooldown = fireInterval;
 
-        var sr = NewSprite("PlayerShot", DotSprite(), projectileColor, origin, projectileSize, 5);
+        // 던지는 동작 + 손 위치(몸 가운데에서 겨눈 쪽으로 조금)에서 번쩍
+        if (anim == null) anim = GetComponent<PlayerAnimation>();
+        if (anim != null) anim.PlayThrow(dir);
+        Vector2 hand = origin + dir * handOffset;
+        if (Physics2D.Linecast(origin, hand, wallMask).collider != null) hand = origin;   // 벽에 붙어 있으면 몸 가운데에서
+        SpawnMuzzleFlash(hand, dir);
+
+        var sr = NewSprite("PlayerShot", DotSprite(), projectileColor, hand, projectileSize, 5);
         shots.Add(new Shot { tr = sr.transform, dir = dir });
 
         if (fireSound != null)
@@ -183,6 +194,7 @@ public class PlayerAttack : MonoBehaviour
             enemy.ApplySlow(slow, slowDuration);
             TowerTargeting.MarkTarget(enemy, slowDuration);   // 타워에게 '이 적 먼저' 지시
             ShowRing(enemy);
+            QuestManager.Instance?.RecordSlowShot(enemy);      // '둔화탄으로 적 맞히기' 퀘스트
         }
         SpawnSparks(point, slowColor);
         if (damage > 0f) enemy.TakeDamage(boss ? damage * bossDamageMultiplier : damage);
@@ -198,7 +210,25 @@ public class PlayerAttack : MonoBehaviour
             float a = baseAngle + i * Mathf.PI * 2f / count;
             float speed = Random.Range(2.2f, 3.4f);
             var sr = NewSprite("SlowSpark", DotSprite(), color, point, projectileSize * 0.6f, 6);
-            sparks.Add(new Spark { tr = sr.transform, sr = sr, vel = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * speed, color = color });
+            sparks.Add(new Spark { tr = sr.transform, sr = sr, vel = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * speed, color = color,
+                                   size = projectileSize * 0.6f, life = SparkLife });
+        }
+    }
+
+    // ───────── 쏘는 순간: 손에서 번쩍 + 앞쪽으로 작은 튀김 ─────────
+    private void SpawnMuzzleFlash(Vector2 hand, Vector2 dir)
+    {
+        Color glow = Color.Lerp(projectileColor, Color.white, 0.5f);
+        var flash = NewSprite("ThrowFlash", DotSprite(), glow, hand, projectileSize * 1.1f, 6);
+        sparks.Add(new Spark { tr = flash.transform, sr = flash, vel = dir * 0.6f, color = glow,
+                               size = projectileSize * 1.1f, life = 0.1f, grow = true });
+        float baseAngle = Mathf.Atan2(dir.y, dir.x);
+        for (int i = -1; i <= 1; i++)
+        {
+            float a = baseAngle + i * 0.45f;
+            var sr = NewSprite("ThrowSpark", DotSprite(), projectileColor, hand, projectileSize * 0.45f, 6);
+            sparks.Add(new Spark { tr = sr.transform, sr = sr, vel = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Random.Range(2.5f, 3.5f),
+                                   color = projectileColor, size = projectileSize * 0.45f, life = 0.16f });
         }
     }
 
@@ -209,10 +239,10 @@ public class PlayerAttack : MonoBehaviour
             Spark s = sparks[i];
             if (s.tr == null) { sparks.RemoveAt(i); continue; }
             s.age += Time.deltaTime;
-            float t = s.age / SparkLife;
+            float t = s.age / Mathf.Max(0.01f, s.life);
             if (t >= 1f) { Destroy(s.tr.gameObject); sparks.RemoveAt(i); continue; }
             s.tr.position += (Vector3)(s.vel * Time.deltaTime * (1f - t));
-            s.tr.localScale = Vector3.one * projectileSize * 0.6f * (1f - t * 0.5f);
+            s.tr.localScale = Vector3.one * s.size * (s.grow ? 1f + t * 0.6f : 1f - t * 0.5f);   // 번쩍임은 커지며 사라짐
             Color c = s.color; c.a = 1f - t; s.sr.color = c;
             sparks[i] = s;
         }

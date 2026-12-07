@@ -38,7 +38,15 @@ public class HUDMiniMap : MonoBehaviour
     public float itemIconSize = 14f;
     public float blueprintIconSize = 18f;
     [Tooltip("설계도 / 위치 표시한 재료 주변의 반짝임 색")]
-    public Color itemGlowColor = new Color(1f, 0.85f, 0.25f, 0.85f);
+    public Color itemGlowColor = new Color(1f, 0.95f, 0.45f, 0.9f);   // 주황 테두리와 구분되게 밝은 노랑
+
+    [Header("M 지도에서 고른 재료 (추적)")]
+    [Tooltip("추적 중인 재료 아이콘 크기 (다른 재료보다 크게)")]
+    public float trackedIconSize = 22f;
+    [Tooltip("추적 중인 재료의 링·화살표 색 (설계도 금색과 구분되게 청록)")]
+    public Color trackedColor = new Color(0.3f, 0.92f, 1f, 0.95f);
+    [Tooltip("추적 중일 때 다른 아이템 아이콘의 투명도 (찾는 재료가 튀어 보이게)")]
+    [Range(0.1f, 1f)] public float dimOthersAlpha = 0.45f;
 
     [Header("색 (홀로그램 테마)")]
     public Color panelColor = ScreenKit.Hex(0x1b100c, 0.88f);
@@ -55,7 +63,7 @@ public class HUDMiniMap : MonoBehaviour
 
     private GameObject canvasRoot;
     public RectTransform Panel { get; private set; }
-    private RectTransform mapRect, dotLayer, cameraView;
+    private RectTransform mapRect, dotLayer, cameraView, tutorialArea;
     private RawImage mapImage;
     private Texture2D mapTexture;
     private Sprite circle;
@@ -72,7 +80,8 @@ public class HUDMiniMap : MonoBehaviour
 
     private Rect view;   // 지금 미니맵에 보이는 월드 영역
     private Sprite glowSprite;
-    private sealed class ItemMarker { public RectTransform root; public Image glow, icon; }
+    private sealed class ItemMarker { public RectTransform root, arrow; public Image glow, back, icon, arrowImage; }
+    private Sprite arrowSprite;
     private readonly List<ItemMarker> itemMarkers = new List<ItemMarker>();
     private readonly List<ItemPickup> pickups = new List<ItemPickup>();
     private float nextItemScan;
@@ -103,6 +112,7 @@ public class HUDMiniMap : MonoBehaviour
             if (CityMap.Instance == null) return;
             Build();
         }
+        if (CityMap.Instance == null) return;   // 씬 종료 중 (도시 맵이 먼저 사라짐)
 
         if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
         if (waveSystem != null && waveSystem.IsGameOver)
@@ -118,6 +128,7 @@ public class HUDMiniMap : MonoBehaviour
         UpdateEnemies();
         UpdateTowers();
         UpdateCameraView();
+        UpdateTutorialArea();
         playerDot.SetAsLastSibling();   // 플레이어가 항상 맨 위
     }
 
@@ -170,6 +181,12 @@ public class HUDMiniMap : MonoBehaviour
         cameraView = NewRect("CameraView", mapRect);
         cameraView.anchorMin = cameraView.anchorMax = cameraView.pivot = new Vector2(0.5f, 0.5f);
         BuildOutline(cameraView, cameraViewColor, 1.5f);
+
+        // 튜토리얼 이동 제한 범위 (TutorialBoundary가 켜져 있을 때만)
+        tutorialArea = NewRect("TutorialArea", mapRect);
+        tutorialArea.anchorMin = tutorialArea.anchorMax = tutorialArea.pivot = new Vector2(0.5f, 0.5f);
+        BuildOutline(tutorialArea, cornerColor, 1.5f);
+        tutorialArea.gameObject.SetActive(false);
 
         // 점 레이어
         dotLayer = NewRect("Dots", mapRect);
@@ -260,42 +277,150 @@ public class HUDMiniMap : MonoBehaviour
         }
 
         ItemData trackedItem = MaterialMapTracker.SelectedItem;
+        bool tracking = trackedItem != null;
         Vector2 half = mapSizePx * 0.5f;
         float pulse = Mathf.Repeat(Time.unscaledTime * 1.4f, 1f);
         int used = 0;
+        bool trackedInside = false;
+        ItemPickup nearestOutside = null;
+        float nearestDist = float.MaxValue;
+
+        // 미니맵 안 추적 재료 중 가장 가까운 1개만 크게 + 퍼지는 링 (나머지는 작은 링만 → 덜 복잡하고 '어디부터 갈지' 보임)
+        ItemPickup nearestInside = null;
+        if (tracking)
+        {
+            float best = float.MaxValue;
+            foreach (ItemPickup p in pickups)
+            {
+                if (p == null || p.itemData != trackedItem) continue;
+                Vector2 mp = WorldToMap(p.transform.position);
+                if (Mathf.Abs(mp.x) > half.x || Mathf.Abs(mp.y) > half.y) continue;
+                float d = player != null ? ((Vector2)(p.transform.position - player.position)).sqrMagnitude : mp.sqrMagnitude;
+                if (d < best) { best = d; nearestInside = p; }
+            }
+        }
+
         foreach (ItemPickup p in pickups)
         {
             if (p == null) continue;
             bool blueprint = p.itemData.itemType == ItemType.Tower;
-            bool tracked = trackedItem != null && p.itemData == trackedItem;
+            bool tracked = tracking && p.itemData == trackedItem;
             Vector2 pos = WorldToMap(p.transform.position);
             bool inside = Mathf.Abs(pos.x) <= half.x && Mathf.Abs(pos.y) <= half.y;
-            if (!inside && !tracked) continue;
-
-            float iconSize = blueprint ? blueprintIconSize : itemIconSize;
             if (!inside)
             {
-                pos.x = Mathf.Clamp(pos.x, -half.x + iconSize * 0.5f, half.x - iconSize * 0.5f);
-                pos.y = Mathf.Clamp(pos.y, -half.y + iconSize * 0.5f, half.y - iconSize * 0.5f);
+                // 화면 밖 추적 재료는 가장 가까운 1개만 (아래에서 가장자리 + 화살표로 표시)
+                if (tracked && player != null)
+                {
+                    float d = ((Vector2)(p.transform.position - player.position)).sqrMagnitude;
+                    if (d < nearestDist) { nearestDist = d; nearestOutside = p; }
+                }
+                continue;
             }
 
             ItemMarker m = GetItemMarker(used++);
-            m.root.anchoredPosition = pos;
-            m.root.sizeDelta = Vector2.one * iconSize;
-            Sprite sprite = ItemSprite(p);
-            if (m.icon.sprite != sprite) m.icon.sprite = sprite;
-            m.icon.color = inside ? Color.white : new Color(1f, 1f, 1f, 0.75f);
+            if (tracked)
+            {
+                trackedInside = true;
+                if (p == nearestInside) ShowTracked(m, p, pos, null, pulse);
+                else ShowTrackedMinor(m, p, pos);
+                continue;
+            }
 
-            bool glow = blueprint || tracked;
-            m.glow.enabled = glow;
-            if (glow)
+            float iconSize = blueprint ? blueprintIconSize : itemIconSize;
+            ShowPlain(m, p, pos, iconSize);
+            // 추적 중이면 다른 아이템은 흐리게 → 찾는 재료가 튀어 보이게
+            float alpha = tracking ? dimOthersAlpha : 1f;
+            m.icon.color = new Color(1f, 1f, 1f, alpha);
+
+            m.glow.enabled = blueprint;
+            if (blueprint)
             {
                 float s = iconSize * Mathf.Lerp(1.2f, 2.3f, pulse);
                 m.glow.rectTransform.sizeDelta = new Vector2(s, s);
-                m.glow.color = new Color(itemGlowColor.r, itemGlowColor.g, itemGlowColor.b, itemGlowColor.a * (1f - pulse));
+                m.glow.color = new Color(itemGlowColor.r, itemGlowColor.g, itemGlowColor.b, itemGlowColor.a * (1f - pulse) * alpha);
             }
         }
+
+        // 미니맵 안에 추적 재료가 하나도 없으면: 가장 가까운 것을 가장자리에 크게 + 그쪽을 가리키는 화살표
+        if (!trackedInside && nearestOutside != null)
+        {
+            Vector2 raw = WorldToMap(nearestOutside.transform.position);
+            Vector2 from = player != null ? WorldToMap(player.position, true) : Vector2.zero;
+            float edge = trackedIconSize * 0.5f + 16f;   // 화살표가 들어갈 자리만큼 안쪽으로 (미니맵 밖으로 잘리지 않게)
+            Vector2 pos = new Vector2(Mathf.Clamp(raw.x, -half.x + edge, half.x - edge),
+                                      Mathf.Clamp(raw.y, -half.y + edge, half.y - edge));
+            Vector2 dir = raw - from;
+            ShowTracked(GetItemMarker(used++), nearestOutside, pos, dir.sqrMagnitude > 0.01f ? dir.normalized : (Vector2?)null, pulse);
+        }
         HideItemsFrom(used);
+    }
+
+    private void ShowPlain(ItemMarker m, ItemPickup p, Vector2 pos, float iconSize)
+    {
+        m.root.anchoredPosition = pos;
+        m.root.sizeDelta = Vector2.one * iconSize;
+        m.root.localScale = Vector3.one;
+        Sprite sprite = ItemSprite(p);
+        if (m.icon.sprite != sprite) m.icon.sprite = sprite;
+        m.icon.rectTransform.offsetMin = m.icon.rectTransform.offsetMax = Vector2.zero;
+        if (m.back.gameObject.activeSelf) m.back.gameObject.SetActive(false);   // 안쪽 어두운 원(자식)까지 같이 숨김
+        m.arrow.gameObject.SetActive(false);
+    }
+
+    // 얇은 청록 링 + 그 안 어두운 원 (HUD의 얇은 선 스타일에 맞춤)
+    private void SetRing(ItemMarker m, float size, float alpha)
+    {
+        if (!m.back.gameObject.activeSelf) m.back.gameObject.SetActive(true);
+        m.back.rectTransform.sizeDelta = Vector2.one * (size + 2.5f);
+        m.back.color = new Color(trackedColor.r, trackedColor.g, trackedColor.b, alpha);
+        Image inner = m.back.rectTransform.GetChild(0).GetComponent<Image>();
+        inner.rectTransform.sizeDelta = Vector2.one * size;
+        inner.color = new Color(0.06f, 0.05f, 0.08f, 0.85f * alpha);
+    }
+
+    // 가장 가깝지 않은 추적 재료: 작게 + 얇은 링만 (반짝임·화살표 없음)
+    private void ShowTrackedMinor(ItemMarker m, ItemPickup p, Vector2 pos)
+    {
+        float size = itemIconSize + 4f;
+        ShowPlain(m, p, pos, size);
+        m.icon.color = Color.white;
+        m.icon.rectTransform.offsetMin = Vector2.one * 2.5f;
+        m.icon.rectTransform.offsetMax = -Vector2.one * 2.5f;
+        SetRing(m, size, 0.75f);
+        m.glow.enabled = false;
+    }
+
+    // 추적 재료: 크게 + 어두운 원 바탕 + 청록 링. dir이 있으면(화면 밖) 그쪽을 가리키는 화살표
+    private void ShowTracked(ItemMarker m, ItemPickup p, Vector2 pos, Vector2? dir, float pulse)
+    {
+        float size = trackedIconSize;
+        m.root.anchoredPosition = pos;
+        m.root.sizeDelta = Vector2.one * size;
+        m.root.SetAsLastSibling();
+        Sprite sprite = ItemSprite(p);
+        if (m.icon.sprite != sprite) m.icon.sprite = sprite;
+        m.icon.color = Color.white;
+        m.icon.rectTransform.offsetMin = Vector2.one * 3f;      // 바탕 원 안쪽에 그림
+        m.icon.rectTransform.offsetMax = -Vector2.one * 3f;
+
+        SetRing(m, size, 1f);
+
+        m.glow.enabled = true;
+        float s = size * Mathf.Lerp(1.1f, 2.2f, pulse);
+        m.glow.rectTransform.sizeDelta = new Vector2(s, s);
+        m.glow.color = new Color(trackedColor.r, trackedColor.g, trackedColor.b, trackedColor.a * (1f - pulse));
+
+        bool showArrow = dir.HasValue;
+        if (m.arrow.gameObject.activeSelf != showArrow) m.arrow.gameObject.SetActive(showArrow);
+        if (showArrow)
+        {
+            Vector2 d = dir.Value;
+            float bob = Mathf.Sin(Time.unscaledTime * 6f) * 1.5f;
+            m.arrow.anchoredPosition = d * (size * 0.5f + 6f + bob);
+            m.arrow.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            m.arrowImage.color = trackedColor;
+        }
     }
 
     private static Sprite ItemSprite(ItemPickup p)
@@ -318,6 +443,29 @@ public class HUDMiniMap : MonoBehaviour
             m.glow.sprite = GlowSprite();
             m.glow.raycastTarget = false;
 
+            // 추적 재료용 바탕: 청록 테두리 원 + 그 안 어두운 원 (평소엔 꺼 둠)
+            RectTransform back = NewRect("Back", m.root);
+            back.anchorMin = back.anchorMax = back.pivot = new Vector2(0.5f, 0.5f);
+            m.back = back.gameObject.AddComponent<Image>();
+            m.back.sprite = circle;
+            m.back.raycastTarget = false;
+            RectTransform inner = NewRect("Inner", back);
+            inner.anchorMin = inner.anchorMax = inner.pivot = new Vector2(0.5f, 0.5f);
+            Image innerImg = inner.gameObject.AddComponent<Image>();
+            innerImg.sprite = circle;
+            innerImg.color = new Color(0.06f, 0.05f, 0.08f, 0.95f);
+            innerImg.raycastTarget = false;
+            back.gameObject.SetActive(false);   // Image만 끄면 자식 'Inner'(어두운 원, 기본 100x100)가 남아 까만 원이 보임
+
+            // 화면 밖 추적 재료 방향 화살표 (오른쪽을 가리키는 삼각형, 회전해서 사용)
+            m.arrow = NewRect("Arrow", m.root);
+            m.arrow.anchorMin = m.arrow.anchorMax = m.arrow.pivot = new Vector2(0.5f, 0.5f);
+            m.arrow.sizeDelta = new Vector2(10f, 12f);
+            m.arrowImage = m.arrow.gameObject.AddComponent<Image>();
+            m.arrowImage.sprite = ArrowSprite();
+            m.arrowImage.raycastTarget = false;
+            m.arrow.gameObject.SetActive(false);
+
             RectTransform icon = NewRect("Icon", m.root);
             icon.anchorMin = Vector2.zero; icon.anchorMax = Vector2.one;
             icon.offsetMin = icon.offsetMax = Vector2.zero;
@@ -335,6 +483,30 @@ public class HUDMiniMap : MonoBehaviour
     {
         for (int i = used; i < itemMarkers.Count; i++)
             if (itemMarkers[i].root.gameObject.activeSelf) itemMarkers[i].root.gameObject.SetActive(false);
+    }
+
+    // 오른쪽을 가리키는 삼각형
+    private Sprite ArrowSprite()
+    {
+        if (arrowSprite != null) return arrowSprite;
+        const int w = 20, h = 24;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int inside = 0;
+                for (int sy = 0; sy < 4; sy++)
+                    for (int sx = 0; sx < 4; sx++)
+                    {
+                        float px = x + (sx + 0.5f) / 4f, py = y + (sy + 0.5f) / 4f;
+                        float halfH = (1f - px / w) * h * 0.5f;   // 왼쪽 넓고 오른쪽 뾰족
+                        if (Mathf.Abs(py - h * 0.5f) <= halfH) inside++;
+                    }
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, inside / 16f));
+            }
+        tex.Apply();
+        arrowSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        return arrowSprite;
     }
 
     private Sprite GlowSprite()
@@ -388,6 +560,16 @@ public class HUDMiniMap : MonoBehaviour
             dot.rectTransform.anchoredPosition = WorldToMap(t.transform.position);
         }
         HideRest(towerDots, used);
+    }
+
+    private void UpdateTutorialArea()
+    {
+        bool show = TutorialBoundary.Active;
+        if (tutorialArea.gameObject.activeSelf != show) tutorialArea.gameObject.SetActive(show);
+        if (!show) return;
+        Rect a = TutorialBoundary.Area;
+        tutorialArea.anchoredPosition = WorldToMap(a.center);
+        tutorialArea.sizeDelta = new Vector2(a.width / view.width * mapSizePx.x, a.height / view.height * mapSizePx.y);
     }
 
     private void UpdateCameraView()

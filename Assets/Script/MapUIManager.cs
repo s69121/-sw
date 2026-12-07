@@ -55,7 +55,16 @@ public class MapUIManager : MonoBehaviour
             if (itemBadges == null) itemBadges = gameObject.AddComponent<MiniMapItemBadges>();
         }
         itemBadges.Refresh(this);
+
+        // 아직 줍지 않은 설계도: 구역 안이면 구역 칠하기, 구역 밖이면 정확한 위치 아이콘
+        if (blueprintOverlay == null)
+        {
+            blueprintOverlay = GetComponent<MapBlueprintOverlay>();
+            if (blueprintOverlay == null) blueprintOverlay = gameObject.AddComponent<MapBlueprintOverlay>();
+        }
+        blueprintOverlay.Refresh(this);
     }
+    private MapBlueprintOverlay blueprintOverlay;
 
     void ToggleMap()
     {

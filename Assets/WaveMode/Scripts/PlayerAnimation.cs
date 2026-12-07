@@ -53,6 +53,12 @@ public sealed class PlayerAnimation : MonoBehaviour
 
     private void LateUpdate()
     {
+        UpdateWalk();
+        UpdateThrow();
+    }
+
+    private void UpdateWalk()
+    {
         Vector2 input = movement.MoveInput;
         if (input.sqrMagnitude < 0.0001f)
         {
@@ -62,14 +68,19 @@ public sealed class PlayerAnimation : MonoBehaviour
             return;
         }
 
-        string nextDirection = DirectionFor(input);
+        // 둔화탄을 쏜 직후에는 걷는 중에도 겨눈 방향을 봄 (다리는 계속 걸음)
+        bool aiming = Time.time < aimHoldUntil;
+        string nextDirection = DirectionFor(aiming ? throwDir : input);
         if (nextDirection != facingDirection)
         {
             facingDirection = nextDirection;
             LoadDirection(facingDirection);
-            frameIndex = 0;
-            frameTimer = 0f;
+            // 걷기 중 방향만 바뀐 경우는 다리 동작을 이어서 (프레임 0으로 튀지 않게)
+            if (currentFrames.Length > 0) frameIndex %= currentFrames.Length;
+            else frameIndex = 0;
         }
+        // 보는 방향과 반대로 걸으면(뒷걸음질) 걷기 그림을 거꾸로 재생
+        bool backward = aiming && Vector2.Dot(input.normalized, throwDir) < -0.3f;
 
         if (currentFrames.Length > 1)
         {
@@ -78,7 +89,8 @@ public sealed class PlayerAnimation : MonoBehaviour
             while (frameTimer >= frameDuration)
             {
                 frameTimer -= frameDuration;
-                frameIndex = (frameIndex + 1) % currentFrames.Length;
+                int n = currentFrames.Length;
+                frameIndex = backward ? (frameIndex - 1 + n) % n : (frameIndex + 1) % n;
             }
         }
 
@@ -195,6 +207,118 @@ public sealed class PlayerAnimation : MonoBehaviour
     private static int CompareTextureNames(Texture2D left, Texture2D right)
     {
         return StringComparer.Ordinal.Compare(left.name, right.name);
+    }
+
+    // ===================== 던지기 동작 (둔화탄) =====================
+    // PlayerAttack이 쏠 때 PlayThrow(방향)를 부름.
+    //   - 서 있으면 겨눈 방향으로 몸을 돌림 (걷는 중이면 걷는 방향 유지)
+    //   - 짧게 겨눈 쪽으로 몸을 내밀며 기울고(늘어남) 반동으로 돌아옴
+    //   - 몸 전체(충돌체)를 움직이지 않도록, 던지는 동안만 겉모습 그림을 따로 띄워서 그걸 움직임
+    //   - Resources/PlayerFrames/throw/<방향>/ 에 던지기 그림을 넣으면 그 그림을 재생함 (없으면 서 있는 그림 사용)
+    private const float ThrowDuration = 0.24f;
+    private const float ThrowLunge = 0.09f;     // 앞으로 내미는 거리 (월드 칸)
+    private const float ThrowTilt = 9f;         // 기우는 각도
+    private const float ThrowStretch = 0.07f;   // 늘었다 줄어드는 정도
+
+    private const float AimHold = 0.6f;         // 쏜 뒤 겨눈 방향을 유지하는 시간 (연사 간격 0.5초보다 길게 → 꾹 누르는 동안 계속 겨눈 쪽을 봄)
+    private float aimHoldUntil = -1f;
+    private float throwTime = -1f;
+    private Vector2 throwDir;
+    private SpriteRenderer throwVisual;
+    private readonly Dictionary<string, Sprite[]> throwFrames = new Dictionary<string, Sprite[]>();
+
+    public SpriteRenderer ThrowVisual => throwVisual != null && throwVisual.enabled ? throwVisual : null;
+
+    public void PlayThrow(Vector2 direction)
+    {
+        if (direction.sqrMagnitude < 0.0001f) return;
+        throwDir = direction.normalized;
+        throwTime = 0f;
+        aimHoldUntil = Time.time + AimHold;
+        // 서 있든 걷든 바로 겨눈 쪽으로 몸을 돌림 (걷는 중이면 다음 프레임부터 그 방향 걷기 그림)
+        string aimDirection = DirectionFor(throwDir);
+        if (aimDirection != facingDirection)
+        {
+            facingDirection = aimDirection;
+            LoadDirection(facingDirection);
+            if (currentFrames.Length > 0) frameIndex %= currentFrames.Length;
+        }
+        if (movement.MoveInput.sqrMagnitude < 0.0001f) ApplyIdleFrame();
+        else ApplyCurrentFrame();
+    }
+
+    private void UpdateThrow()
+    {
+        if (throwTime < 0f) return;
+        throwTime += Time.deltaTime;
+        float t = throwTime / ThrowDuration;
+        if (t >= 1f || spriteRenderer == null) { EndThrow(); return; }
+
+        // 던지기 그림이 있으면 그 프레임으로 (겨눈 방향 기준)
+        Sprite[] frames = ThrowFrames(DirectionFor(throwDir));
+        if (frames.Length > 0)
+            spriteRenderer.sprite = frames[Mathf.Min(frames.Length - 1, Mathf.FloorToInt(t * frames.Length))];
+
+        // 0.18까지 빠르게 내밀고, 나머지 동안 부드럽게 돌아옴
+        float k = t < 0.18f ? t / 0.18f : 1f - Mathf.SmoothStep(0f, 1f, (t - 0.18f) / 0.82f);
+
+        if (throwVisual == null)
+        {
+            var go = new GameObject("Throw Pose");
+            go.transform.SetParent(transform, false);
+            throwVisual = go.AddComponent<SpriteRenderer>();
+        }
+        throwVisual.enabled = true;
+        throwVisual.sprite = spriteRenderer.sprite;
+        throwVisual.flipX = spriteRenderer.flipX;
+        throwVisual.flipY = spriteRenderer.flipY;
+        throwVisual.color = spriteRenderer.color;                  // 피격 시 빨갛게 되는 것도 그대로
+        throwVisual.sharedMaterial = spriteRenderer.sharedMaterial;
+        throwVisual.sortingLayerID = spriteRenderer.sortingLayerID;
+        throwVisual.sortingOrder = spriteRenderer.sortingOrder;
+        spriteRenderer.enabled = false;
+
+        Transform v = throwVisual.transform;
+        v.position = transform.position + (Vector3)(throwDir * (ThrowLunge * k));
+        // 좌우로 던지면 그쪽으로 기울고, 위아래로 던지면 거의 안 기움
+        v.rotation = transform.rotation * Quaternion.Euler(0f, 0f, -throwDir.x * ThrowTilt * k);
+        // 겨눈 방향으로 늘어남 (가로로 던지면 가로로, 세로로 던지면 세로로)
+        float sx = 1f + ThrowStretch * k * (Mathf.Abs(throwDir.x) - Mathf.Abs(throwDir.y));
+        float sy = 1f + ThrowStretch * k * (Mathf.Abs(throwDir.y) - Mathf.Abs(throwDir.x));
+        v.localScale = new Vector3(sx, sy, 1f);
+    }
+
+    private void EndThrow()
+    {
+        throwTime = -1f;
+        if (throwVisual != null) throwVisual.enabled = false;
+        if (spriteRenderer != null) spriteRenderer.enabled = true;
+    }
+
+    private void OnDisable() => EndThrow();
+
+    // 던지기 그림 (없으면 빈 배열, 경고 없음)
+    private Sprite[] ThrowFrames(string direction)
+    {
+        if (throwFrames.TryGetValue(direction, out Sprite[] cached)) return cached;
+        string path = characterVariant == PlayerCharacterVariant.Current
+            ? "PlayerFrames/throw/" + direction
+            : Character2Root + "/animations/Throw/" + direction;
+        Sprite[] frames = Resources.LoadAll<Sprite>(path);
+        if (frames.Length == 0)
+        {
+            Texture2D[] textures = Resources.LoadAll<Texture2D>(path);
+            frames = new Sprite[textures.Length];
+            for (int i = 0; i < textures.Length; i++)
+            {
+                frames[i] = Sprite.Create(textures[i], new Rect(0f, 0f, textures[i].width, textures[i].height), new Vector2(0.5f, 0.5f), 100f);
+                frames[i].name = textures[i].name;
+                runtimeSprites.Add(frames[i]);
+            }
+        }
+        Array.Sort(frames, CompareSpriteNames);
+        throwFrames[direction] = frames;
+        return frames;
     }
 
     private void OnDestroy()

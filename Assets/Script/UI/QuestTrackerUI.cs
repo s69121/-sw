@@ -4,8 +4,21 @@ using UnityEngine.UI;
 
 internal sealed class QuestTrackerUI
 {
-    private const float Width = 268f;
+    private const float DefaultWidth = 268f;
+    private readonly float Width;   // 미니맵 너비에 맞춤 (못 읽으면 DefaultWidth)
     private const float Padding = 14f;
+
+    // 웨이브 타이머·미니맵과 같은 주황색 홀로그램 테마 (어두운 갈색 바탕 + 얇은 테두리 + 모서리 꺾쇠)
+    private static readonly Color QuestPanel = new Color(0.12f, 0.045f, 0.018f, 0.88f);
+    private static readonly Color QuestFrame = new Color(1f, 0.38f, 0.08f, 0.62f);
+    private static readonly Color QuestCorner = new Color(1f, 0.52f, 0.12f, 1f);
+    private static readonly Color QuestTitle = new Color(1f, 0.62f, 0.2f);
+    private static readonly Color BodyText = new Color(1f, 0.9f, 0.76f);
+    private static readonly Color UrgentPanel = new Color(0.16f, 0.03f, 0.02f, 0.92f);
+    private static readonly Color UrgentFrame = new Color(1f, 0.24f, 0.1f, 0.7f);
+    private static readonly Color UrgentCorner = new Color(1f, 0.3f, 0.12f, 1f);
+    private static readonly Color BountyFrame = new Color(1f, 0.7f, 0.2f, 0.55f);
+    private static readonly Color BountyCorner = new Color(1f, 0.8f, 0.3f, 1f);
     private const float ArrowDistance = 76f;
     private const float ArrowScreenPadding = 24f;
     private readonly RectTransform panel;
@@ -65,6 +78,10 @@ internal sealed class QuestTrackerUI
 
     public QuestTrackerUI(RectTransform minimapPanel)
     {
+        // 미니맵과 왼쪽·오른쪽 끝이 딱 맞게 같은 너비 사용
+        float mapWidth = minimapPanel.rect.width;
+        Width = mapWidth >= 180f && mapWidth <= 420f ? mapWidth : DefaultWidth;
+
         var root = new GameObject("Quest Tracker", typeof(RectTransform), typeof(Image));
         panel = (RectTransform)root.transform;
         panel.SetParent(minimapPanel, false);
@@ -74,18 +91,9 @@ internal sealed class QuestTrackerUI
         panel.sizeDelta = new Vector2(Width, 80f);
 
         var background = root.GetComponent<Image>();
-        background.color = new Color(0.02f, 0.06f, 0.14f, 0.9f);
+        background.color = QuestPanel;
         background.raycastTarget = false;
-
-        var accent = new GameObject("Accent", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-        accent.rectTransform.SetParent(panel, false);
-        accent.rectTransform.anchorMin = new Vector2(0f, 1f);
-        accent.rectTransform.anchorMax = Vector2.one;
-        accent.rectTransform.pivot = new Vector2(0.5f, 1f);
-        accent.rectTransform.anchoredPosition = Vector2.zero;
-        accent.rectTransform.sizeDelta = new Vector2(0f, 2f);
-        accent.color = new Color(0.3f, 0.9f, 1f, 0.8f);
-        accent.raycastTarget = false;
+        AddFrame(panel, QuestFrame, QuestCorner);
 
         // 번쩍임 효과: 테두리(Outline) + 반투명 덮개. 평소에는 투명
         flashOutline = root.AddComponent<Outline>();
@@ -99,36 +107,24 @@ internal sealed class QuestTrackerUI
         flashOverlay.color = Color.clear;
         flashOverlay.raycastTarget = false;
 
-        heading =CreateText(panel, "Quest title", 21f, new Color(0.56f, 0.93f, 1f));
-        objectives = CreateText(panel, "Objectives", 18f, new Color(0.9f, 0.94f, 1f));
+        // 종류는 제목 색으로 구분: 퀘스트 주황 / 긴급 빨강 / 현상금 금색
+        heading = CreateText(panel, "Quest title", 21f, QuestTitle);
+        heading.fontStyle = FontStyles.Bold;
+        objectives = CreateText(panel, "Objectives", 19f, BodyText);
         objectives.richText = true;   // 보상 줄 색 (<color>)
 
-        var urgentRoot = new GameObject("Urgent Quest", typeof(RectTransform), typeof(Image));
-        urgentPanel = (RectTransform)urgentRoot.transform;
-        urgentPanel.SetParent(panel, false);
-        urgentPanel.anchorMin = urgentPanel.anchorMax = Vector2.zero;
-        urgentPanel.pivot = new Vector2(0f, 1f);
-        urgentPanel.anchoredPosition = new Vector2(0f, -8f);
-        urgentPanel.sizeDelta = new Vector2(Width, 70f);
-        var urgentBackground = urgentRoot.GetComponent<Image>();
-        urgentBackground.color = new Color(0.18f, 0.03f, 0.02f, 0.92f);
-        urgentBackground.raycastTarget = false;
-        var urgentAccent = new GameObject("Accent", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-        urgentAccent.rectTransform.SetParent(urgentPanel, false);
-        urgentAccent.rectTransform.anchorMin = new Vector2(0f, 1f);
-        urgentAccent.rectTransform.anchorMax = Vector2.one;
-        urgentAccent.rectTransform.pivot = new Vector2(0.5f, 1f);
-        urgentAccent.rectTransform.anchoredPosition = Vector2.zero;
-        urgentAccent.rectTransform.sizeDelta = new Vector2(0f, 2f);
-        urgentAccent.color = new Color(1f, 0.35f, 0.2f, 0.9f);
-        urgentAccent.raycastTarget = false;
-        urgentHeading = CreateText(urgentPanel, "Urgent title", 20f, new Color(1f, 0.55f, 0.35f));
-        urgentObjectives = CreateText(urgentPanel, "Urgent objectives", 18f, new Color(1f, 0.93f, 0.88f));
-        urgentRoot.SetActive(false);
+        urgentPanel = CreateSubPanel("Urgent Quest", UrgentPanel, UrgentFrame, UrgentCorner);
+        urgentHeading = CreateText(urgentPanel, "Urgent title", 20f, new Color(1f, 0.45f, 0.3f));
+        urgentHeading.fontStyle = FontStyles.Bold;
+        urgentObjectives = CreateText(urgentPanel, "Urgent objectives", 19f, new Color(1f, 0.93f, 0.88f));
+        urgentObjectives.richText = true;
+        urgentPanel.gameObject.SetActive(false);
 
-        bountyPanel = CreateSubPanel("Bounty", new Color(0.12f, 0.10f, 0.02f, 0.9f), new Color(1f, 0.8f, 0.25f, 0.9f));
-        bountyHeading = CreateText(bountyPanel, "Bounty title", 19f, new Color(1f, 0.82f, 0.35f));
-        bountyObjectives = CreateText(bountyPanel, "Bounty objectives", 17f, new Color(1f, 0.96f, 0.86f));
+        bountyPanel = CreateSubPanel("Bounty", QuestPanel, BountyFrame, BountyCorner);
+        bountyHeading = CreateText(bountyPanel, "Bounty title", 20f, new Color(1f, 0.82f, 0.35f));
+        bountyHeading.fontStyle = FontStyles.Bold;
+        bountyObjectives = CreateText(bountyPanel, "Bounty objectives", 18f, BodyText);
+        bountyObjectives.richText = true;   // 희귀 보상 '희귀' 글자 색 (<color>)
         bountyPanel.gameObject.SetActive(false);
 
         canvasRect = (RectTransform)minimapPanel.parent;
@@ -184,7 +180,7 @@ internal sealed class QuestTrackerUI
         bountyPanel.anchoredPosition = new Vector2(0f, y);
     }
 
-    private RectTransform CreateSubPanel(string name, Color background, Color accentColor)
+    private RectTransform CreateSubPanel(string name, Color background, Color frameColor, Color cornerColor)
     {
         var root = new GameObject(name, typeof(RectTransform), typeof(Image));
         var rect = (RectTransform)root.transform;
@@ -196,16 +192,38 @@ internal sealed class QuestTrackerUI
         var bg = root.GetComponent<Image>();
         bg.color = background;
         bg.raycastTarget = false;
-        var accent = new GameObject("Accent", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-        accent.rectTransform.SetParent(rect, false);
-        accent.rectTransform.anchorMin = new Vector2(0f, 1f);
-        accent.rectTransform.anchorMax = Vector2.one;
-        accent.rectTransform.pivot = new Vector2(0.5f, 1f);
-        accent.rectTransform.anchoredPosition = Vector2.zero;
-        accent.rectTransform.sizeDelta = new Vector2(0f, 2f);
-        accent.color = accentColor;
-        accent.raycastTarget = false;
+        AddFrame(rect, frameColor, cornerColor);
         return rect;
+    }
+
+    // 웨이브 타이머와 같은 틀: 얇은 테두리 + 네 모서리 꺾쇠 (칸 크기가 바뀌어도 따라감)
+    private static void AddFrame(RectTransform parent, Color frameColor, Color cornerColor)
+    {
+        const float edge = 1.5f, arm = 16f, thick = 3f;
+        AddBar(parent, "Frame Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, edge), frameColor);
+        AddBar(parent, "Frame Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, edge), frameColor);
+        AddBar(parent, "Frame Left", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(edge, 0f), frameColor);
+        AddBar(parent, "Frame Right", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(edge, 0f), frameColor);
+        for (int cx = 0; cx <= 1; cx++)
+            for (int cy = 0; cy <= 1; cy++)
+            {
+                var corner = new Vector2(cx, cy);
+                AddBar(parent, "Corner", corner, corner, new Vector2(arm, thick), cornerColor);
+                AddBar(parent, "Corner", corner, corner, new Vector2(thick, arm), cornerColor);
+            }
+    }
+
+    private static void AddBar(RectTransform parent, string name, Vector2 aMin, Vector2 aMax, Vector2 size, Color color)
+    {
+        var img = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        RectTransform rt = img.rectTransform;
+        rt.SetParent(parent, false);
+        rt.anchorMin = aMin; rt.anchorMax = aMax;
+        rt.pivot = new Vector2(aMin.x == aMax.x ? aMin.x : 0.5f, aMin.y == aMax.y ? aMin.y : 0.5f);
+        rt.sizeDelta = size;
+        rt.anchoredPosition = Vector2.zero;
+        img.color = color;
+        img.raycastTarget = false;
     }
 
     public void SetVisible(bool visible)
@@ -276,13 +294,39 @@ internal sealed class QuestTrackerUI
         label.alignment = TextAlignmentOptions.TopLeft;
         label.raycastTarget = false;
         label.richText = false;
+        label.fontStyle = FontStyles.Bold;   // 웨이브 타이머 글자와 같게 굵게 (작은 글씨도 또렷하게)
         KoreanUIFont.Apply(label);
         return label;
     }
 
-    private static float SetText(TextMeshProUGUI label, string text, float top)
+    // 보상 줄("보상: 톱니 2, 녹슨 부품 2" / "+ 톱니 2, …")에서 '재료 이름 + 개수'가 줄바꿈으로 갈라지지 않게
+    // 한 항목을 <nobr>로 묶음. 줄바꿈은 쉼표 뒤에서만 일어남
+    private static string KeepRewardItemsTogether(string text, bool richText)
+    {
+        if (!richText || string.IsNullOrEmpty(text) || text.IndexOf(", ", System.StringComparison.Ordinal) < 0) return text;
+        string[] lines = text.Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string plain = System.Text.RegularExpressions.Regex.Replace(lines[i], "<[^>]*>", "").TrimStart();
+            if (!plain.StartsWith("보상") && !plain.StartsWith("+ ")) continue;
+            string[] items = lines[i].Split(new[] { ", " }, System.StringSplitOptions.None);
+            for (int k = 0; k < items.Length; k++)
+            {
+                string item = items[k];
+                int colon = k == 0 ? item.IndexOf(": ", System.StringComparison.Ordinal) : -1;
+                string head = colon >= 0 ? item.Substring(0, colon + 2) : "";   // "보상: " 뒤에서는 줄바꿈 허용
+                // 한글은 글자 사이에서도 줄바꿈되므로 공백만 바꿔서는 안 됨 → <nobr>로 항목 전체를 묶음 (richText 켜진 칸만 해당)
+                items[k] = head + "<nobr>" + item.Substring(head.Length) + "</nobr>";
+            }
+            lines[i] = string.Join(", ", items);
+        }
+        return string.Join("\n", lines);
+    }
+
+    private float SetText(TextMeshProUGUI label, string text, float top)
     {
         float width = Width - 2f * Padding;
+        text = KeepRewardItemsTogether(text, label.richText);
         label.text = text;
         float height = Mathf.Ceil(label.GetPreferredValues(text, width, 0f).y);
         label.rectTransform.anchoredPosition = new Vector2(Padding, -top);

@@ -29,6 +29,8 @@ public sealed class TutorialHighlight : MonoBehaviour
     private float shown;
     private bool pointFromSide;            // true면 화살표를 대상 왼쪽에 두고 안내 문구를 함께 보여 줌 (퀘스트창)
     private TMPro.TextMeshProUGUI label;
+    private Image hintPlate, hintBar;   // 안내 문구 뒤 어두운 상자 + 왼쪽 금색 줄 (맵 위에서도 글자가 잘 보이게)
+    private static readonly Color PlateColor = new Color(0.04f, 0.07f, 0.13f, 0.88f);
 
     private void LateUpdate()
     {
@@ -124,14 +126,15 @@ public sealed class TutorialHighlight : MonoBehaviour
         return null;
     }
 
+    // 첫 번째 재료 칸 전체 (회색 상자). 클릭 판정이 칸 전체에 있으므로(TowerCraftUI: 칸의 Button, 그림은 클릭 안 받음)
+    // 강조도 그림만이 아니라 칸 전체를 감쌈
     private RectTransform MaterialIconTarget()
     {
         if (craftUI.materialListParent == null) return null;
         foreach (Transform child in craftUI.materialListParent)
         {
             if (!child.gameObject.activeInHierarchy) continue;
-            Transform icon = child.Find("MaterialIcon");
-            return (RectTransform)(icon != null ? icon : child);
+            return (RectTransform)child;
         }
         return null;
     }
@@ -215,12 +218,16 @@ public sealed class TutorialHighlight : MonoBehaviour
             float y = (min.y + max.y) * 0.5f;
             arrow.anchoredPosition = new Vector2(min.x - Pad - 14f - bounce, y);
             arrow.localEulerAngles = new Vector3(0f, 0f, 90f);
-            label.gameObject.SetActive(true);
-            label.rectTransform.anchoredPosition = new Vector2(min.x - Pad - 50f - bounce, y);
-            label.color = a;
+            hintPlate.gameObject.SetActive(true);
+            hintPlate.rectTransform.anchoredPosition = new Vector2(min.x - Pad - 44f - bounce, y);
+            hintPlate.color = new Color(PlateColor.r, PlateColor.g, PlateColor.b, PlateColor.a * shown);
+            hintBar.color = a;
+            // 글자: 테두리·화살표와 같은 금색, 함께 숨 쉬듯 살짝 밝아짐 (어두운 상자 위라 또렷함)
+            Color txt = Color.Lerp(Gold, new Color(1f, 0.95f, 0.7f), breathe * 0.5f); txt.a = shown;
+            label.color = txt;
             return;
         }
-        label.gameObject.SetActive(false);
+        hintPlate.gameObject.SetActive(false);
         float top = root.rect.yMax;
         bool below = max.y + Pad + 50f > top;
         float x = (min.x + max.x) * 0.5f;
@@ -257,20 +264,34 @@ public sealed class TutorialHighlight : MonoBehaviour
         arrow.pivot = new Vector2(0.5f, 0f);   // 화살촉이 아래(대상 쪽)
         arrow.sizeDelta = new Vector2(26f, 24f);
 
-        // 퀘스트창을 가리킬 때만 쓰는 안내 문구 (화살표 왼쪽, 오른쪽 정렬)
-        label = ScreenKit.Rect("Hint", root).gameObject.AddComponent<TMPro.TextMeshProUGUI>();
-        label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-        label.rectTransform.pivot = new Vector2(1f, 0.5f);
-        label.rectTransform.sizeDelta = new Vector2(260f, 40f);
+        // 퀘스트창을 가리킬 때만 쓰는 안내 문구 (화살표 왼쪽). 어두운 상자 + 왼쪽 금색 줄 + 금색 글자 (화면 아래 TIP 상자와 같은 모양)
+        hintPlate = ScreenKit.Box("Hint", root, PlateColor);
+        hintPlate.raycastTarget = false;
+        RectTransform plate = hintPlate.rectTransform;
+        plate.anchorMin = plate.anchorMax = new Vector2(0.5f, 0.5f);
+        plate.pivot = new Vector2(1f, 0.5f);
+
+        hintBar = ScreenKit.Box("Bar", plate, Gold);
+        hintBar.raycastTarget = false;
+        RectTransform bar = hintBar.rectTransform;
+        bar.anchorMin = new Vector2(0f, 0f); bar.anchorMax = new Vector2(0f, 1f);
+        bar.pivot = new Vector2(0f, 0.5f);
+        bar.sizeDelta = new Vector2(4f, 0f); bar.anchoredPosition = Vector2.zero;
+
+        label = ScreenKit.Rect("Text", plate).gameObject.AddComponent<TMPro.TextMeshProUGUI>();
         label.text = "할 일은 여기에 나와요";
         label.fontSize = 22f;
         label.fontStyle = TMPro.FontStyles.Bold;
-        label.alignment = TMPro.TextAlignmentOptions.Right;
+        label.alignment = TMPro.TextAlignmentOptions.Center;
+        label.color = Gold;
         label.raycastTarget = false;
         KoreanUIFont.Apply(label);
-        label.outlineWidth = 0.25f;
-        label.outlineColor = new Color32(20, 12, 6, 255);
-        label.gameObject.SetActive(false);
+        RectTransform text = label.rectTransform;
+        text.anchorMin = Vector2.zero; text.anchorMax = Vector2.one;
+        text.offsetMin = new Vector2(16f, 0f); text.offsetMax = new Vector2(-14f, 0f);
+        // 상자 크기 = 글자 길이 + 여백
+        plate.sizeDelta = new Vector2(label.GetPreferredValues(label.text).x + 30f, 44f);
+        hintPlate.gameObject.SetActive(false);
     }
 
     private Image Bar(Vector2 aMin, Vector2 aMax, Vector2 size)
