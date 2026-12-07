@@ -171,9 +171,8 @@ public class PlayerAttack : MonoBehaviour
     private Vector2 BodyCenter()
     {
         // (던지는 동작 중에는 원래 그림이 잠깐 꺼지므로 그때는 겉모습 그림 기준)
-        SpriteRenderer shown = playerSprite;
-        if (playerSprite != null && !playerSprite.enabled && anim != null && anim.ThrowVisual != null) shown = anim.ThrowVisual;
-        if (shown != null && shown.enabled) return shown.bounds.center;
+        if (playerSprite != null && !playerSprite.enabled && anim != null && anim.TryGetThrowBodyCenter(out Vector2 c)) return c;
+        if (playerSprite != null && playerSprite.enabled) return playerSprite.bounds.center;
         return body != null ? (Vector2)body.bounds.center : (Vector2)transform.position;
     }
 
