@@ -15,7 +15,8 @@ public enum QuestType
     [InspectorName("지도에서 아이템 확인")] OpenMap,
     [InspectorName("아이템 획득 (열쇠 등)")] ObtainItem,
     [InspectorName("구역 도착 (공장·연구소 등)")] ReachZone,
-    [InspectorName("연구 일지 읽기")] ReadJournal
+    [InspectorName("연구 일지 읽기")] ReadJournal,
+    [InspectorName("빠른 제작으로 설치 (Z/X/R)")] QuickPlaceTower   // 맨 뒤에만 추가할 것 (씬에 숫자로 저장됨)
 }
 
 [Serializable]
@@ -160,6 +161,9 @@ public sealed class QuestManager : MonoBehaviour
                 break;
             case QuestType.PlaceTower:
                 if (PlacedBefore(quest)) Advance();   // 퀘스트 전에 이미 설치했어도 인정
+                break;
+            case QuestType.QuickPlaceTower:
+                if (everQuickPlaced) Advance();
                 break;
             case QuestType.OpenMap:
                 if (MapPanelOpen() && MaterialMapTracker.SelectedItem != null)
@@ -690,8 +694,12 @@ public sealed class QuestManager : MonoBehaviour
             CountObjective(quest);
     }
 
-    public void RecordTowerPlacement(GameObject prefab)
+    private bool everQuickPlaced;
+
+    // quick = 빠른 제작(Z/X/R)으로 시작한 설치인지
+    public void RecordTowerPlacement(GameObject prefab, bool quick = false)
     {
+        if (quick) everQuickPlaced = true;
         if (prefab != null)
             placedTotal[prefab] = (placedTotal.TryGetValue(prefab, out int had) ? had : 0) + 1;
 
@@ -763,6 +771,8 @@ public sealed class QuestManager : MonoBehaviour
             ? new int[quest.materials?.Length ?? 0]
             : Array.Empty<int>();
         creditOwnedMaterials = quest?.type == QuestType.CollectMaterials;
+        // 빠른 설치 퀘스트는 퀘스트가 뜬 뒤에 한 설치만 인정 (앞 퀘스트에서 R로 지었으면 퀘스트가 보이기도 전에 끝나 버림)
+        if (quest?.type == QuestType.QuickPlaceTower) everQuickPlaced = false;
         dirty = true;
     }
 
@@ -874,6 +884,8 @@ public sealed class QuestManager : MonoBehaviour
                     : "설계도 줍기  0/1";
             case QuestType.OpenCraft:
                 return "E → 타워 탭에서 설계도 선택";
+            case QuestType.QuickPlaceTower:
+                return "Z/X로 설계도 고르기 → R → 클릭으로 설치  0/1";
             case QuestType.TrackItem:
                 return "제작창의 재료 그림 누르기";
             case QuestType.OpenMap:

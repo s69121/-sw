@@ -14,8 +14,9 @@ public class TowerPreview : MonoBehaviour
     private InventoryManager craftingInventory;
     private Dictionary<ItemData, int> paidMaterials;
     private bool completed;
+    private bool fromQuickCraft;   // 빠른 제작(Z/X/R)으로 시작했는지 (퀘스트 집계용)
 
-    public static bool TryBeginCraft(ItemData blueprint, InventoryManager inventory, Vector3 position)
+    public static bool TryBeginCraft(ItemData blueprint, InventoryManager inventory, Vector3 position, bool quickCraft = false)
     {
         if (inventory == null || blueprint.previewPrefab == null ||
             !blueprint.previewPrefab.TryGetComponent<TowerPreview>(out var prefab))
@@ -27,6 +28,7 @@ public class TowerPreview : MonoBehaviour
         TowerPreview preview = Instantiate(prefab, position, Quaternion.identity);
         preview.craftingInventory = inventory;
         preview.paidMaterials = costs;
+        preview.fromQuickCraft = quickCraft;
         return true;
     }
 
@@ -78,7 +80,7 @@ public class TowerPreview : MonoBehaviour
             }
             Instantiate(towerPrefab, transform.position, Quaternion.identity);
             completed = true;
-            QuestManager.Instance?.RecordTowerPlacement(towerPrefab);
+            QuestManager.Instance?.RecordTowerPlacement(towerPrefab, fromQuickCraft);
             Destroy(gameObject);
         }
     }
