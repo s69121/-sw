@@ -104,6 +104,12 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
 
     private void Craft()
     {
+        if (TowerPreview.IsCrafting)
+        {
+            ShowMessage("타워를 배치하거나 우클릭으로 취소하세요");
+            return;
+        }
+
         ItemData blueprint = blueprints[selection];
         if (blueprint.previewPrefab == null)
             return;

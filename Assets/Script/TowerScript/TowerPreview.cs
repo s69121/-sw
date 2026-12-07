@@ -1,9 +1,15 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 public class TowerPreview : MonoBehaviour
 {
+    private static TowerPreview activePreview;
+    private static bool startingCraft;
+
+    internal static bool IsCrafting => startingCraft || activePreview != null;
+
     public GameObject towerPrefab;
     public Color validColor = new Color(1f, 1f, 1f, 0.7f);
     public Color invalidColor = new Color(1f, 0.3f, 0.3f, 0.7f);
@@ -16,20 +22,36 @@ public class TowerPreview : MonoBehaviour
     private bool completed;
     private bool fromQuickCraft;   // 빠른 제작(Z/X/R)으로 시작했는지 (퀘스트 집계용)
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetCraftState()
+    {
+        activePreview = null;
+        startingCraft = false;
+    }
+
     public static bool TryBeginCraft(ItemData blueprint, InventoryManager inventory, Vector3 position, bool quickCraft = false)
     {
-        if (inventory == null || blueprint.previewPrefab == null ||
+        if (IsCrafting || inventory == null || blueprint == null || blueprint.previewPrefab == null ||
             !blueprint.previewPrefab.TryGetComponent<TowerPreview>(out var prefab))
             return false;
 
-        if (!inventory.TryConsumeMaterials(blueprint.requiredMaterials, out var costs))
-            return false;
+        // 재료 변경 알림에서 제작이 다시 호출되어도 미리보기를 중복 생성하지 않음.
+        startingCraft = true;
+        try
+        {
+            if (!inventory.TryConsumeMaterials(blueprint.requiredMaterials, out var costs))
+                return false;
 
-        TowerPreview preview = Instantiate(prefab, position, Quaternion.identity);
-        preview.craftingInventory = inventory;
-        preview.paidMaterials = costs;
-        preview.fromQuickCraft = quickCraft;
-        return true;
+            activePreview = Instantiate(prefab, position, Quaternion.identity);
+            activePreview.craftingInventory = inventory;
+            activePreview.paidMaterials = costs;
+            activePreview.fromQuickCraft = quickCraft;
+            return true;
+        }
+        finally
+        {
+            startingCraft = false;
+        }
     }
 
     void Start()
@@ -53,10 +75,7 @@ public class TowerPreview : MonoBehaviour
 
         if (mouse.rightButton.wasPressedThisFrame)
         {
-            completed = true;
-            if (craftingInventory != null)
-                craftingInventory.RefundMaterials(paidMaterials);
-            Destroy(gameObject);
+            CancelCraft();
             return;
         }
 
@@ -71,7 +90,8 @@ public class TowerPreview : MonoBehaviour
         bool valid = TowerPlacementRules.CanPlace(mousePos, out string reason);
         Tint(valid ? validColor : invalidColor);
 
-        if (canInstall && mouse.leftButton.wasPressedThisFrame && !TowerStat.PointerOverDeleteButton)
+        if (canInstall && mouse.leftButton.wasPressedThisFrame && !TowerStat.PointerOverDeleteButton &&
+            (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
         {
             if (!valid)
             {
@@ -83,6 +103,14 @@ public class TowerPreview : MonoBehaviour
             QuestManager.Instance?.RecordTowerPlacement(towerPrefab, fromQuickCraft);
             Destroy(gameObject);
         }
+    }
+
+    private void CancelCraft()
+    {
+        completed = true;
+        if (craftingInventory != null)
+            craftingInventory.RefundMaterials(paidMaterials);
+        Destroy(gameObject);
     }
 
     private void Tint(Color c)
