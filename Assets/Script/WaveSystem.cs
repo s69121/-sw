@@ -18,7 +18,7 @@ public class Wave
     public string name = "wave1";
     public Monster[] monster;
     [InspectorName("일반 적 생성 주기(초)"), Min(0.1f)] public float spawnInterval = 1f;
-    [Tooltip("일반 적 생성이 진행되는 시간입니다. 보스는 이 시간이 끝날 때 생성됩니다.")]
+    [Tooltip("보스가 없는 웨이브의 진행 시간입니다. 보스 웨이브에서는 보스의 등장 시각입니다.")]
     [Min(0f)] public float maxDuration = 240f;
     [Tooltip("웨이브가 끝난 뒤 다음 웨이브까지 쉬는 시간(초)")]
     [Min(0f)] public float waveDelay = 20f;
@@ -238,8 +238,7 @@ public class WaveSystem : MonoBehaviour
             {
                 float t = Time.time - waveStartTime;
                 float bossTime = GetBossStartTime(wave);
-                float regularEnd = hasBoss ? bossTime : wave.maxDuration;
-                if (!midBossDefeated && t < regularEnd && Time.time - waveStartTime >= nextRegularSpawn)
+                if (!midBossDefeated && (hasBoss || t < wave.maxDuration) && t >= nextRegularSpawn)
                 {
                     SpawnWeightedRegular(wave);
                     nextRegularSpawn += Mathf.Max(0.1f, wave.spawnInterval);
@@ -249,7 +248,11 @@ public class WaveSystem : MonoBehaviour
                 {
                     SpawnEvent ev = events[next];
                     next++;
-                    if (ev.boss) yield return SpawnBoss(wave, ev.monster);
+                    if (ev.boss)
+                    {
+                        yield return SpawnBoss(wave, ev.monster);
+                        nextRegularSpawn = Time.time - waveStartTime + Mathf.Max(0.1f, wave.spawnInterval);
+                    }
                     else SpawnGroup(wave, ev.monster, ev.count);
                 }
 
