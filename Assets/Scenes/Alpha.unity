@@ -38117,7 +38117,7 @@ MonoBehaviour:
   min: {x: -66, y: -66}
   max: {x: 66, y: 66}
   zones:
-  - name: "\uC57C\uC801\uC7A5"
+  - name: "\uB0A8\uC11C \uC57C\uC801\uC7A5"
     rect:
       serializedVersion: 2
       x: -60
@@ -38133,7 +38133,7 @@ MonoBehaviour:
       width: 22
       height: 16
     blockEnemy: 1
-  - name: "\uC8FC\uCC28\uC7A5"
+  - name: "\uBD81\uC11C \uC8FC\uCC28\uC7A5"
     rect:
       serializedVersion: 2
       x: -28
@@ -38141,7 +38141,7 @@ MonoBehaviour:
       width: 24
       height: 24
     blockEnemy: 0
-  - name: "\uC57C\uC801\uC7A5"
+  - name: "\uC911\uC559 \uC57C\uC801\uC7A5"
     rect:
       serializedVersion: 2
       x: 4
@@ -38173,7 +38173,7 @@ MonoBehaviour:
       width: 20
       height: 16
     blockEnemy: 1
-  - name: "\uC8FC\uCC28\uC7A5"
+  - name: "\uB0A8\uB3D9 \uC8FC\uCC28\uC7A5"
     rect:
       serializedVersion: 2
       x: 36
@@ -39266,6 +39266,174 @@ MonoBehaviour:
   - label: "\uCCA0\uAD11\uC11D (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uAE30\uC5B4 (\uBC99\uCEE4)"
+    prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
+    zoneName: "\uBC99\uCEE4"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uB179\uC2A8\uBD80\uD488 (\uBC99\uCEE4)"
+    prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
+    zoneName: "\uBC99\uCEE4"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uCCA0\uAD11\uC11D (\uBC99\uCEE4)"
+    prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
+    zoneName: "\uBC99\uCEE4"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uAE30\uC5B4 (\uAD00\uBB38 \uC694\uC0C8)"
+    prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
+    zoneName: "\uAD00\uBB38 \uC694\uC0C8"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uB179\uC2A8\uBD80\uD488 (\uAD00\uBB38 \uC694\uC0C8)"
+    prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
+    zoneName: "\uAD00\uBB38 \uC694\uC0C8"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uCCA0\uAD11\uC11D (\uAD00\uBB38 \uC694\uC0C8)"
+    prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
+    zoneName: "\uAD00\uBB38 \uC694\uC0C8"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uAE30\uC5B4 (\uBCD1\uBAA9 \uACE8\uBAA9)"
+    prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
+    zoneName: "\uBCD1\uBAA9 \uACE8\uBAA9"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uB179\uC2A8\uBD80\uD488 (\uBCD1\uBAA9 \uACE8\uBAA9)"
+    prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
+    zoneName: "\uBCD1\uBAA9 \uACE8\uBAA9"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uCCA0\uAD11\uC11D (\uBCD1\uBAA9 \uACE8\uBAA9)"
+    prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
+    zoneName: "\uBCD1\uBAA9 \uACE8\uBAA9"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uAE30\uC5B4 (\uB0A8\uC11C \uC57C\uC801\uC7A5)"
+    prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
+    zoneName: "\uB0A8\uC11C \uC57C\uC801\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uB179\uC2A8\uBD80\uD488 (\uB0A8\uC11C \uC57C\uC801\uC7A5)"
+    prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
+    zoneName: "\uB0A8\uC11C \uC57C\uC801\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uCCA0\uAD11\uC11D (\uB0A8\uC11C \uC57C\uC801\uC7A5)"
+    prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
+    zoneName: "\uB0A8\uC11C \uC57C\uC801\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uAE30\uC5B4 (\uC911\uC559 \uC57C\uC801\uC7A5)"
+    prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
+    zoneName: "\uC911\uC559 \uC57C\uC801\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uB179\uC2A8\uBD80\uD488 (\uC911\uC559 \uC57C\uC801\uC7A5)"
+    prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
+    zoneName: "\uC911\uC559 \uC57C\uC801\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uCCA0\uAD11\uC11D (\uC911\uC559 \uC57C\uC801\uC7A5)"
+    prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
+    zoneName: "\uC911\uC559 \uC57C\uC801\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uAE30\uC5B4 (\uBD81\uC11C \uC8FC\uCC28\uC7A5)"
+    prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
+    zoneName: "\uBD81\uC11C \uC8FC\uCC28\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uB179\uC2A8\uBD80\uD488 (\uBD81\uC11C \uC8FC\uCC28\uC7A5)"
+    prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
+    zoneName: "\uBD81\uC11C \uC8FC\uCC28\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uCCA0\uAD11\uC11D (\uBD81\uC11C \uC8FC\uCC28\uC7A5)"
+    prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
+    zoneName: "\uBD81\uC11C \uC8FC\uCC28\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uAE30\uC5B4 (\uB0A8\uB3D9 \uC8FC\uCC28\uC7A5)"
+    prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
+    zoneName: "\uB0A8\uB3D9 \uC8FC\uCC28\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uB179\uC2A8\uBD80\uD488 (\uB0A8\uB3D9 \uC8FC\uCC28\uC7A5)"
+    prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
+    zoneName: "\uB0A8\uB3D9 \uC8FC\uCC28\uC7A5"
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 5
+  - label: "\uCCA0\uAD11\uC11D (\uB0A8\uB3D9 \uC8FC\uCC28\uC7A5)"
+    prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
+    zoneName: "\uB0A8\uB3D9 \uC8FC\uCC28\uC7A5"
     dangerousOnly: 0
     overrideSettings: 1
     interval: 30
