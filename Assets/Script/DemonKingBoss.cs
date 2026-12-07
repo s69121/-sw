@@ -104,7 +104,9 @@ public sealed class DemonKingBoss : Enemy
 
         float speed = moveSpeed * (Time.time < slowedUntil ? 1f - movementSlow : 1f);
         Vector3 step = Vector3.MoveTowards(transform.position, waypoint, speed * Time.deltaTime) - transform.position;
-        if (step.sqrMagnitude < 0.000001f || Vector2.Distance(transform.position, player.position) <= playerAttackRange) return;
+        if (step.sqrMagnitude < 0.000001f) return;
+        if (Vector2.Distance(transform.position, player.position) <= playerAttackRange &&
+            Physics2D.Linecast(transform.position, player.position, wallMask).collider == null) return;
         if (Physics2D.OverlapCircle(transform.position + step, wallCheckRadius, wallMask) != null)
         {
             nextNavigationTime = 0f;

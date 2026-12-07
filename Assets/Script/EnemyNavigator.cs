@@ -12,6 +12,7 @@ public static class EnemyNavigator
 {
     private const float CellSize = 1f;
     private const float CellProbeSize = 0.8f; // 이 크기 박스가 벽에 닿으면 막힌 칸
+    private const float WallClearance = 0.02f;
     private const int LookAheadCells = 12;
 
     private const int FlankOffsetCells = 5;       // 플레이어 옆 지점까지의 거리(칸)
@@ -23,7 +24,7 @@ public static class EnemyNavigator
     private class Field
     {
         public int[] dist;
-        public int targetCell = -1;
+        public int targetCell = -2;
         public bool valid;
     }
 
@@ -31,8 +32,12 @@ public static class EnemyNavigator
     private static Vector2 origin;
     private static int width, height;
     private static bool[] blocked;
+    private static byte[] connections;
     private static int[] queue;
     private static int wallMask;
+    private static Vector2 lastTargetPosition;
+    private static int lastTargetCell;
+    private static bool hasTargetPosition;
 
     private static Field playerField, leftField, rightField;
 
@@ -66,7 +71,11 @@ public static class EnemyNavigator
     // strict: 끼인 적용. 앞을 멀리 내다보지 않고 흐름장의 다음 칸 중앙으로 한 칸씩 이동
     public static Vector3 NextWaypoint(Vector3 from, Vector3 target, float radius, int flankSide = 0, bool strict = false)
     {
-        if (!EnsureGrid()) return target;
+        if (!EnsureGrid())
+        {
+            wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
+            return IsClear(from, target, radius) ? target : from;
+        }
         if (IsClear(from, target, radius)) return target;
 
         crowdSum += (Vector2)from;
@@ -74,15 +83,15 @@ public static class EnemyNavigator
         UpdatePlayerField(target);
         UpdateFlankFields(target);
 
-        int playerCell = ReachableCellNear(from, playerField.dist);
-        if (playerCell < 0) return target;
+        int playerCell = ReachableCellNear(from, playerField.dist, radius);
+        if (playerCell < 0) return from;
 
         if (flankSide != 0)
         {
             Field side = flankSide < 0 ? leftField : rightField;
             if (side.valid)
             {
-                int sideCell = ReachableCellNear(from, side.dist);
+                int sideCell = ReachableCellNear(from, side.dist, radius);
                 if (sideCell >= 0)
                 {
                     bool arrived = side.dist[sideCell] <= FlankArriveCells ||
@@ -136,11 +145,26 @@ public static class EnemyNavigator
     // 흐름장을 따라 내려가며 직선으로 보이는 가장 먼 칸을 고름
     private static Vector3 Follow(Vector3 from, int cell, int[] dist, Vector3 goal, float radius, bool strict = false)
     {
-        if (dist[cell] == 0) return goal;
+        if (dist[cell] == 0)
+        {
+            if (IsClear(from, goal, radius)) return goal;
+            // Approach from the open cell so a diagonal shortcut cannot stop at the wall.
+            Vector3 center = Center(cell, from.z);
+            Vector2 delta = goal - center;
+            if (delta.sqrMagnitude > 0f && Physics2D.Linecast(center, goal, wallMask).collider == null)
+            {
+                Vector2 direction = delta.normalized;
+                RaycastHit2D hit = Physics2D.CircleCast(center, radius + WallClearance, direction, delta.magnitude, wallMask);
+                Vector3 approach = hit.collider == null ? goal :
+                    center + (Vector3)(direction * Mathf.Max(0f, hit.distance - WallClearance));
+                if (IsClear(from, approach, radius)) return approach;
+            }
+            return IsClear(from, center, radius) ? center : from;
+        }
 
         // 첫 칸조차 직선으로 못 가면(벽 모서리에 걸림) 먼저 내 칸 중앙으로 돌아가서 정렬
         int next = Downhill(cell, dist);
-        if (next < 0) return goal;
+        if (next < 0) return from;
         Vector3 best = Center(next, from.z);
         Vector3 own = Center(cell, from.z);
         if (!IsClear(from, best, radius))
@@ -148,12 +172,13 @@ public static class EnemyNavigator
             int cx = cell % width, cy = cell / width;
             for (int d = 0; d < 4; d++)
             {
+                if (!IsConnected(cell, d)) continue;
                 int candidate = Index(cx + DX4[d], cy + DY4[d]);
-                if (candidate < 0 || blocked[candidate] || dist[candidate] < 0 || dist[candidate] >= dist[cell]) continue;
+                if (dist[candidate] < 0 || dist[candidate] >= dist[cell]) continue;
                 Vector3 point = Center(candidate, from.z);
                 if (IsClear(from, point, radius)) return point;
             }
-            return own;
+            return IsClear(from, own, radius) ? own : from;
         }
         if (strict) return best;
 
@@ -184,7 +209,9 @@ public static class EnemyNavigator
         height = Mathf.Max(1, Mathf.CeilToInt((map.max.y - map.min.y) / CellSize));
         wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
         blocked = new bool[width * height];
+        connections = new byte[width * height];
         queue = new int[width * height];
+        hasTargetPosition = false;
         playerField = NewField();
         leftField = NewField();
         rightField = NewField();
@@ -196,6 +223,20 @@ public static class EnemyNavigator
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
                 blocked[x + y * width] = Physics2D.OverlapBox(Center(x + y * width, 0f), probe, 0f, wallMask) != null;
+
+        // A thin wall can lie between two open cells. Check the edge once when building the grid.
+        for (int cell = 0; cell < blocked.Length; cell++)
+        {
+            if (blocked[cell]) continue;
+            for (int d = 0; d < 4; d += 2)
+            {
+                int next = Index(cell % width + DX4[d], cell / width + DY4[d]);
+                if (next < 0 || blocked[next]) continue;
+                if (Physics2D.Linecast(Center(cell, 0f), Center(next, 0f), wallMask).collider != null) continue;
+                connections[cell] |= (byte)(1 << d);
+                connections[next] |= (byte)(1 << (d + 1));
+            }
+        }
         return true;
     }
 
@@ -206,9 +247,41 @@ public static class EnemyNavigator
 
     private static void UpdatePlayerField(Vector3 target)
     {
-        int cell = CellOf(target);
-        if (cell == playerField.targetCell && playerField.valid) return;
+        Vector2 position = target;
+        if (!hasTargetPosition || !position.Equals(lastTargetPosition))
+        {
+            hasTargetPosition = true;
+            lastTargetPosition = position;
+            lastTargetCell = FindTargetCell(target);
+        }
+        int cell = lastTargetCell;
+        if (cell == playerField.targetCell) return;
         Fill(playerField, cell);
+    }
+
+    private static int FindTargetCell(Vector3 target)
+    {
+        int cell = CellOf(target);
+        if (cell < 0) return cell;
+        if (!blocked[cell] && Physics2D.Linecast(Center(cell, target.z), target, wallMask).collider == null)
+            return cell;
+
+        // Seed the field on the player's side only, even if the blocked cell spans both sides.
+        int tx = cell % width, ty = cell / width;
+        int best = -1;
+        float bestDistance = float.PositiveInfinity;
+        for (int oy = -NearSearchRadius; oy <= NearSearchRadius; oy++)
+            for (int ox = -NearSearchRadius; ox <= NearSearchRadius; ox++)
+            {
+                int candidate = Index(tx + ox, ty + oy);
+                if (candidate < 0 || blocked[candidate]) continue;
+                Vector3 point = Center(candidate, target.z);
+                float distance = (point - target).sqrMagnitude;
+                if (distance >= bestDistance || Physics2D.Linecast(point, target, wallMask).collider != null) continue;
+                bestDistance = distance;
+                best = candidate;
+            }
+        return best;
     }
 
     // 0.25초마다: 막힌 적들의 평균 위치 → 플레이어 방향의 수직 방향으로 좌/우 옆 지점을 잡아 흐름장 갱신
@@ -262,24 +335,8 @@ public static class EnemyNavigator
         if (targetCell < 0) return;
 
         int head = 0, tail = 0;
-        if (!blocked[targetCell])
-        {
-            dist[targetCell] = 0;
-            queue[tail++] = targetCell;
-        }
-        else
-        {
-            // 목표가 벽 칸 가장자리에 있으면 주변 열린 칸에서 시작
-            int tx = targetCell % width, ty = targetCell / width;
-            for (int oy = -1; oy <= 1; oy++)
-                for (int ox = -1; ox <= 1; ox++)
-                {
-                    int n = Index(tx + ox, ty + oy);
-                    if (n < 0 || blocked[n] || dist[n] == 0) continue;
-                    dist[n] = 0;
-                    queue[tail++] = n;
-                }
-        }
+        dist[targetCell] = 0;
+        queue[tail++] = targetCell;
 
         while (head < tail)
         {
@@ -287,8 +344,9 @@ public static class EnemyNavigator
             int cx = c % width, cy = c / width;
             for (int d = 0; d < 4; d++)
             {
+                if (!IsConnected(c, d)) continue;
                 int n = Index(cx + DX4[d], cy + DY4[d]);
-                if (n < 0 || blocked[n] || dist[n] >= 0) continue;
+                if (dist[n] >= 0) continue;
                 dist[n] = dist[c] + 1;
                 queue[tail++] = n;
             }
@@ -298,7 +356,7 @@ public static class EnemyNavigator
     // 내 칸이 막혔거나 도달 불가면 주변(1칸 → 최대 3칸 반경)에서 도달 가능한 칸을 사용
     private const int NearSearchRadius = 3;
 
-    private static int ReachableCellNear(Vector3 pos, int[] dist)
+    private static int ReachableCellNear(Vector3 pos, int[] dist, float radius)
     {
         int cell = CellOf(pos);
         if (cell >= 0 && !blocked[cell] && dist[cell] >= 0) return cell;
@@ -315,7 +373,11 @@ public static class EnemyNavigator
                     int n = Index(px + ox, py + oy);
                     if (n < 0 || blocked[n] || dist[n] < 0) continue;
                     float score = dist[n] + (ox * ox + oy * oy) * 0.01f;
-                    if (score < bestScore) { bestScore = score; best = n; }
+                    if (score < bestScore && IsClear(pos, Center(n, pos.z), radius))
+                    {
+                        bestScore = score;
+                        best = n;
+                    }
                 }
             if (best >= 0) return best;
         }
@@ -328,11 +390,17 @@ public static class EnemyNavigator
         int best = -1;
         for (int d = 0; d < 4; d++)
         {
+            if (!IsConnected(c, d)) continue;
             int n = Index(cx + DX4[d], cy + DY4[d]);
-            if (n < 0 || blocked[n] || dist[n] < 0 || dist[n] >= dist[c]) continue;
+            if (dist[n] < 0 || dist[n] >= dist[c]) continue;
             if (best < 0 || dist[n] < dist[best]) best = n;
         }
         return best;
+    }
+
+    private static bool IsConnected(int cell, int direction)
+    {
+        return (connections[cell] & (1 << direction)) != 0;
     }
 
     private static bool IsClear(Vector3 from, Vector3 to, float radius)
@@ -340,7 +408,7 @@ public static class EnemyNavigator
         Vector2 delta = to - from;
         float length = delta.magnitude;
         if (length < 0.001f) return true;
-        return Physics2D.CircleCast(from, radius, delta / length, length, wallMask).collider == null;
+        return Physics2D.CircleCast(from, radius + WallClearance, delta / length, length, wallMask).collider == null;
     }
 
     private static int CellOf(Vector3 pos)
