@@ -50,6 +50,10 @@ public class SettingsWindow : MonoBehaviour
         {
             CloseSettings();
         }
+        else if (CloseGamePanels())
+        {
+            // E(제작창)·M(지도)이 열려 있으면 ESC는 설정창을 여는 대신 그 창만 닫음
+        }
         else if (openWithEscape)
         {
             if (BossEntranceSequence.IsPlaying)
@@ -57,6 +61,25 @@ public class SettingsWindow : MonoBehaviour
 
             OpenSettings();
         }
+    }
+
+    // 열려 있는 제작창(인벤토리)·지도를 닫음. 하나라도 닫았으면 true
+    private static bool CloseGamePanels()
+    {
+        bool closed = false;
+        MapUIManager map = FindAnyObjectByType<MapUIManager>();
+        if (map != null && map.IsMapOpen)
+        {
+            map.CloseMap();
+            closed = true;
+        }
+        InventoryUI inventory = FindAnyObjectByType<InventoryUI>();
+        if (inventory != null && inventory.inventoryPanel != null && inventory.inventoryPanel.activeSelf)
+        {
+            inventory.CloseInventory();
+            closed = true;
+        }
+        return closed;
     }
 
     public void OpenSettings()

@@ -149,7 +149,13 @@ public class WaveTimerUI : MonoBehaviour
         switch (waveSystem.Phase)
         {
             case WaveSystem.WavePhase.NotStarted:
-                headline.text = "";
+                // 튜토리얼('빠른 설치' 퀘스트)을 끝낼 때까지 웨이브가 대기 중
+                if (QuestManager.HoldingWaves)
+                {
+                    headline.color = Color.white;
+                    headline.text = $"<color=#{Hex(holoDim)}>튜토리얼 진행 중</color>  <color=#{Hex(holoText)}>웨이브 대기</color>";
+                }
+                else headline.text = "";
                 break;
 
             // 첫 웨이브 전 준비 시간

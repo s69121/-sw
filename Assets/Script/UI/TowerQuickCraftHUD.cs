@@ -17,6 +17,7 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
     private TextMeshProUGUI message;
     private int selection;
     private float messageUntil;
+    private Image glow;
 
     public void Initialize(GameObject panel)
     {
@@ -48,6 +49,7 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
             return;
 
         message.enabled = Time.unscaledTime < messageUntil;
+        UpdateQuestGlow();
         if (keyboard.zKey.wasPressedThisFrame)
             MoveSelection(-1);
         else if (keyboard.xKey.wasPressedThisFrame)
@@ -55,6 +57,24 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
 
         if (keyboard.rKey.wasPressedThisFrame)
             Craft();
+    }
+
+    // '빠른 설치' 퀘스트 중에는 빠른 제작 칸이 깜빡이며 빛남 (어디를 봐야 하는지 알려 줌)
+    private void UpdateQuestGlow()
+    {
+        if (glow == null) return;
+        bool highlight = QuestManager.Instance != null &&
+            QuestManager.Instance.CurrentQuest?.type == QuestType.QuickPlaceTower;
+        if (!highlight)
+        {
+            if (glow.enabled) { glow.enabled = false; hud.localScale = Vector3.one; }
+            return;
+        }
+        float wave = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3.5f));
+        glow.enabled = true;
+        glow.color = new Color(1f, 0.62f, 0.2f, 0.25f + 0.45f * wave);
+        float scale = 1f + 0.04f * wave;
+        hud.localScale = new Vector3(scale, scale, 1f);
     }
 
     private void Refresh()
@@ -148,6 +168,15 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
         hud.anchorMin = hud.anchorMax = new Vector2(1f, 0f);
         hud.pivot = new Vector2(1f, 0f);
         hud.anchoredPosition = new Vector2(-20f, 20f);
+
+        // 퀘스트 강조용 빛 (카드 뒤에 깔림, 평소에는 꺼져 있음)
+        RectTransform glowRect = CreateRect("Quest Glow", hud, new Vector2(0f, 2f), new Vector2(262f, 128f));
+        glow = glowRect.gameObject.AddComponent<Image>();
+        glow.raycastTarget = false;
+        glow.enabled = false;
+        var glowEdge = glowRect.gameObject.AddComponent<Outline>();
+        glowEdge.effectColor = new Color(1f, 0.85f, 0.4f, 0.9f);
+        glowEdge.effectDistance = new Vector2(3f, -3f);
 
         string[] keys = { "Z", "R", "X" };
         for (int i = 0; i < icons.Length; i++)

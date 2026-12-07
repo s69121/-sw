@@ -60,7 +60,44 @@ public sealed class QuestManager : MonoBehaviour
     private static bool tutorialSeen;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => tutorialSeen = false;
+    private static void ResetStatics()
+    {
+        tutorialSeen = false;
+        tutorialWavesReleased = false;
+        HoldingWaves = false;
+    }
+
+    // ───── 튜토리얼 웨이브 대기: '빠른 설치' 퀘스트를 끝낼 때까지 웨이브(첫 준비 카운트다운 포함)를 시작하지 않음 ─────
+    // WaveSystem은 처음 켜질 때(Start) 카운트다운을 시작하므로, Awake에서 꺼 두었다가 퀘스트가 끝나면 켬.
+    // '다시 도전' 때는 이미 한 번 풀렸으므로 기다리지 않음.
+    private static bool tutorialWavesReleased;
+    public static bool HoldingWaves { get; private set; }   // WaveTimerUI가 '튜토리얼 진행 중' 표시에 사용
+
+    [Header("튜토리얼 웨이브 대기")]
+    [Tooltip("체크하면 '빠른 설치' 퀘스트를 끝낼 때까지 웨이브와 준비 카운트다운이 시작되지 않음")]
+    [SerializeField, InspectorName("빠른 설치 전까지 웨이브 대기")] private bool holdWavesForTutorial = true;
+
+    private int WaveGateQuestIndex => Array.FindIndex(quests, q => q != null && q.type == QuestType.QuickPlaceTower);
+
+    private void HoldWavesIfNeeded()
+    {
+        HoldingWaves = false;
+        if (!enabled || !holdWavesForTutorial || tutorialWavesReleased) return;   // 퀘스트가 꺼져 있으면 풀어 줄 수 없으니 막지 않음
+        int gate = WaveGateQuestIndex;
+        if (gate < 0 || questIndex > gate) return;
+        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
+        if (waveSystem == null) return;
+        waveSystem.enabled = false;
+        HoldingWaves = true;
+    }
+
+    private void ReleaseWavesIfReady()
+    {
+        if (!HoldingWaves || questIndex <= WaveGateQuestIndex) return;
+        HoldingWaves = false;
+        tutorialWavesReleased = true;
+        if (waveSystem != null) waveSystem.enabled = true;   // 여기서 WaveSystem.Start → 준비 카운트다운 시작
+    }
 
     [SerializeField, InspectorName("퀘스트 순서")]
     [Tooltip("목록의 위에서부터 진행합니다. 현재 퀘스트가 활성화된 이후의 행동만 집계합니다. (재료 획득은 이미 가진 재료도 인정)")]
@@ -88,6 +125,8 @@ public sealed class QuestManager : MonoBehaviour
     // 지금 진행 중인 퀘스트 (없으면 null). TutorialGuide가 TIP·자막에 사용
     public QuestDefinition CurrentQuest => isActiveAndEnabled ? Current : null;
     public string CurrentTip => CurrentQuest?.tip;
+    // 화면 오른쪽 위 퀘스트창 (아직 안 만들어졌으면 null). TutorialHighlight에서 사용
+    public RectTransform TrackerPanel => tracker != null && tracker.Exists ? tracker.Panel : null;
 
     // 지금 또는 곧 모아야 할 재료 (현재 이후의 첫 '재료 획득' 퀘스트에서 아직 덜 모은 것). TutorialPickupGlow에서 사용
     public List<ItemData> PendingMaterials()
@@ -117,6 +156,7 @@ public sealed class QuestManager : MonoBehaviour
     {
         Instance = this;
         BeginCurrentQuest();
+        HoldWavesIfNeeded();
     }
 
     private void OnDestroy()
@@ -141,6 +181,7 @@ public sealed class QuestManager : MonoBehaviour
     private void Update()
     {
         DeliverPendingRewards();
+        ReleaseWavesIfReady();
 
         var quest = Current;
         if (quest == null) return;
@@ -239,6 +280,7 @@ public sealed class QuestManager : MonoBehaviour
             if (minimap == null || minimap.Panel == null) return;
             tracker = new QuestTrackerUI(minimap.Panel);
             dirty = true;
+            questNoticeShown = false;
             urgentShown = null;
             bountyShown = null;
         }
@@ -248,9 +290,23 @@ public sealed class QuestManager : MonoBehaviour
         tracker.UpdateLocationArrow(player, ArrowTarget(quest));
         UpdateUrgentQuest();
         UpdateBounty();
+        // 설계도 획득 화면 등으로 게임이 멈춰 있으면 완료 알림·번쩍임도 멈춤 (가려진 채로 지나가 버리지 않게)
+        if (PauseManager.IsPaused)
+        {
+            if (Time.unscaledTime < questNoticeUntil) questNoticeUntil += Time.unscaledDeltaTime;
+        }
+        else tracker.Tick(Time.unscaledDeltaTime);
 
+        if (UpdateQuestNotice()) return;
         if (!dirty) return;
         dirty = false;
+
+        // 새 퀘스트가 처음 보이는 순간 퀘스트창을 번쩍이게 함 (구석에 있어도 눈에 띄게)
+        if (questIndex != flashedQuestIndex)
+        {
+            flashedQuestIndex = questIndex;
+            if (questIndex < quests.Length) tracker.Flash(new Color(0.4f, 0.95f, 1f));
+        }
         if (questIndex >= quests.Length)
         {
             tracker.Show("퀘스트", "모든 퀘스트 완료");
@@ -723,8 +779,59 @@ public sealed class QuestManager : MonoBehaviour
         if (++progress >= Mathf.Max(1, quest.amount)) Advance();
     }
 
+    // ───── 퀘스트 완료 알림: 퀘스트 창에 잠깐 '퀘스트 완료! + 보상'을 보여 줌 (게임은 멈추지 않음) ─────
+    [Header("퀘스트 완료 알림")]
+    [Tooltip("퀘스트를 끝냈을 때 퀘스트 창에 '퀘스트 완료!'와 받은 보상을 보여 줄 시간(초). 0이면 알림 없음")]
+    [SerializeField, InspectorName("완료 알림 시간(초)"), Min(0f)] private float questNoticeSeconds = 2.5f;
+
+    private float questNoticeUntil;
+    private int flashedQuestIndex = -1;
+    private bool questNoticeShown;
+    private readonly List<string> questNoticeTitles = new List<string>();
+    private readonly List<string> questNoticeRewards = new List<string>();
+
+    private void NoticeQuestComplete(QuestDefinition quest)
+    {
+        if (quest == null || questNoticeSeconds <= 0f) return;
+        if (Time.unscaledTime >= questNoticeUntil) { questNoticeTitles.Clear(); questNoticeRewards.Clear(); }
+        // 여러 퀘스트가 한꺼번에 끝나면 (이미 해 둔 것 인정) 한 알림에 모아서 보여 줌
+        questNoticeTitles.Add(string.IsNullOrWhiteSpace(quest.title) ? "퀘스트" : quest.title);
+        if (quest.rewards != null)
+            foreach (var r in quest.rewards)
+                if (r?.item != null && r.amount > 0)
+                    questNoticeRewards.Add(ItemLabel(r.item) + (r.item.itemType == ItemType.Tower ? "" : $" {r.amount}"));
+        questNoticeUntil = Time.unscaledTime + questNoticeSeconds;
+        questNoticeShown = false;
+        AudioManager.Instance?.PlayItemPickup();
+    }
+
+    // 알림을 보여 주는 중이면 true (그동안 다음 퀘스트 표시는 잠깐 미룸)
+    private bool UpdateQuestNotice()
+    {
+        if (Time.unscaledTime < questNoticeUntil)
+        {
+            if (!questNoticeShown)
+            {
+                questNoticeShown = true;
+                string body = string.Join(", ", questNoticeTitles);
+                if (questNoticeRewards.Count > 0)
+                    body += $"\n<color=#ffd166>+ {string.Join(", ", questNoticeRewards)}</color>";
+                tracker.Show("퀘스트 완료!", body);   // 제목 칸은 색 태그를 지원하지 않음
+                tracker.Flash(new Color(0.49f, 0.99f, 0.54f));   // 완료는 초록색으로 번쩍
+            }
+            return true;
+        }
+        if (questNoticeShown)
+        {
+            questNoticeShown = false;
+            dirty = true;   // 알림이 끝나면 다음 퀘스트를 보여 줌
+        }
+        return false;
+    }
+
     private void Advance()
     {
+        NoticeQuestComplete(Current);
         var rewards = Current?.rewards;
         questIndex++;
         BeginCurrentQuest();
