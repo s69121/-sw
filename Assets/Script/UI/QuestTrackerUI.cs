@@ -33,6 +33,7 @@ internal sealed class QuestTrackerUI
     private Color flashColor;
 
     public bool Exists => panel != null;
+    public RectTransform Panel => panel;   // TutorialHighlight가 첫 퀘스트 때 퀘스트창을 짚을 때 사용
 
     public void Flash(Color color)
     {

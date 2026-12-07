@@ -27,6 +27,8 @@ public sealed class TutorialHighlight : MonoBehaviour
     private Image[] bars;
     private Image glow, arrowImage;
     private float shown;
+    private bool pointFromSide;            // true면 화살표를 대상 왼쪽에 두고 안내 문구를 함께 보여 줌 (퀘스트창)
+    private TMPro.TextMeshProUGUI label;
 
     private void LateUpdate()
     {
@@ -49,6 +51,14 @@ public sealed class TutorialHighlight : MonoBehaviour
         var quest = QuestManager.Instance != null ? QuestManager.Instance.CurrentQuest : null;
         if (book == null || !book.tutorialEnabled || quest == null) return null;
         if (PauseManager.IsPaused && !InventoryOpen()) return null;   // 프롤로그·획득 화면 중에는 숨김
+
+        // 맨 처음 퀘스트('설계도 줍기') 동안: 오른쪽 위 퀘스트창을 옆에서 짚어 "할 일은 여기"라고 알려 줌
+        pointFromSide = false;
+        if (quest.type == QuestType.ObtainBlueprint && quest.tutorialOnly && !InventoryOpen() && !MapOpen())
+        {
+            RectTransform panel = QuestManager.Instance.TrackerPanel;
+            if (panel != null && panel.gameObject.activeInHierarchy) { pointFromSide = true; return panel; }
+        }
 
         // '방어 타워 설치하기'(타워 설치) 퀘스트 중에만: 제작대(인벤토리 타워 탭)의 그 타워 설계도 칸 → 제작 버튼
         if (quest.type == QuestType.PlaceTower) return PlaceTowerTarget(quest.towerBlueprint);
@@ -197,6 +207,20 @@ public sealed class TutorialHighlight : MonoBehaviour
 
         // 화살표: 대상 위에서 아래를 가리키며 통통 튐. 화면 위쪽이 모자라면 아래에서 위를 가리킴
         float bounce = Mathf.Abs(Mathf.Sin(t * 5f)) * 10f;
+        Color a = Gold; a.a = shown;
+        arrowImage.color = a;
+        if (pointFromSide)
+        {
+            // 퀘스트창: 왼쪽에서 오른쪽을 가리키고, 화살표 왼쪽에 안내 문구
+            float y = (min.y + max.y) * 0.5f;
+            arrow.anchoredPosition = new Vector2(min.x - Pad - 14f - bounce, y);
+            arrow.localEulerAngles = new Vector3(0f, 0f, 90f);
+            label.gameObject.SetActive(true);
+            label.rectTransform.anchoredPosition = new Vector2(min.x - Pad - 50f - bounce, y);
+            label.color = a;
+            return;
+        }
+        label.gameObject.SetActive(false);
         float top = root.rect.yMax;
         bool below = max.y + Pad + 50f > top;
         float x = (min.x + max.x) * 0.5f;
@@ -204,8 +228,6 @@ public sealed class TutorialHighlight : MonoBehaviour
             ? new Vector2(x, min.y - Pad - 20f - bounce)
             : new Vector2(x, max.y + Pad + 20f + bounce);
         arrow.localEulerAngles = new Vector3(0f, 0f, below ? 180f : 0f);
-        Color a = Gold; a.a = shown;
-        arrowImage.color = a;
     }
 
     private void Build()
@@ -234,6 +256,21 @@ public sealed class TutorialHighlight : MonoBehaviour
         arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f, 0.5f);
         arrow.pivot = new Vector2(0.5f, 0f);   // 화살촉이 아래(대상 쪽)
         arrow.sizeDelta = new Vector2(26f, 24f);
+
+        // 퀘스트창을 가리킬 때만 쓰는 안내 문구 (화살표 왼쪽, 오른쪽 정렬)
+        label = ScreenKit.Rect("Hint", root).gameObject.AddComponent<TMPro.TextMeshProUGUI>();
+        label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        label.rectTransform.pivot = new Vector2(1f, 0.5f);
+        label.rectTransform.sizeDelta = new Vector2(260f, 40f);
+        label.text = "할 일은 여기에 나와요";
+        label.fontSize = 22f;
+        label.fontStyle = TMPro.FontStyles.Bold;
+        label.alignment = TMPro.TextAlignmentOptions.Right;
+        label.raycastTarget = false;
+        KoreanUIFont.Apply(label);
+        label.outlineWidth = 0.25f;
+        label.outlineColor = new Color32(20, 12, 6, 255);
+        label.gameObject.SetActive(false);
     }
 
     private Image Bar(Vector2 aMin, Vector2 aMax, Vector2 size)

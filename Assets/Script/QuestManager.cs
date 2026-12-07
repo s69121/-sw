@@ -125,6 +125,8 @@ public sealed class QuestManager : MonoBehaviour
     // 지금 진행 중인 퀘스트 (없으면 null). TutorialGuide가 TIP·자막에 사용
     public QuestDefinition CurrentQuest => isActiveAndEnabled ? Current : null;
     public string CurrentTip => CurrentQuest?.tip;
+    // 화면 오른쪽 위 퀘스트창 (아직 안 만들어졌으면 null). TutorialHighlight에서 사용
+    public RectTransform TrackerPanel => tracker != null && tracker.Exists ? tracker.Panel : null;
 
     // 지금 또는 곧 모아야 할 재료 (현재 이후의 첫 '재료 획득' 퀘스트에서 아직 덜 모은 것). TutorialPickupGlow에서 사용
     public List<ItemData> PendingMaterials()
