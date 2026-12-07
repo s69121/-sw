@@ -42,11 +42,13 @@ public class HUDMiniMap : MonoBehaviour
 
     [Header("M 지도에서 고른 재료 (추적)")]
     [Tooltip("추적 중인 재료 아이콘 크기 (다른 재료보다 크게)")]
-    public float trackedIconSize = 22f;
+    public float trackedIconSize = 26f;
+    [Tooltip("추적 중인 재료 중 가장 가깝지 않은 것들의 아이콘 크기")]
+    public float trackedMinorIconSize = 22f;
     [Tooltip("추적 중인 재료의 링·화살표 색 (설계도 금색과 구분되게 청록)")]
     public Color trackedColor = new Color(0.3f, 0.92f, 1f, 0.95f);
     [Tooltip("추적 중일 때 다른 아이템 아이콘의 투명도 (찾는 재료가 튀어 보이게)")]
-    [Range(0.1f, 1f)] public float dimOthersAlpha = 0.45f;
+    [Range(0.1f, 1f)] public float dimOthersAlpha = 0.3f;
 
     [Header("색 (홀로그램 테마)")]
     public Color panelColor = ScreenKit.Hex(0x1b100c, 0.88f);
@@ -300,6 +302,7 @@ public class HUDMiniMap : MonoBehaviour
             }
         }
 
+        ItemMarker nearestMarker = null;
         foreach (ItemPickup p in pickups)
         {
             if (p == null) continue;
@@ -322,7 +325,7 @@ public class HUDMiniMap : MonoBehaviour
             if (tracked)
             {
                 trackedInside = true;
-                if (p == nearestInside) ShowTracked(m, p, pos, null, pulse);
+                if (p == nearestInside) { ShowTracked(m, p, pos, null, pulse); nearestMarker = m; }
                 else ShowTrackedMinor(m, p, pos);
                 continue;
             }
@@ -341,6 +344,8 @@ public class HUDMiniMap : MonoBehaviour
                 m.glow.color = new Color(itemGlowColor.r, itemGlowColor.g, itemGlowColor.b, itemGlowColor.a * (1f - pulse) * alpha);
             }
         }
+
+        if (nearestMarker != null) nearestMarker.root.SetAsLastSibling();   // 가장 가까운 것이 맨 위
 
         // 미니맵 안에 추적 재료가 하나도 없으면: 가장 가까운 것을 가장자리에 크게 + 그쪽을 가리키는 화살표
         if (!trackedInside && nearestOutside != null)
@@ -379,15 +384,16 @@ public class HUDMiniMap : MonoBehaviour
         inner.color = new Color(0.06f, 0.05f, 0.08f, 0.85f * alpha);
     }
 
-    // 가장 가깝지 않은 추적 재료: 작게 + 얇은 링만 (반짝임·화살표 없음)
+    // 가장 가깝지 않은 추적 재료: 조금 작게 + 진한 링만 (반짝임·화살표 없음). 흐린 다른 아이콘보다 위에 그림
     private void ShowTrackedMinor(ItemMarker m, ItemPickup p, Vector2 pos)
     {
-        float size = itemIconSize + 4f;
+        float size = trackedMinorIconSize;
         ShowPlain(m, p, pos, size);
+        m.root.SetAsLastSibling();
         m.icon.color = Color.white;
         m.icon.rectTransform.offsetMin = Vector2.one * 2.5f;
         m.icon.rectTransform.offsetMax = -Vector2.one * 2.5f;
-        SetRing(m, size, 0.75f);
+        SetRing(m, size, 1f);
         m.glow.enabled = false;
     }
 

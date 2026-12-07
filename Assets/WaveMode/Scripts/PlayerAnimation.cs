@@ -223,17 +223,20 @@ public sealed class PlayerAnimation : MonoBehaviour
     private const float AimHold = 0.6f;         // 쏜 뒤 겨눈 방향을 유지하는 시간 (연사 간격 0.5초보다 길게 → 꾹 누르는 동안 계속 겨눈 쪽을 봄)
     private float aimHoldUntil = -1f;
     private float throwTime = -1f;
+    private float throwWindup;
     private Vector2 throwDir;
     private SpriteRenderer throwVisual;
     private readonly Dictionary<string, Sprite[]> throwFrames = new Dictionary<string, Sprite[]>();
 
     public SpriteRenderer ThrowVisual => throwVisual != null && throwVisual.enabled ? throwVisual : null;
 
-    public void PlayThrow(Vector2 direction)
+    // windup: 던지기 전 뒤로 살짝 당기는(눌리는) 준비 시간. 그 뒤 앞으로 내밀며 던짐
+    public void PlayThrow(Vector2 direction, float windup = 0f)
     {
         if (direction.sqrMagnitude < 0.0001f) return;
         throwDir = direction.normalized;
         throwTime = 0f;
+        throwWindup = Mathf.Max(0f, windup);
         aimHoldUntil = Time.time + AimHold;
         // 서 있든 걷든 바로 겨눈 쪽으로 몸을 돌림 (걷는 중이면 다음 프레임부터 그 방향 걷기 그림)
         string aimDirection = DirectionFor(throwDir);
@@ -251,16 +254,24 @@ public sealed class PlayerAnimation : MonoBehaviour
     {
         if (throwTime < 0f) return;
         throwTime += Time.deltaTime;
-        float t = throwTime / ThrowDuration;
-        if (t >= 1f || spriteRenderer == null) { EndThrow(); return; }
+        float total = throwWindup + ThrowDuration;
+        if (throwTime >= total || spriteRenderer == null) { EndThrow(); return; }
 
-        // 던지기 그림이 있으면 그 프레임으로 (겨눈 방향 기준)
+        // 던지기 그림이 있으면 그 프레임으로 (겨눈 방향 기준, 준비 동작 포함 전체 길이)
         Sprite[] frames = ThrowFrames(DirectionFor(throwDir));
         if (frames.Length > 0)
-            spriteRenderer.sprite = frames[Mathf.Min(frames.Length - 1, Mathf.FloorToInt(t * frames.Length))];
+            spriteRenderer.sprite = frames[Mathf.Min(frames.Length - 1, Mathf.FloorToInt(throwTime / total * frames.Length))];
 
-        // 0.18까지 빠르게 내밀고, 나머지 동안 부드럽게 돌아옴
-        float k = t < 0.18f ? t / 0.18f : 1f - Mathf.SmoothStep(0f, 1f, (t - 0.18f) / 0.82f);
+        // k: 음수 = 뒤로 당김(눌림), 양수 = 앞으로 내밈(늘어남)
+        //   준비: 0 → -0.5 / 던짐: -0.5 → 1 (빠르게) → 0 (부드럽게)
+        float k;
+        if (throwTime < throwWindup) k = -0.5f * Mathf.SmoothStep(0f, 1f, throwTime / throwWindup);
+        else
+        {
+            float t = (throwTime - throwWindup) / ThrowDuration;
+            k = t < 0.16f ? Mathf.Lerp(throwWindup > 0f ? -0.5f : 0f, 1f, t / 0.16f)
+                          : 1f - Mathf.SmoothStep(0f, 1f, (t - 0.16f) / 0.84f);
+        }
 
         if (throwVisual == null)
         {

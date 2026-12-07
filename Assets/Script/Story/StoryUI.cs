@@ -53,6 +53,15 @@ public class StorySubtitles : MonoBehaviour
 
     public static bool IsShowing => instance != null && instance.busy;
 
+    // ── 재난 방송 연출 ──
+    // 말하는 사람이 '긴급 재난 방송'인 줄만: 위아래 경고 줄무늬 + 빨간 "● 긴급 재난 방송" 태그(점 깜빡임) + TV 주사선
+    RectTransform radioDeco;
+    Image radioTag;
+    bool radioLine;
+    float blinkTime;
+    string speakerName = "";
+    static Texture2D scanTex;
+
     static StorySubtitles Ensure()
     {
         if (instance != null) return instance;
@@ -102,6 +111,59 @@ public class StorySubtitles : MonoBehaviour
         body = ScreenKit.Text("Body", panel.transform, "", 22f, Color.white, TextAlignmentOptions.TopLeft);
         body.textWrappingMode = TextWrappingModes.Normal;
         ScreenKit.Place(body.rectTransform, new Vector2(0f, 1f), new Vector2(770f, 52f), new Vector2(28f, -38f), new Vector2(0f, 1f));
+
+        BuildRadio(panel.transform);
+    }
+
+    // 방송 전용 장식 (방송이 아닐 때는 꺼 둠)
+    void BuildRadio(Transform panel)
+    {
+        radioDeco = ScreenKit.Stretch(ScreenKit.Rect("Radio", panel));
+        radioDeco.SetAsFirstSibling();   // 글자 뒤에
+
+        // TV 주사선: 2픽셀마다 어두운 줄
+        if (scanTex == null)
+        {
+            scanTex = new Texture2D(1, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
+            scanTex.SetPixel(0, 0, new Color(0f, 0f, 0f, 0.28f));
+            scanTex.SetPixel(0, 1, Color.clear);
+            scanTex.Apply();
+        }
+        var scan = ScreenKit.Raw("Scanlines", radioDeco, scanTex);
+        scan.uvRect = new Rect(0f, 0f, 1f, 92f / 2f);
+
+        // 위아래 경고 줄무늬 (가는 띠)
+        for (int i = 0; i < 2; i++)
+        {
+            var bar = ScreenKit.Raw(i == 0 ? "Hazard Top" : "Hazard Bottom", radioDeco, ScreenKit.Hazard());
+            var rt = bar.rectTransform;
+            rt.anchorMin = new Vector2(0f, i == 0 ? 1f : 0f);
+            rt.anchorMax = new Vector2(1f, i == 0 ? 1f : 0f);
+            rt.pivot = new Vector2(0.5f, i == 0 ? 0f : 1f);
+            rt.sizeDelta = new Vector2(0f, 6f);
+            rt.anchoredPosition = Vector2.zero;
+            bar.uvRect = new Rect(0f, 0f, 820f / 2f / 8f, 1f);
+        }
+
+        // 이름 뒤 빨간 태그
+        radioTag = ScreenKit.Box("Tag", radioDeco, ScreenKit.Hex(0xb02a22));
+        ScreenKit.Place(radioTag.rectTransform, new Vector2(0f, 1f), new Vector2(180f, 26f), new Vector2(20f, -9f), new Vector2(0f, 1f));
+
+        radioDeco.gameObject.SetActive(false);
+    }
+
+    // 한 줄을 보여 주기 시작할 때: 방송이면 장식을 켜고 이름을 태그 안 흰 글씨로
+    void SetRadio(bool on, string speaker)
+    {
+        radioLine = on;
+        speakerName = speaker;
+        radioDeco.gameObject.SetActive(on);
+        if (!on) return;
+        nameText.color = Color.white;
+        accent.color = ScreenKit.Hex(0xe8a23a);
+        nameText.text = "● " + speaker;
+        nameText.ForceMeshUpdate();
+        radioTag.rectTransform.sizeDelta = new Vector2(nameText.preferredWidth + 18f, 26f);
     }
 
     // 일시정지(인벤토리, 보스 등장 연출) 중에는 시간이 흐르지 않음
@@ -118,6 +180,8 @@ public class StorySubtitles : MonoBehaviour
             nameText.color = StoryStyle.NameColor(line.speaker);
             accent.color = StoryStyle.NameColor(line.speaker);
             StoryStyle.ApplyBody(body, line, false);
+            bool radio = line.speaker == StoryStyle.Radio;
+            SetRadio(radio, line.speaker);
 
             while (fade < 1f) { fade = Mathf.Min(1f, fade + Time.unscaledDeltaTime * 6f); yield return null; }
 
@@ -138,7 +202,20 @@ public class StorySubtitles : MonoBehaviour
     }
 
     // 보스 등장 연출 중에는 자막을 숨김
-    void Update() => group.alpha = BossEntranceSequence.IsPlaying ? 0f : fade;
+    void Update()
+    {
+        group.alpha = BossEntranceSequence.IsPlaying ? 0f : fade;
+        UpdateRadio();
+    }
+
+    void UpdateRadio()
+    {
+        if (!radioLine || !busy || fade <= 0f || Dt <= 0f) return;
+        // "●" 점 깜빡임 (0.5초마다)
+        blinkTime += Time.unscaledDeltaTime;
+        bool dot = Mathf.Repeat(blinkTime, 1f) < 0.5f;
+        nameText.text = (dot ? "● " : "<alpha=#00>●<alpha=#FF> ") + speakerName;
+    }
 
     void OnDestroy() { if (instance == this) instance = null; }
 }

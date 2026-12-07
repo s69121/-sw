@@ -54,7 +54,7 @@ public sealed class TutorialHighlight : MonoBehaviour
         if (book == null || !book.tutorialEnabled || quest == null) return null;
         if (PauseManager.IsPaused && !InventoryOpen()) return null;   // 프롤로그·획득 화면 중에는 숨김
 
-        // 맨 처음 퀘스트('설계도 줍기') 동안: 오른쪽 위 퀘스트창을 옆에서 짚어 "할 일은 여기"라고 알려 줌
+        // 맨 처음 퀘스트('설계도 줍기') 동안: 오른쪽 위 퀘스트창을 옆에서 짚어 "퀘스트"라고 알려 줌
         pointFromSide = false;
         if (quest.type == QuestType.ObtainBlueprint && quest.tutorialOnly && !InventoryOpen() && !MapOpen())
         {
@@ -279,7 +279,7 @@ public sealed class TutorialHighlight : MonoBehaviour
         bar.sizeDelta = new Vector2(4f, 0f); bar.anchoredPosition = Vector2.zero;
 
         label = ScreenKit.Rect("Text", plate).gameObject.AddComponent<TMPro.TextMeshProUGUI>();
-        label.text = "할 일은 여기에 나와요";
+        label.text = "퀘스트";
         label.fontSize = 22f;
         label.fontStyle = TMPro.FontStyles.Bold;
         label.alignment = TMPro.TextAlignmentOptions.Center;

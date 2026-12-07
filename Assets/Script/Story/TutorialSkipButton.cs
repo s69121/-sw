@@ -1,11 +1,13 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // 튜토리얼 건너뛰기 버튼: 튜토리얼 중(QuestManager.CanSkipTutorial)에만 웨이브 타이머 오른쪽에 보임.
 //   - 실수로 누르지 않게 두 번 눌러야 함 (첫 클릭 → "한 번 더 누르면 건너뜀", 3초 안에 다시 클릭)
+//   - 단축키: Tab을 1초 꾹 누르기 (버튼 안이 주황색으로 차오름, 떼면 다시 줄어듦). 버튼 밑에 작게 안내
 //   - 건너뛰면 QuestManager.SkipTutorial: '빠른 설치'까지 퀘스트 완료 처리 + 보상 + 시작 지점 아이템 지급
 //   - 프롤로그·대화창·일시정지 중에는 숨김
 // 씬에 따로 붙일 필요 없음 (도시 맵이 있는 씬에서 자동 생성)
@@ -19,9 +21,13 @@ public sealed class TutorialSkipButton : MonoBehaviour, IPointerClickHandler, IP
     private static readonly Color TextColor = new Color(1f, 0.9f, 0.76f, 1f);
     private static readonly Color ConfirmColor = new Color(1f, 0.82f, 0.4f, 1f);
 
+    private const float HoldSeconds = 1f;
+    private static readonly Color FillColor = new Color(1f, 0.52f, 0.12f, 0.5f);
+
     private Canvas canvas;
-    private Image plate;
+    private Image plate, fill;
     private TextMeshProUGUI label;
+    private float hold;   // Tab 꾹 누르기 진행 (0~1)
     private float confirmUntil = -1f;
     private bool hover;
 
@@ -54,6 +60,20 @@ public sealed class TutorialSkipButton : MonoBehaviour, IPointerClickHandler, IP
         Edge(plate.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 2f));
         Edge(plate.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 2f));
 
+        // Tab을 누르는 동안 왼쪽부터 차오르는 게이지 (글자 뒤)
+        Image fill = ScreenKit.Box("Hold Fill", plate.transform, FillColor);
+        RectTransform f = fill.rectTransform;
+        f.anchorMin = new Vector2(0f, 0f); f.anchorMax = new Vector2(0f, 1f); f.pivot = new Vector2(0f, 0.5f);
+        f.sizeDelta = new Vector2(0f, -4f); f.anchoredPosition = Vector2.zero;
+
+        // 버튼 밑 작은 안내: "[Tab] 꾹 눌러서 건너뛰기" (퀘스트 창 글자와 같은 색, 키는 주황). 바닥 위에서도 읽히게 옅은 어두운 띠
+        Image hintBack = ScreenKit.Box("Key Hint Back", plate.transform, new Color(0.12f, 0.045f, 0.018f, 0.6f));
+        ScreenKit.Place(hintBack.rectTransform, new Vector2(0.5f, 0f), new Vector2(170f, 18f), new Vector2(0f, -3f), new Vector2(0.5f, 1f));
+        TMP_Text hint = ScreenKit.Text("Key Hint", plate.transform, "<color=#ff8a1f>[Tab]</color> 꾹 눌러서 건너뛰기", 13f,
+            new Color(1f, 0.9f, 0.76f, 0.85f), TextAlignmentOptions.Center);
+        ScreenKit.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(215f, 18f), new Vector2(0f, -3f), new Vector2(0.5f, 1f));
+        hint.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(1f, -1f);
+
         var label = ScreenKit.Rect("Label", plate.transform).gameObject.AddComponent<TextMeshProUGUI>();
         ScreenKit.Stretch(label.rectTransform);
         KoreanUIFont.Apply(label);
@@ -66,6 +86,7 @@ public sealed class TutorialSkipButton : MonoBehaviour, IPointerClickHandler, IP
         var button = plate.gameObject.AddComponent<TutorialSkipButton>();
         button.canvas = c;
         button.plate = plate;
+        button.fill = fill;
         button.label = label;
         c.gameObject.SetActive(false);
         // 캔버스가 꺼져 있으면 Update가 안 돌기 때문에, 보이기/숨기기는 따로 붙인 감시자가 맡음
@@ -101,22 +122,30 @@ public sealed class TutorialSkipButton : MonoBehaviour, IPointerClickHandler, IP
 
     private void Update()
     {
+        // Tab 꾹 누르기: 1초 동안 차오르면 건너뜀. 떼면 빠르게 줄어듦
+        Keyboard kb = Keyboard.current;
+        bool holding = kb != null && kb.tabKey.isPressed;
+        hold = holding ? hold + Time.unscaledDeltaTime / HoldSeconds : Mathf.Max(0f, hold - Time.unscaledDeltaTime * 3f);
+        if (hold >= 1f) { hold = 0f; Skip(); return; }
+        fill.rectTransform.sizeDelta = new Vector2(plate.rectTransform.rect.width * hold, -4f);
+
         bool confirming = Time.unscaledTime < confirmUntil;
-        label.text = confirming ? "한 번 더 누르면 건너뜀" : "튜토리얼 건너뛰기 >>";
-        label.color = confirming ? ConfirmColor : TextColor;
-        plate.color = hover || confirming ? PlateHover : PlateColor;
+        label.text = holding ? "계속 누르면 건너뜀" : confirming ? "한 번 더 누르면 건너뜀" : "튜토리얼 건너뛰기 >>";
+        label.color = holding || confirming ? ConfirmColor : TextColor;
+        plate.color = hover || confirming || holding ? PlateHover : PlateColor;
+    }
+
+    private void Skip()
+    {
+        confirmUntil = -1f;
+        QuestManager.Instance?.SkipTutorial();
+        canvas.gameObject.SetActive(false);
     }
 
     public void OnPointerClick(PointerEventData e)
     {
         if (e.button != PointerEventData.InputButton.Left) return;
-        if (Time.unscaledTime < confirmUntil)
-        {
-            confirmUntil = -1f;
-            QuestManager.Instance?.SkipTutorial();
-            canvas.gameObject.SetActive(false);
-            return;
-        }
+        if (Time.unscaledTime < confirmUntil) { Skip(); return; }
         confirmUntil = Time.unscaledTime + ConfirmSeconds;
         AudioManager.Instance?.PlayItemPickup();
     }
@@ -149,7 +178,7 @@ public sealed class TutorialSkipButton : MonoBehaviour, IPointerClickHandler, IP
             if (button.canvas.gameObject.activeSelf != show)
             {
                 button.canvas.gameObject.SetActive(show);
-                if (!show) { button.confirmUntil = -1f; button.hover = false; }
+                if (!show) { button.confirmUntil = -1f; button.hover = false; button.hold = 0f; }
             }
         }
 

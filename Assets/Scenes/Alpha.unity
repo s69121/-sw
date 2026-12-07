@@ -36438,14 +36438,17 @@ MonoBehaviour:
   bossSlowMultiplier: 0.5
   damage: 0
   fireInterval: 0.5
+  windup: 0.06
   range: 4.5
   projectileSpeed: 14
   hitRadius: 0.35
   bossDamageMultiplier: 0.25
-  projectileSize: 0.22
+  projectileScale: 1
   projectileColor: {r: 0.55, g: 0.85, b: 1, a: 1}
   slowColor: {r: 0.35, g: 0.7, b: 1, a: 1}
-  ringSize: 0.9
+  ringScale: 1
+  handOffset: 0.28
+  useCrosshair: 1
   fireSound: {fileID: 8300000, guid: 462b3e96390dd614b82e6a7b81bfae21, type: 3}
   fireVolume: 0.35
 --- !u!1 &466187665
@@ -36495,6 +36498,18 @@ PrefabInstance:
       propertyPath: mapPanel
       value: 
       objectReference: {fileID: 15486760}
+    - target: {fileID: 6149979947721957738, guid: e54917f5b14668b43b369e34ce827295, type: 3}
+      propertyPath: markerColor.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6149979947721957738, guid: e54917f5b14668b43b369e34ce827295, type: 3}
+      propertyPath: markerColor.g
+      value: 0.99
+      objectReference: {fileID: 0}
+    - target: {fileID: 6149979947721957738, guid: e54917f5b14668b43b369e34ce827295, type: 3}
+      propertyPath: markerColor.r
+      value: 0.96
+      objectReference: {fileID: 0}
     - target: {fileID: 6612015344500283476, guid: e54917f5b14668b43b369e34ce827295, type: 3}
       propertyPath: m_Name
       value: MapUIManager
@@ -37578,9 +37593,10 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
-    amount: 1
+    anyTower: 0
+    amount: 3
     rewards: []
-    tip: "<color=#ffb35a>\uC124\uACC4\uB3C4</color>\uB97C \uC8FC\uC6CC\uC57C \uADF8 \uD0C0\uC6CC\uB97C \uB9CC\uB4E4 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uBBF8\uB2C8\uB9F5\uC5D0\uC11C <color=#ffb35a>\uAE08\uC0C9\uC73C\uB85C \uBC18\uC9DD\uC774\uB294</color> \uAC83\uC774 \uC124\uACC4\uB3C4\uC785\uB2C8\uB2E4."
+    tip: "<color=#ffb35a>\uC124\uACC4\uB3C4</color> 3\uAC1C\uB97C \uBAA8\uB450 \uC8FC\uC6B0\uC138\uC694. \uC124\uACC4\uB3C4\uAC00 \uC788\uC5B4\uC57C \uADF8 \uD0C0\uC6CC\uB97C \uB9CC\uB4E4 \uC218 \uC788\uC5B4\uC694. \uBBF8\uB2C8\uB9F5\uC5D0\uC11C <color=#ffb35a>\uAE08\uC0C9\uC73C\uB85C \uBC18\uC9DD\uC774\uB294</color> \uAC83\uC774 \uC124\uACC4\uB3C4\uC608\uC694."
     tutorialOnly: 1
   - title: "\uC81C\uC791\uCC3D \uC5F4\uAE30"
     type: 5
@@ -37591,6 +37607,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "<color=#ffb35a>E</color> \uC778\uBCA4\uD1A0\uB9AC \u2192 <color=#ffb35a>\uD0C0\uC6CC</color> \uD0ED \u2192 \uC124\uACC4\uB3C4\uB97C \uB204\uB974\uBA74 \uD544\uC694\uD55C \uC7AC\uB8CC\uAC00 \uBCF4\uC785\uB2C8\uB2E4."
@@ -37604,6 +37621,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "\uC81C\uC791\uCC3D\uC758 <color=#ffb35a>\uD0C0\uC6CC</color> \uD0ED\uC5D0\uC11C \uB9CC\uB4E4 \uD0C0\uC6CC\uB97C \uACE0\uB978 \uB4A4, \uD544\uC694\uD55C <color=#ffb35a>\uC7AC\uB8CC \uADF8\uB9BC</color>\uC744 \uB204\uB974\uBA74 \uC9C0\uB3C4\uC640 \uBBF8\uB2C8\uB9F5\uC5D0 \uC704\uCE58\uAC00 \uD45C\uC2DC\uB429\uB2C8\uB2E4."
@@ -37617,6 +37635,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "<color=#ffb35a>M</color>\uC744 \uB20C\uB7EC \uC9C0\uB3C4\uB97C \uC5F4\uACE0 \uD45C\uC2DC\uD55C \uC7AC\uB8CC\uC758 \uC704\uCE58\uB97C \uD655\uC778\uD558\uC138\uC694. \uC9C0\uB3C4 \uBAA9\uB85D\uC5D0\uC11C <color=#ffb35a>\uC544\uC774\uD15C\uC744 \uB20C\uB7EC\uB3C4</color> \uC704\uCE58\uAC00 \uD45C\uC2DC\uB429\uB2C8\uB2E4."
@@ -37636,11 +37655,12 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "\uAE30\uBCF8 \uC7AC\uB8CC\uB294 \uB3C4\uC2DC \uACF3\uACF3\uC5D0 \uD769\uC5B4\uC838 \uC788\uC2B5\uB2C8\uB2E4. \uC7AC\uB8CC \uC704\uCE58\uB294 <color=#ffb35a>M</color> \uC9C0\uB3C4\uC640 \uBBF8\uB2C8\uB9F5\uC5D0\uC11C \uD655\uC778\uD558\uC138\uC694. \uC774\uBBF8 \uAC00\uC9C4 \uC7AC\uB8CC\uB3C4 \uC778\uC815\uB429\uB2C8\uB2E4."
     tutorialOnly: 0
-  - title: "\uBC29\uC5B4 \uD0C0\uC6CC \uC124\uCE58\uD558\uAE30"
+  - title: "\uD0C0\uC6CC \uC81C\uC791"
     type: 3
     materials: []
     enemyPrefab: {fileID: 0}
@@ -37649,6 +37669,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 11400000, guid: 5268b500719d04f4184ed578966f6fcd, type: 2}
+    anyTower: 1
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
@@ -37657,7 +37678,7 @@ MonoBehaviour:
       amount: 2
     - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
       amount: 2
-    tip: "\uC81C\uC791\uCC3D\uC5D0\uC11C <color=#ffb35a>\uC81C\uC791</color>\uC744 \uB204\uB978 \uB4A4 <color=#ffb35a>\uB9C8\uC6B0\uC2A4 \uC67C\uCABD</color>\uC73C\uB85C \uC6D0\uD558\uB294 \uACF3\uC5D0 \uC124\uCE58\uD558\uC138\uC694. \uC801\uC774 \uC624\uBA74 \uD0C0\uC6CC\uAC00 \uC54C\uC544\uC11C \uACF5\uACA9\uD569\uB2C8\uB2E4."
+    tip: "\uC81C\uC791\uCC3D\uC5D0\uC11C <color=#ffb35a>\uC544\uBB34 \uD0C0\uC6CC</color>\uB098 \uACE8\uB77C <color=#ffb35a>\uC81C\uC791</color>\uC744 \uB204\uB978 \uB4A4 <color=#ffb35a>\uB9C8\uC6B0\uC2A4 \uC67C\uCABD</color>\uC73C\uB85C \uC6D0\uD558\uB294 \uACF3\uC5D0 \uC124\uCE58\uD558\uC138\uC694. \uC801\uC774 \uC624\uBA74 \uD0C0\uC6CC\uAC00 \uC54C\uC544\uC11C \uACF5\uACA9\uD569\uB2C8\uB2E4."
     tutorialOnly: 0
   - title: "\uD45C\uC801 \uC9C0\uC2DC"
     type: 12
@@ -37668,13 +37689,14 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 3
     rewards:
     - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
       amount: 2
     - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
       amount: 2
-    tip: "\uC5F0\uC2B5\uC6A9 <color=#ffb35a>\uACE0\uBE14\uB9B0</color>\uC774 \uD0C0\uC6CC \uC606\uC5D0 \uB098\uD0C0\uB0AC\uC5B4\uC694! <color=#ffb35a>\uC67C\uCABD \uD074\uB9AD</color>\uC73C\uB85C \uB454\uD654\uD0C4\uC744 \uC3F4\uC11C \uB9DE\uD600 \uBCF4\uC138\uC694. \uD0C0\uC6CC\uB294 \uC6D0\uB798 \uAC00\uAE4C\uC6B4 \uC801\uBD80\uD130 \uC3D8\uC9C0\uB9CC, <color=#ffb35a>\uB9DE\uD78C \uC801</color>\uC744 \uBA3C\uC800 \uACF5\uACA9\uD574\uC694."
+    tip: "\uC5F0\uC2B5\uC6A9 <color=#ffb35a>\uACE0\uBE14\uB9B0</color>\uC774 \uD0C0\uC6CC \uC606\uC5D0 \uB098\uD0C0\uB0AC\uC5B4\uC694! <color=#ffb35a>\uC67C\uCABD \uD074\uB9AD</color>\uC73C\uB85C \uB0C9\uAC01 \uCEA1\uC290\uC744 \uC3F4\uC11C \uB9DE\uD600 \uBCF4\uC138\uC694. \uD0C0\uC6CC\uB294 \uC6D0\uB798 \uAC00\uAE4C\uC6B4 \uC801\uBD80\uD130 \uC3D8\uC9C0\uB9CC, <color=#ffb35a>\uB9DE\uD78C \uC801</color>\uC744 \uBA3C\uC800 \uACF5\uACA9\uD574\uC694."
     tutorialOnly: 1
   - title: "\uBE60\uB978 \uC124\uCE58"
     type: 11
@@ -37685,6 +37707,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "E\uB97C \uC5F4\uC9C0 \uC54A\uC544\uB3C4 \uD0C0\uC6CC\uB97C \uC9C0\uC744 \uC218 \uC788\uC5B4\uC694! \uC624\uB978\uCABD \uC544\uB798\uC5D0\uC11C Z/X\uB85C \uC124\uACC4\uB3C4\uB97C \uACE0\uB974\uACE0 R\uC744 \uB204\uB978 \uB4A4 \uD074\uB9AD\uD574\uC11C \uC124\uCE58\uD558\uC138\uC694. \uC6E8\uC774\uBE0C \uC911\uC5D0\uB294 \uC774 \uBC29\uBC95\uC774 \uC548\uC804\uD574\uC694."
@@ -37698,6 +37721,7 @@ MonoBehaviour:
     zoneName: "\uACBD\uCC30\uC11C"
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
@@ -37717,6 +37741,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 11400000, guid: 9d2b0d4f7d8e46f094ca2468e0114e3a, type: 2}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 18cdb47dac9b01e41b87959cd59d1fac, type: 2}
@@ -37738,6 +37763,7 @@ MonoBehaviour:
     zoneName: "\uACF5\uC7A5"
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: e13f8613b0f66a040b3d7a31c55fa66a, type: 2}
@@ -37755,6 +37781,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 11400000, guid: c9989eb5be4d412aa4245fe40a19cff8, type: 2}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
@@ -37774,6 +37801,7 @@ MonoBehaviour:
     zoneName: "\uACF5\uC6D0"
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 499472b50fcf59848b26ed9b3dc92d54, type: 2}
@@ -37793,6 +37821,7 @@ MonoBehaviour:
     zoneName: "\uC5F0\uAD6C\uC18C"
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 4eedc39f0af83094db05a7b2c639ead9, type: 2}
@@ -37808,6 +37837,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 7c864ae8243a4a94e98c263478c33701, type: 2}
@@ -37827,6 +37857,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "\uB9C8\uC655\uC774 \uC624\uAE30 \uC804\uC5D0 \uC7AC\uB8CC\uB97C \uBAA8\uC544 \uB450\uC138\uC694. <color=#ff6a6a>\uB9C8\uC655\uC774 \uB098\uD0C0\uB098\uBA74</color> \uD0C0\uC6CC\uB97C \uC9C0\uC73C\uC138\uC694."
@@ -37834,7 +37865,7 @@ MonoBehaviour:
   player: {fileID: 465117679}
   mapCheckSeconds: 1.5
   bountyHealthPerPoint: 40
-  bountyBasePoints: 20
+  bountyBasePoints: 15
   bountyPointsStep: 0
   bountyUpgradeStartAt: 3
   bountyNoticeSeconds: 2.5

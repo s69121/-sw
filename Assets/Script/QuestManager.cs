@@ -17,7 +17,7 @@ public enum QuestType
     [InspectorName("구역 도착 (공장·연구소 등)")] ReachZone,
     [InspectorName("연구 일지 읽기")] ReadJournal,
     [InspectorName("빠른 제작으로 설치 (Z/X/R)")] QuickPlaceTower,
-    [InspectorName("둔화탄으로 적 맞히기 (좌클릭)")] SlowShotEnemy   // 맨 뒤에만 추가할 것 (씬에 숫자로 저장됨)
+    [InspectorName("냉각 캡슐로 적 맞히기 (좌클릭)")] SlowShotEnemy   // 맨 뒤에만 추가할 것 (씬에 숫자로 저장됨)
 }
 
 [Serializable]
@@ -43,6 +43,8 @@ public sealed class QuestDefinition
     [InspectorName("획득할 아이템")] public ItemData item;
     [Tooltip("타워 설치: 설치할 타워 / 설계도 획득: 비우면 아무 설계도나 인정")]
     [InspectorName("타워 설계도")] public ItemData towerBlueprint;
+    [Tooltip("타워 설치: 켜면 어떤 타워를 설치해도 인정 (위 '타워 설계도'는 제작창 강조·추천용으로만 사용)")]
+    [InspectorName("아무 타워나 인정")] public bool anyTower;
     [InspectorName("목표 수량"), Min(1)] public int amount = 1;
     [InspectorName("완료 보상")] public QuestReward[] rewards = Array.Empty<QuestReward>();
     [Tooltip("이 퀘스트가 진행 중일 때 화면 아래 TIP 상자에 보여 줄 방법 안내. 비우면 TIP 없음")]
@@ -245,8 +247,14 @@ public sealed class QuestManager : MonoBehaviour
                 if (creditOwnedMaterials) CreditOwnedMaterials(quest);
                 break;
             case QuestType.ObtainBlueprint:
-                if (HasBlueprint(quest.towerBlueprint)) Advance();   // 이미 가진 설계도도 인정
+            {
+                // 이미 가진 설계도도 인정. 특정 설계도를 정했으면 그 1개, 아니면 아무 설계도나 '목표 수량'만큼 (예: 첫 퀘스트 3개)
+                int need = quest.towerBlueprint != null ? 1 : Mathf.Max(1, quest.amount);
+                int have = Mathf.Min(CountBlueprints(quest.towerBlueprint), need);
+                if (have != progress) { progress = have; dirty = true; }
+                if (have >= need) Advance();
                 break;
+            }
             case QuestType.OpenCraft:
                 if (CraftPanelOpen()) Advance();
                 break;
@@ -726,6 +734,12 @@ public sealed class QuestManager : MonoBehaviour
     private bool PlacedBefore(QuestDefinition quest)
     {
         int need = Mathf.Max(1, quest.amount);
+        if (quest.anyTower)
+        {
+            int total = 0;
+            foreach (int n2 in placedTotal.Values) total += n2;
+            return total >= need;
+        }
         if (quest.towerBlueprint == null || quest.towerBlueprint.towerPrefab == null) return false;
         return placedTotal.TryGetValue(quest.towerBlueprint.towerPrefab, out int n) && n >= need;
     }
@@ -829,8 +843,9 @@ public sealed class QuestManager : MonoBehaviour
 
         var quest = Current;
         if (isActiveAndEnabled && quest?.type == QuestType.PlaceTower && prefab != null &&
-            quest.towerBlueprint != null && quest.towerBlueprint.itemType == ItemType.Tower &&
-            quest.towerBlueprint.towerPrefab == prefab)
+            (quest.anyTower ||
+             quest.towerBlueprint != null && quest.towerBlueprint.itemType == ItemType.Tower &&
+             quest.towerBlueprint.towerPrefab == prefab))
             CountObjective(quest);
     }
 
@@ -976,16 +991,18 @@ public sealed class QuestManager : MonoBehaviour
         return true;
     }
 
-    private static bool HasBlueprint(ItemData specific)
+    // 가진 설계도 개수 (specific을 정하면 그 설계도만)
+    private static int CountBlueprints(ItemData specific)
     {
         var inventory = InventoryManager.Instance;
-        if (inventory == null) return false;
+        if (inventory == null) return 0;
+        int count = 0;
         foreach (InventorySlot slot in inventory.slots)
         {
             if (slot?.item == null || slot.count <= 0 || slot.item.itemType != ItemType.Tower) continue;
-            if (specific == null || slot.item == specific) return true;
+            if (specific == null || slot.item == specific) count += slot.count;
         }
-        return false;
+        return count;
     }
 
     private bool CraftPanelOpen()
@@ -1043,20 +1060,21 @@ public sealed class QuestManager : MonoBehaviour
             case QuestType.ReachLocation:
                 return quest.location != null ? $"{quest.location.name}에 도착" : missingTarget;
             case QuestType.PlaceTower:
+                if (quest.anyTower) return $"아무 타워나 설치  {progress}/{Mathf.Max(1, quest.amount)}";
                 return quest.towerBlueprint != null && quest.towerBlueprint.itemType == ItemType.Tower &&
                     quest.towerBlueprint.towerPrefab != null
                     ? $"{quest.towerBlueprint.itemName} 설치  {progress}/{Mathf.Max(1, quest.amount)}"
                     : missingTarget;
             case QuestType.ObtainBlueprint:
                 return quest.towerBlueprint != null
-                    ? $"{quest.towerBlueprint.itemName} 설계도 줍기  0/1"
-                    : "설계도 줍기  0/1";
+                    ? $"{quest.towerBlueprint.itemName} 설계도 줍기  {progress}/1"
+                    : $"설계도 줍기  {progress}/{Mathf.Max(1, quest.amount)}";
             case QuestType.OpenCraft:
                 return "E → 타워 탭에서 설계도 선택";
             case QuestType.QuickPlaceTower:
                 return "Z/X로 설계도 고르기 → R → 클릭으로 설치  0/1";
             case QuestType.SlowShotEnemy:
-                return $"좌클릭 둔화탄으로 적 맞히기  {progress}/{Mathf.Max(1, quest.amount)}\n맞힌 적은 느려지고 타워가 먼저 공격해요";
+                return $"좌클릭 냉각 캡슐로 적 맞히기  {progress}/{Mathf.Max(1, quest.amount)}\n맞힌 적은 느려지고 타워가 먼저 공격해요";
             case QuestType.TrackItem:
                 return "제작창의 재료 그림 누르기";
             case QuestType.OpenMap:

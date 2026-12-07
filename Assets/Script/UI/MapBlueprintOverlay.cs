@@ -1,13 +1,15 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 // M 지도에 '아직 줍지 않은 설계도'가 있는 곳을 금색 지도 핀으로 표시함. MapUIManager가 지도가 열려 있는 동안 매 프레임 Refresh 호출.
-//   - 금색 = 설계도 (미니맵·튜토리얼 TIP의 '금색으로 반짝이는 것이 설계도'와 같은 신호). 핀 안에 그 타워 그림
+//   - 금색 = 설계도 (미니맵·튜토리얼 TIP의 '금색으로 반짝이는 것이 설계도'와 같은 신호). 핀 안에는 공통 "신호" 기호 ((•))
 //   - 설계도가 구역(공장·연구소 등) 안에 있으면: 그 구역 오른쪽 위 모서리에 핀 (정확한 위치는 숨김 → 들어가서 찾기)
 //   - 구역 밖(길거리 등, 보스가 떨어뜨린 설계도 포함)에 있으면: 핀 끝이 정확한 위치를 가리킴
 //   - 칠·글자 없이 핀만. 3초에 한 번 살짝 반짝임. 뜻은 오른쪽 '안내' 칸 아래 범례로 알려 주고, 처음 지도를 열 때 범례를 한 번 반짝임
+//     어떤 설계도인지는 보여 주지 않음 → 가까이 가면 미니맵에 실제 설계도 그림이 보이고, 주워야 정체를 앎
+//     (설계도 그림이 바뀌어도 지도는 영향 없음)
 //   - 설계도를 주우면 다음 갱신 때 핀이 사라짐 (지도 그림은 건드리지 않고 위에 덮기만 함)
 [DisallowMultipleComponent]
 public sealed class MapBlueprintOverlay : MonoBehaviour
@@ -15,7 +17,7 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
     private static readonly Color Gold = new Color(1f, 0.78f, 0.25f, 1f);
     private static readonly Color GoldBright = new Color(1f, 0.95f, 0.65f, 1f);
     private static readonly Color Dark = new Color(0.04f, 0.08f, 0.16f, 1f);
-    private static readonly Color LegendText = new Color(0.82f, 0.92f, 1f, 0.95f);
+    private static readonly Color LegendText = new Color(0.84f, 0.89f, 0.94f, 1f);   // '안내' 칸 글자와 같은 밝은 회백색
 
     private const float PinWidth = 22f;
     private const float PinHeight = PinWidth * 80f / 64f;      // 핀 그림 비율 (64 x 80)
@@ -23,13 +25,18 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
     private const float ShineEvery = 3f;                       // 몇 초마다 반짝일지
     private const float ShineLength = 0.4f;
     private const float LegendFlashSeconds = 2.2f;
-    private static readonly Vector2 LegendPosition = new Vector2(287f, -22f);   // 지도 패널 기준, '안내' 칸 바로 아래
+    // 범례: '안내' 칸 제목줄 오른쪽 빈 자리 ("ⓘ 안내" 옆). 지도 패널 기준
+    private static readonly Vector2 LegendPosition = new Vector2(343f, 128f);
+    private const float LegendWidth = 80f;
+    private const float LegendPinScale = 0.62f;   // 안내 칸 아이콘 크기에 맞게 작은 핀
+    private const float LegendTextLeft = 18f;     // 범례 왼쪽 끝에서 글자 시작까지
+    private const float LegendFontSize = 9.5f;
 
     private readonly List<RectTransform> zonePins = new List<RectTransform>();     // CityMap.zones 순서와 같음
     private readonly List<RectTransform> streetPins = new List<RectTransform>();
     private readonly Dictionary<int, ItemData> zoneBlueprint = new Dictionary<int, ItemData>();
     private readonly List<ItemPickup> outside = new List<ItemPickup>();
-    private Sprite pinSprite, circleSprite;
+    private Sprite pinSprite, circleSprite, signalSprite;
     private RectTransform legend;
     private TextMeshProUGUI legendLabel;
     private float legendFlashUntil = -1f;
@@ -67,7 +74,7 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
             if (!show) continue;
             Rect r = map.zones[i].rect;
             Vector2 corner = ui.WorldToMapUI(new Vector2(r.xMax, r.yMax));
-            Place(pin, corner + new Vector2(-PinWidth * 0.5f - 2f, -PinHeight - 2f), bp, shine);
+            Place(pin, corner + new Vector2(-PinWidth * 0.5f - 2f, -PinHeight - 2f), shine);
         }
 
         // 3) 구역 밖: 핀 끝이 정확한 위치를 가리킴
@@ -77,19 +84,18 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
             if (!show) { streetPins[i].gameObject.SetActive(false); continue; }
             RectTransform pin = Pin(ui, streetPins, i);
             pin.gameObject.SetActive(true);
-            Place(pin, ui.WorldToMapUI(outside[i].transform.position), outside[i].itemData, shine);
+            Place(pin, ui.WorldToMapUI(outside[i].transform.position), shine);
         }
 
         // 4) 범례: 표시할 설계도가 있을 때만. 처음 보일 때 한 번 반짝
         UpdateLegend(ui, any);
     }
 
-    private static void Place(RectTransform pin, Vector2 tip, ItemData bp, float shine)
+    private static void Place(RectTransform pin, Vector2 tip, float shine)
     {
         pin.anchoredPosition = tip;
         pin.localScale = Vector3.one * (1f + 0.12f * shine);
         pin.GetComponent<Image>().color = Color.Lerp(Gold, GoldBright, shine);
-        pin.GetChild(1).GetComponent<Image>().sprite = bp.icon;
         pin.SetAsLastSibling();
     }
 
@@ -108,7 +114,7 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
         return best;
     }
 
-    // 핀: 금색 핀 몸통(루트) / 0: 어두운 원 / 1: 타워 그림. 피벗은 핀 끝(아래 가운데)
+    // 핀: 금색 핀 몸통(루트) / 0: 어두운 원 / 1: 신호 기호. 피벗은 핀 끝(아래 가운데)
     private RectTransform Pin(MapUIManager ui, List<RectTransform> pool, int index)
     {
         while (pool.Count <= index)
@@ -127,7 +133,7 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
             edge.effectDistance = new Vector2(1f, -1f);
 
             AddChild(rt, "Hole", CircleSprite(), Dark, PinWidth * 0.74f, false);
-            AddChild(rt, "Picture", null, Color.white, PinWidth * 0.6f, true);
+            AddChild(rt, "Signal", SignalSprite(), Gold, PinWidth * 0.62f, true);
             rt.gameObject.SetActive(false);
             pool.Add(rt);
         }
@@ -150,7 +156,7 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
 
     private void UpdateLegend(MapUIManager ui, ItemData sample)
     {
-        bool show = sample != null && sample.icon != null;
+        bool show = sample != null;
         if (legend == null)
         {
             if (!show) return;
@@ -158,15 +164,16 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
             legend.SetParent(ui.mapPanel.transform, false);
             legend.anchorMin = legend.anchorMax = new Vector2(0.5f, 0.5f);
             legend.pivot = new Vector2(0.5f, 0.5f);
-            legend.sizeDelta = new Vector2(150f, PinHeight);
+            legend.sizeDelta = new Vector2(LegendWidth, PinHeight * LegendPinScale);
             legend.anchoredPosition = LegendPosition;
 
-            // 지도와 똑같은 금색 핀 (지도 위 표시가 이것이라는 걸 바로 알게)
+            // 지도와 똑같은 금색 핀을 작게 (안내 칸의 다른 아이콘과 같은 크기)
             var pinHolder = new GameObject("Pin Slot", typeof(RectTransform)).GetComponent<RectTransform>();
             pinHolder.SetParent(legend, false);
             pinHolder.anchorMin = pinHolder.anchorMax = new Vector2(0f, 0f);
             pinHolder.pivot = new Vector2(0f, 0f);
             pinHolder.sizeDelta = Vector2.zero;
+            pinHolder.localScale = Vector3.one * LegendPinScale;
             var temp = new List<RectTransform>();
             RectTransform pin = Pin(ui, temp, 0);
             pin.SetParent(pinHolder, false);
@@ -179,11 +186,11 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
             legendLabel.rectTransform.SetParent(legend, false);
             legendLabel.rectTransform.anchorMin = new Vector2(0f, 0f);
             legendLabel.rectTransform.anchorMax = new Vector2(1f, 1f);
-            legendLabel.rectTransform.offsetMin = new Vector2(PinWidth + 7f, 0f);
+            legendLabel.rectTransform.offsetMin = new Vector2(LegendTextLeft, 0f);
             legendLabel.rectTransform.offsetMax = Vector2.zero;
             KoreanUIFont.Apply(legendLabel);
-            legendLabel.text = "설계도가 있는 곳";
-            legendLabel.fontSize = 12f;
+            legendLabel.text = "설계도 신호";
+            legendLabel.fontSize = LegendFontSize;
             legendLabel.color = LegendText;
             legendLabel.alignment = TextAlignmentOptions.MidlineLeft;
             legendLabel.raycastTarget = false;
@@ -191,8 +198,6 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
         if (legend.gameObject.activeSelf != show) legend.gameObject.SetActive(show);
         if (!show) return;
 
-        RectTransform legendPin = (RectTransform)legend.GetChild(0).GetChild(0);
-        legendPin.GetChild(1).GetComponent<Image>().sprite = sample.icon;
         legend.SetAsLastSibling();
 
         // 처음 지도를 열었을 때 한 번만: 범례를 반짝여 눈이 가게
@@ -201,7 +206,7 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
         if (left > 0f)
         {
             float k = 0.5f + 0.5f * Mathf.Sin((LegendFlashSeconds - left) * Mathf.PI * 2f * 1.5f - Mathf.PI * 0.5f);
-            legend.localScale = Vector3.one * (1f + 0.12f * k);
+            legend.localScale = Vector3.one * (1f + 0.05f * k);   // 안내 칸 안이라 살짝만
             legendLabel.color = Color.Lerp(LegendText, GoldBright, k);
         }
         else
@@ -237,6 +242,37 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
         tex.Apply();
         pinSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 100f);
         return pinSprite;
+    }
+
+    // 신호 기호 ((•)): 가운데 점 + 좌우로 물결 두 줄 (금색 한 가지 색, 핀 안에만)
+    private Sprite SignalSprite()
+    {
+        if (signalSprite != null) return signalSprite;
+        const int size = 64;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int inside = 0;
+                for (int sy = 0; sy < 4; sy++)          // 4x4 샘플로 가장자리 부드럽게
+                    for (int sx = 0; sx < 4; sx++)
+                    {
+                        Vector2 p = new Vector2(x + (sx + 0.5f) / 4f, y + (sy + 0.5f) / 4f) - c;
+                        float d = p.magnitude;
+                        // 좌우 물결: 수평에서 ±48도 안쪽만
+                        float ang = Mathf.Abs(Mathf.Atan2(p.y, Mathf.Abs(p.x))) * Mathf.Rad2Deg;
+                        bool side = ang <= 48f;
+                        bool dot = d <= 7.5f;
+                        bool wave1 = side && d >= 14f && d <= 19.5f;
+                        bool wave2 = side && d >= 25f && d <= 30.5f;
+                        if (dot || wave1 || wave2) inside++;
+                    }
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, inside / 16f));
+            }
+        tex.Apply();
+        signalSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        return signalSprite;
     }
 
     private Sprite CircleSprite()
