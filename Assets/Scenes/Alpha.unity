@@ -6061,7 +6061,7 @@ MonoBehaviour:
       enabled: 1
       spawnWeight: 2
     spawnInterval: 5
-    maxDuration: 120
+    maxDuration: 100
     waveDelay: 30
     announcement:
       enabled: 1
@@ -6110,8 +6110,8 @@ MonoBehaviour:
       enabled: 0
       spawnWeight: 1
     spawnInterval: 3
-    maxDuration: 150
-    waveDelay: 20
+    maxDuration: 120
+    waveDelay: 30
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -6159,8 +6159,8 @@ MonoBehaviour:
       enabled: 0
       spawnWeight: 1
     spawnInterval: 2
-    maxDuration: 120
-    waveDelay: 60
+    maxDuration: 100
+    waveDelay: 40
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -6208,8 +6208,8 @@ MonoBehaviour:
       enabled: 1
       spawnWeight: 2
     spawnInterval: 1.5
-    maxDuration: 150
-    waveDelay: 60
+    maxDuration: 120
+    waveDelay: 40
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -6257,7 +6257,7 @@ MonoBehaviour:
       enabled: 0
       spawnWeight: 1
     spawnInterval: 1
-    maxDuration: 180
+    maxDuration: 150
     waveDelay: 0
     announcement:
       enabled: 1
@@ -38266,6 +38266,7 @@ MonoBehaviour:
     surviveTimeLeft: "\uB0A8\uC740 \uC2DC\uAC04 {\uC2DC\uAC04}"
     surviveDone: "{\uBC24}\uBC88\uC9F8 \uBC24 \uC0DD\uC874"
     perNight: []
+  blueprintGivesMaterials: 1
 --- !u!1 &919390822
 GameObject:
   m_ObjectHideFlags: 0
