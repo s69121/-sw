@@ -60,7 +60,44 @@ public sealed class QuestManager : MonoBehaviour
     private static bool tutorialSeen;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => tutorialSeen = false;
+    private static void ResetStatics()
+    {
+        tutorialSeen = false;
+        tutorialWavesReleased = false;
+        HoldingWaves = false;
+    }
+
+    // ───── 튜토리얼 웨이브 대기: '빠른 설치' 퀘스트를 끝낼 때까지 웨이브(첫 준비 카운트다운 포함)를 시작하지 않음 ─────
+    // WaveSystem은 처음 켜질 때(Start) 카운트다운을 시작하므로, Awake에서 꺼 두었다가 퀘스트가 끝나면 켬.
+    // '다시 도전' 때는 이미 한 번 풀렸으므로 기다리지 않음.
+    private static bool tutorialWavesReleased;
+    public static bool HoldingWaves { get; private set; }   // WaveTimerUI가 '튜토리얼 진행 중' 표시에 사용
+
+    [Header("튜토리얼 웨이브 대기")]
+    [Tooltip("체크하면 '빠른 설치' 퀘스트를 끝낼 때까지 웨이브와 준비 카운트다운이 시작되지 않음")]
+    [SerializeField, InspectorName("빠른 설치 전까지 웨이브 대기")] private bool holdWavesForTutorial = true;
+
+    private int WaveGateQuestIndex => Array.FindIndex(quests, q => q != null && q.type == QuestType.QuickPlaceTower);
+
+    private void HoldWavesIfNeeded()
+    {
+        HoldingWaves = false;
+        if (!enabled || !holdWavesForTutorial || tutorialWavesReleased) return;   // 퀘스트가 꺼져 있으면 풀어 줄 수 없으니 막지 않음
+        int gate = WaveGateQuestIndex;
+        if (gate < 0 || questIndex > gate) return;
+        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
+        if (waveSystem == null) return;
+        waveSystem.enabled = false;
+        HoldingWaves = true;
+    }
+
+    private void ReleaseWavesIfReady()
+    {
+        if (!HoldingWaves || questIndex <= WaveGateQuestIndex) return;
+        HoldingWaves = false;
+        tutorialWavesReleased = true;
+        if (waveSystem != null) waveSystem.enabled = true;   // 여기서 WaveSystem.Start → 준비 카운트다운 시작
+    }
 
     [SerializeField, InspectorName("퀘스트 순서")]
     [Tooltip("목록의 위에서부터 진행합니다. 현재 퀘스트가 활성화된 이후의 행동만 집계합니다. (재료 획득은 이미 가진 재료도 인정)")]
@@ -117,6 +154,7 @@ public sealed class QuestManager : MonoBehaviour
     {
         Instance = this;
         BeginCurrentQuest();
+        HoldWavesIfNeeded();
     }
 
     private void OnDestroy()
@@ -141,6 +179,7 @@ public sealed class QuestManager : MonoBehaviour
     private void Update()
     {
         DeliverPendingRewards();
+        ReleaseWavesIfReady();
 
         var quest = Current;
         if (quest == null) return;
@@ -249,10 +288,23 @@ public sealed class QuestManager : MonoBehaviour
         tracker.UpdateLocationArrow(player, ArrowTarget(quest));
         UpdateUrgentQuest();
         UpdateBounty();
+        // 설계도 획득 화면 등으로 게임이 멈춰 있으면 완료 알림·번쩍임도 멈춤 (가려진 채로 지나가 버리지 않게)
+        if (PauseManager.IsPaused)
+        {
+            if (Time.unscaledTime < questNoticeUntil) questNoticeUntil += Time.unscaledDeltaTime;
+        }
+        else tracker.Tick(Time.unscaledDeltaTime);
 
         if (UpdateQuestNotice()) return;
         if (!dirty) return;
         dirty = false;
+
+        // 새 퀘스트가 처음 보이는 순간 퀘스트창을 번쩍이게 함 (구석에 있어도 눈에 띄게)
+        if (questIndex != flashedQuestIndex)
+        {
+            flashedQuestIndex = questIndex;
+            if (questIndex < quests.Length) tracker.Flash(new Color(0.4f, 0.95f, 1f));
+        }
         if (questIndex >= quests.Length)
         {
             tracker.Show("퀘스트", "모든 퀘스트 완료");
@@ -731,6 +783,7 @@ public sealed class QuestManager : MonoBehaviour
     [SerializeField, InspectorName("완료 알림 시간(초)"), Min(0f)] private float questNoticeSeconds = 2.5f;
 
     private float questNoticeUntil;
+    private int flashedQuestIndex = -1;
     private bool questNoticeShown;
     private readonly List<string> questNoticeTitles = new List<string>();
     private readonly List<string> questNoticeRewards = new List<string>();
@@ -762,6 +815,7 @@ public sealed class QuestManager : MonoBehaviour
                 if (questNoticeRewards.Count > 0)
                     body += $"\n<color=#ffd166>+ {string.Join(", ", questNoticeRewards)}</color>";
                 tracker.Show("퀘스트 완료!", body);   // 제목 칸은 색 태그를 지원하지 않음
+                tracker.Flash(new Color(0.49f, 0.99f, 0.54f));   // 완료는 초록색으로 번쩍
             }
             return true;
         }

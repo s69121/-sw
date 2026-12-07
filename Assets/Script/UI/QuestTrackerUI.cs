@@ -25,7 +25,42 @@ internal sealed class QuestTrackerUI
     private readonly TextMeshProUGUI bountyObjectives;
     private const float PanelGap = 8f;
 
+    // 새 퀘스트가 뜰 때 퀘스트창을 잠깐 번쩍이게 하는 효과 (눈에 띄게)
+    private const float FlashDuration = 1.6f;
+    private readonly Image flashOverlay;
+    private readonly Outline flashOutline;
+    private float flashTime = -1f;
+    private Color flashColor;
+
     public bool Exists => panel != null;
+
+    public void Flash(Color color)
+    {
+        flashColor = color;
+        flashTime = 0f;
+    }
+
+    // QuestManager.LateUpdate에서 매 프레임 호출 (일시정지 중에도 움직이도록 unscaled 시간 사용)
+    public void Tick(float unscaledDeltaTime)
+    {
+        if (panel == null || flashTime < 0f) return;
+        flashTime += unscaledDeltaTime;
+        float t = Mathf.Clamp01(flashTime / FlashDuration);
+        // 3번 깜빡이며 점점 사라짐
+        float blink = Mathf.Abs(Mathf.Sin(t * Mathf.PI * 3f)) * (1f - t);
+        flashOverlay.color = new Color(flashColor.r, flashColor.g, flashColor.b, 0.35f * blink);
+        flashOutline.effectColor = new Color(flashColor.r, flashColor.g, flashColor.b, blink);
+        // 처음에 살짝 커졌다가 원래 크기로
+        float pop = 1f + 0.06f * Mathf.Clamp01(1f - flashTime / 0.25f);
+        panel.localScale = new Vector3(pop, pop, 1f);
+        if (t >= 1f)
+        {
+            flashTime = -1f;
+            flashOverlay.color = Color.clear;
+            flashOutline.effectColor = Color.clear;
+            panel.localScale = Vector3.one;
+        }
+    }
 
     public QuestTrackerUI(RectTransform minimapPanel)
     {
@@ -51,7 +86,19 @@ internal sealed class QuestTrackerUI
         accent.color = new Color(0.3f, 0.9f, 1f, 0.8f);
         accent.raycastTarget = false;
 
-        heading = CreateText(panel, "Quest title", 21f, new Color(0.56f, 0.93f, 1f));
+        // 번쩍임 효과: 테두리(Outline) + 반투명 덮개. 평소에는 투명
+        flashOutline = root.AddComponent<Outline>();
+        flashOutline.effectDistance = new Vector2(3f, -3f);
+        flashOutline.effectColor = Color.clear;
+        flashOverlay = new GameObject("Flash", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        flashOverlay.rectTransform.SetParent(panel, false);
+        flashOverlay.rectTransform.anchorMin = Vector2.zero;
+        flashOverlay.rectTransform.anchorMax = Vector2.one;
+        flashOverlay.rectTransform.offsetMin = flashOverlay.rectTransform.offsetMax = Vector2.zero;
+        flashOverlay.color = Color.clear;
+        flashOverlay.raycastTarget = false;
+
+        heading =CreateText(panel, "Quest title", 21f, new Color(0.56f, 0.93f, 1f));
         objectives = CreateText(panel, "Objectives", 18f, new Color(0.9f, 0.94f, 1f));
         objectives.richText = true;   // 보상 줄 색 (<color>)
 
