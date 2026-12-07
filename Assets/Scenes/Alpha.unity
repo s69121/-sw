@@ -5935,7 +5935,7 @@ MonoBehaviour:
       spawnWeight: 2
     spawnInterval: 5
     maxDuration: 100
-    waveDelay: 30
+    waveDelay: 60
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -5984,7 +5984,7 @@ MonoBehaviour:
       spawnWeight: 1
     spawnInterval: 3
     maxDuration: 40
-    waveDelay: 30
+    waveDelay: 60
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -6033,7 +6033,7 @@ MonoBehaviour:
       spawnWeight: 1
     spawnInterval: 2
     maxDuration: 100
-    waveDelay: 40
+    waveDelay: 60
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -6081,8 +6081,8 @@ MonoBehaviour:
       enabled: 1
       spawnWeight: 2
     spawnInterval: 1.5
-    maxDuration: 45
-    waveDelay: 40
+    maxDuration: 40
+    waveDelay: 60
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -6130,7 +6130,7 @@ MonoBehaviour:
       enabled: 0
       spawnWeight: 1
     spawnInterval: 1
-    maxDuration: 60
+    maxDuration: 45
     waveDelay: 0
     announcement:
       enabled: 1
@@ -6143,7 +6143,7 @@ MonoBehaviour:
     bossDropPrefab: {fileID: 0}
     healthMultiplier: 1
     speedMultiplier: 1
-  firstWaveDelay: 5
+  firstWaveDelay: 60
   playerTarget: {fileID: 465117679}
   maxLivingEnemies: 50
   spawnAngle: 180
