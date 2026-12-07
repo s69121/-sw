@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed class PlayerMovement : MonoBehaviour
 {
     // 플레이어 이동 속도를 설정함.
-    [SerializeField, Min(0f)] private float moveSpeed = 5f;
+    [SerializeField, Min(0f)] private float moveSpeed = 3.5f;
     [SerializeField, Range(0f, 1f)] private float waveSpeedMultiplier = 0.5f;
 
     private Rigidbody2D body;
