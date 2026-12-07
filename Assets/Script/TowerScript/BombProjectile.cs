@@ -63,7 +63,9 @@ public sealed class BombProjectile : MonoBehaviour
         foreach (Collider2D collider in Physics2D.OverlapCircleAll(destination, radius))
         {
             Enemy enemy = collider.GetComponentInParent<Enemy>();
-            if (enemy != null && enemy.IsTargetable && hit.Add(enemy)) enemy.TakeDamage(damage);
+            // 폭발도 벽을 넘지 않음 (벽 반대편 적은 피해 없음)
+            if (enemy != null && enemy.IsTargetable && TowerSight.CanSee(destination, enemy) && hit.Add(enemy))
+                enemy.TakeDamage(damage);
         }
     }
 

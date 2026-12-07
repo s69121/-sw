@@ -72,6 +72,9 @@ public sealed class TowerAcquisitionPopup : MonoBehaviour
                 Label(title + (reward.amount > 1 ? $" ×{reward.amount}" : ""), card.transform,
                     new Vector2(680, 62), new Vector2(0, -90), 40, Color.white);
                 Label("인벤토리에 추가되었습니다", card.transform, new Vector2(680, 36), new Vector2(0, -145), 22, accent);
+                if (QuestManager.Instance != null && QuestManager.Instance.GivesBlueprintMaterials(reward.item))
+                    Label("+ 1개 제작 재료 지급: " + QuestManager.MaterialListText(reward.item), card.transform,
+                        new Vector2(700, 34), new Vector2(0, -182), 21, Color.white);
                 Label("클릭 또는 Space로 계속 · 잠시 후 자동으로 닫힙니다", card.transform,
                     new Vector2(700, 44), new Vector2(0, -228), 19, new Color(0.7f, 0.78f, 0.88f));
                 CanvasGroup group = overlay.GetComponent<CanvasGroup>();

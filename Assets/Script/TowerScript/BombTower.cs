@@ -13,6 +13,7 @@ public sealed class BombTower : MonoBehaviour
     private TowerStat stats;
     private TowerSound towerSound;
     private float cooldown;
+    private Enemy lastTarget;
     private float Range => Mathf.Max(0f, stats.Range * stats.RangePlus);
 
     private void Awake()
@@ -30,15 +31,18 @@ public sealed class BombTower : MonoBehaviour
         UpdateRange();
         cooldown -= Time.deltaTime;
         if (cooldown > 0f) return;
-        Enemy target = null;
-        float nearest = float.PositiveInfinity;
+        var candidates = TowerTargeting.Candidates;
+        candidates.Clear();
         foreach (Collider2D collider in Physics2D.OverlapCircleAll(transform.position, Range))
         {
             Enemy enemy = collider.GetComponentInParent<Enemy>();
             if (enemy == null || !enemy.IsTargetable) continue;
-            float distance = ((Vector2)enemy.transform.position - (Vector2)transform.position).sqrMagnitude;
-            if (distance < nearest) { nearest = distance; target = enemy; }
+            if (!TowerSight.CanSee(transform.position, enemy)) continue;   // 벽 너머 적은 제외
+            if (!candidates.Contains(enemy)) candidates.Add(enemy);
         }
+        // 둔화탄으로 지시된 적 먼저, 없으면 가장 가까운 적
+        Enemy target = TowerTargeting.Pick(lastTarget, candidates, transform.position);
+        lastTarget = target;
         if (target == null) return;
         Vector3 origin = firePoint != null ? firePoint.position : transform.position;
         Vector3 destination = target.transform.position;

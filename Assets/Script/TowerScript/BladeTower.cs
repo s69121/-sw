@@ -48,7 +48,7 @@ public class BladeTower : MonoBehaviour
         {
             Enemy enemy = col.GetComponent<Enemy>();
 
-            if (enemy != null)
+            if (enemy != null && TowerSight.CanSee(transform.position, enemy))   // 벽 너머 적은 제외
             {
                 enemy.TakeDamageBlade(attackDamage);
 

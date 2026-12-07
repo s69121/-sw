@@ -32,6 +32,21 @@ public sealed class EnergyTower : MonoBehaviour
 
         float range = Range;
         if (rangeRing != null && rangeRing.enabled) FitRangeRing(range);
+
+        // 지시되지 않은 적을 쏘는 중에 둔화탄으로 지시된 적이 사거리에 들어오면 그쪽으로 바꿈
+        // (지시된 적을 쏘는 중이면 끝까지 유지 → 오래 맞힐수록 세지는 피해가 끊기지 않음)
+        if (IsInRange(target, range) && !TowerTargeting.IsMarked(target))
+        {
+            Enemy marked = FindTarget(range);
+            if (marked != null && marked != target && TowerTargeting.IsMarked(marked))
+            {
+                ClearTarget();
+                target = marked;
+                DrawBeam();
+                return;
+            }
+        }
+
         if (!IsInRange(target, range))
         {
             ClearTarget();
@@ -70,25 +85,28 @@ public sealed class EnergyTower : MonoBehaviour
     private bool IsInRange(Enemy enemy, float range)
     {
         return enemy != null && enemy.health > 0f && range > 0f &&
-            ((Vector2)(enemy.transform.position - transform.position)).sqrMagnitude <= range * range;
+            ((Vector2)(enemy.transform.position - transform.position)).sqrMagnitude <= range * range &&
+            TowerSight.CanSee(transform.position, enemy);   // 벽 뒤로 숨으면 조준이 풀림
     }
 
     private Enemy FindTarget(float range)
     {
         if (range <= 0f) return null;
 
-        Enemy nearest = null;
-        float nearestDistance = range * range;
+        var candidates = TowerTargeting.Candidates;
+        candidates.Clear();
+        float rangeSquared = range * range;
         foreach (Enemy enemy in Enemy.ActiveEnemies)
         {
             if (enemy == null || !enemy.isActiveAndEnabled || !enemy.IsTargetable) continue;
 
             float distance = ((Vector2)(enemy.transform.position - transform.position)).sqrMagnitude;
-            if (distance > nearestDistance) continue;
-            nearestDistance = distance;
-            nearest = enemy;
+            if (distance > rangeSquared) continue;
+            if (!TowerSight.CanSee(transform.position, enemy)) continue;   // 벽 너머 적은 제외
+            candidates.Add(enemy);
         }
-        return nearest;
+        // 둔화탄으로 지시된 적 먼저, 없으면 가장 가까운 적
+        return TowerTargeting.Pick(null, candidates, transform.position);
     }
 
     private float DamageMultiplier(float elapsed)

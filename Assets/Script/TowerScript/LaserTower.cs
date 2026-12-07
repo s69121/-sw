@@ -20,6 +20,7 @@ public sealed class LaserTower : MonoBehaviour
     private float visibleTime;
     private float chargeRemaining;
     private Enemy chargingTarget;
+    private Enemy lastTarget;
     private readonly HashSet<Enemy> hitEnemies = new HashSet<Enemy>();
 
     private float Range => Mathf.Max(0.01f, stats.Range * stats.RangePlus);
@@ -57,7 +58,7 @@ public sealed class LaserTower : MonoBehaviour
                 return;
             }
             chargeRemaining -= Time.deltaTime;
-            if (visuals != null) visuals.Charge(Origin, Range, beamWidth, 1f - chargeRemaining / Mathf.Max(0.01f, chargeDuration));
+            if (visuals != null) visuals.Charge(Origin, TowerSight.ClearDistance(Origin, transform.up, Range), beamWidth, 1f - chargeRemaining / Mathf.Max(0.01f, chargeDuration));
             if (chargeRemaining <= 0f) Fire();
             return;
         }
@@ -73,22 +74,24 @@ public sealed class LaserTower : MonoBehaviour
             chargingTarget = target;
             chargeRemaining = Mathf.Max(0f, chargeDuration);
             if (chargeRemaining <= 0f) Fire();
-            else if (visuals != null) visuals.Charge(Origin, Range, beamWidth, 0f);
+            else if (visuals != null) visuals.Charge(Origin, TowerSight.ClearDistance(Origin, transform.up, Range), beamWidth, 0f);
         }
     }
 
     private Enemy FindTarget()
     {
-        Enemy nearest = null;
-        float distance = float.PositiveInfinity;
+        var candidates = TowerTargeting.Candidates;
+        candidates.Clear();
         foreach (Collider2D collider in Physics2D.OverlapCircleAll(transform.position, Range))
         {
             Enemy enemy = collider.GetComponentInParent<Enemy>();
             if (enemy == null || !enemy.IsTargetable) continue;
-            float candidate = ((Vector2)enemy.transform.position - (Vector2)transform.position).sqrMagnitude;
-            if (candidate < distance) { distance = candidate; nearest = enemy; }
+            if (!TowerSight.CanSee(transform.position, enemy)) continue;   // 벽 너머 적은 제외
+            if (!candidates.Contains(enemy)) candidates.Add(enemy);
         }
-        return nearest;
+        // 둔화탄으로 지시된 적 먼저, 없으면 가장 가까운 적
+        lastTarget = TowerTargeting.Pick(lastTarget, candidates, transform.position);
+        return lastTarget;
     }
 
     private void Fire()
@@ -119,7 +122,8 @@ public sealed class LaserTower : MonoBehaviour
             Debug.LogWarning("레이저 TowerSound를 찾을 수 없음");
         }
 
-        float length = Range;
+        // 레이저는 벽에 닿으면 거기서 끊김 (벽 너머 적은 맞지 않음)
+        float length = Mathf.Max(0.05f, TowerSight.ClearDistance(Origin, transform.up, Range));
         float width = Mathf.Max(0.05f, beamWidth);
         Vector2 center = Origin + (Vector2)transform.up * (length * 0.5f);
         hitEnemies.Clear();

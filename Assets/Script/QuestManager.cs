@@ -617,10 +617,46 @@ public sealed class QuestManager : MonoBehaviour
         return placedTotal.TryGetValue(quest.towerBlueprint.towerPrefab, out int n) && n >= need;
     }
 
+    // ───── 설계도 보너스: 설계도를 주우면 그 타워 1개분 재료를 바로 줌 ─────
+    // 튜토리얼 타워(구리타워)는 제외: 튜토리얼에서 재료를 직접 모으는 퀘스트가 있기 때문
+    [Header("설계도 보너스")]
+    [Tooltip("설계도를 주우면 그 타워를 1개 지을 수 있는 재료를 바로 줌")]
+    [SerializeField, InspectorName("설계도 획득 시 재료 지급")] private bool blueprintGivesMaterials = true;
+
+    private ItemData TutorialTower
+    {
+        get
+        {
+            foreach (var q in quests)
+                if (q != null && q.type == QuestType.PlaceTower && q.towerBlueprint != null) return q.towerBlueprint;
+            return null;
+        }
+    }
+
+    // 이 설계도를 주웠을 때 재료 보너스를 주는지 (획득 팝업 문구에도 사용)
+    public bool GivesBlueprintMaterials(ItemData blueprint)
+    {
+        return blueprintGivesMaterials && blueprint != null && blueprint.itemType == ItemType.Tower &&
+            blueprint.requiredMaterials != null && blueprint.requiredMaterials.Length > 0 && blueprint != TutorialTower;
+    }
+
+    public static string MaterialListText(ItemData tower) => BountyRewardText(tower);
+
+    private void GiveBlueprintMaterials(ItemData blueprint)
+    {
+        if (!GivesBlueprintMaterials(blueprint)) return;
+        foreach (CraftMaterial m in blueprint.requiredMaterials)
+            if (m?.item != null && m.amount > 0) pendingRewards.Add(new InventorySlot(m.item, m.amount));
+        nextRewardAttempt = 0f;
+    }
+
     public void RecordMaterialPickup(ItemData item, int amount)
     {
         if (item != null && amount > 0)
             pickedTotal[item] = (pickedTotal.TryGetValue(item, out int had) ? had : 0) + amount;
+
+        if (item != null && amount > 0 && item.itemType == ItemType.Tower)
+            GiveBlueprintMaterials(item);
 
         var quest = Current;
         if (!isActiveAndEnabled || quest?.type != QuestType.CollectMaterials ||

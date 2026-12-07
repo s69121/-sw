@@ -54,24 +54,16 @@ public class SniperTowe : MonoBehaviour
     {
         Collider2D[] enemies = Physics2D.OverlapCircleAll(transform.position, attackRange);
 
-        target = null;
-        float closestDistance = Mathf.Infinity;
-
+        var candidates = TowerTargeting.Candidates;
+        candidates.Clear();
         foreach (Collider2D col in enemies)
         {
             Enemy enemy = col.GetComponent<Enemy>();
-
-            if (enemy != null)
-            {
-                float distance = Vector2.Distance(transform.position, enemy.transform.position);
-
-                if (distance < closestDistance)
-                {
-                    closestDistance = distance;
-                    target = enemy;
-                }
-            }
+            if (enemy != null && TowerSight.CanSee(transform.position, enemy))   // 벽 너머 적은 제외
+                candidates.Add(enemy);
         }
+        // 둔화탄으로 지시된 적 먼저, 없으면 가장 가까운 적
+        target = TowerTargeting.Pick(target, candidates, transform.position);
     }
 
     void Attack()
