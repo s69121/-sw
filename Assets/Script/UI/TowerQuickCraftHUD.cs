@@ -108,7 +108,7 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
         if (blueprint.previewPrefab == null)
             return;
 
-        if (!TowerPreview.TryBeginCraft(blueprint, inventory, Vector3.zero))
+        if (!TowerPreview.TryBeginCraft(blueprint, inventory, Vector3.zero, true))
         {
             ShowMessage("재료가 부족합니다");
             return;
