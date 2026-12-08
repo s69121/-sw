@@ -32,7 +32,7 @@ public class TowerStat : MonoBehaviour
 
     internal void ToggleSelection(Action<bool> showRange)
     {
-        if (PauseManager.IsPaused || BossEntranceSequence.IsPlaying || PointerOverDeleteButton) return;
+        if (PauseManager.IsPaused || BossEntranceSequence.IsPlaying || PointerOverDeleteButton || InventoryOpen()) return;
         if (selected == this)
         {
             ClearSelection();
@@ -63,7 +63,17 @@ public class TowerStat : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (selected == this) PositionDeleteButton();
+        if (selected != this) return;
+        // E 제작대(인벤토리)를 열면 선택을 풀어 삭제 버튼이 제작대 위에 뜨지 않게
+        if (InventoryOpen()) { ClearSelection(); return; }
+        PositionDeleteButton();
+    }
+
+    private static InventoryUI inventoryUI;
+    private static bool InventoryOpen()
+    {
+        if (inventoryUI == null) inventoryUI = FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
+        return inventoryUI != null && inventoryUI.IsInventoryOpen;
     }
 
     private void PositionDeleteButton()
