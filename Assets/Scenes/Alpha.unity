@@ -36447,6 +36447,8 @@ MonoBehaviour:
   regenDelay: 4
   invulnerabilityDuration: 0.5
   invulnerabilityBarColor: {r: 0.33773577, g: 0.67736405, b: 1, a: 1}
+  hitSlowDuration: 1
+  hitSlowPercent: 20
 --- !u!81 &465117686
 AudioListener:
   m_ObjectHideFlags: 0
@@ -36472,14 +36474,17 @@ MonoBehaviour:
   bossSlowMultiplier: 0.5
   damage: 0
   fireInterval: 0.5
+  windup: 0.06
   range: 4.5
   projectileSpeed: 14
   hitRadius: 0.35
   bossDamageMultiplier: 0.25
-  projectileSize: 0.22
+  projectileScale: 1
   projectileColor: {r: 0.55, g: 0.85, b: 1, a: 1}
   slowColor: {r: 0.35, g: 0.7, b: 1, a: 1}
-  ringSize: 0.9
+  ringScale: 1
+  handOffset: 0.28
+  useCrosshair: 1
   fireSound: {fileID: 8300000, guid: 462b3e96390dd614b82e6a7b81bfae21, type: 3}
   fireVolume: 0.35
 --- !u!1 &466187665
@@ -37843,6 +37848,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::QuestManager
   holdWavesForTutorial: 1
+  skipMinimumTotals: []
   quests:
   - title: "\uC124\uACC4\uB3C4 \uC90D\uAE30"
     type: 4
@@ -37853,6 +37859,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "<color=#ffb35a>\uC124\uACC4\uB3C4</color>\uB97C \uC8FC\uC6CC\uC57C \uADF8 \uD0C0\uC6CC\uB97C \uB9CC\uB4E4 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uBBF8\uB2C8\uB9F5\uC5D0\uC11C <color=#ffb35a>\uAE08\uC0C9\uC73C\uB85C \uBC18\uC9DD\uC774\uB294</color> \uAC83\uC774 \uC124\uACC4\uB3C4\uC785\uB2C8\uB2E4."
@@ -37866,6 +37873,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "<color=#ffb35a>E</color> \uC778\uBCA4\uD1A0\uB9AC \u2192 <color=#ffb35a>\uD0C0\uC6CC</color> \uD0ED \u2192 \uC124\uACC4\uB3C4\uB97C \uB204\uB974\uBA74 \uD544\uC694\uD55C \uC7AC\uB8CC\uAC00 \uBCF4\uC785\uB2C8\uB2E4."
@@ -37879,6 +37887,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "\uC81C\uC791\uCC3D\uC758 <color=#ffb35a>\uD0C0\uC6CC</color> \uD0ED\uC5D0\uC11C \uB9CC\uB4E4 \uD0C0\uC6CC\uB97C \uACE0\uB978 \uB4A4, \uD544\uC694\uD55C <color=#ffb35a>\uC7AC\uB8CC \uADF8\uB9BC</color>\uC744 \uB204\uB974\uBA74 \uC9C0\uB3C4\uC640 \uBBF8\uB2C8\uB9F5\uC5D0 \uC704\uCE58\uAC00 \uD45C\uC2DC\uB429\uB2C8\uB2E4."
@@ -37892,6 +37901,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "<color=#ffb35a>M</color>\uC744 \uB20C\uB7EC \uC9C0\uB3C4\uB97C \uC5F4\uACE0 \uD45C\uC2DC\uD55C \uC7AC\uB8CC\uC758 \uC704\uCE58\uB97C \uD655\uC778\uD558\uC138\uC694. \uC9C0\uB3C4 \uBAA9\uB85D\uC5D0\uC11C <color=#ffb35a>\uC544\uC774\uD15C\uC744 \uB20C\uB7EC\uB3C4</color> \uC704\uCE58\uAC00 \uD45C\uC2DC\uB429\uB2C8\uB2E4."
@@ -37911,6 +37921,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "\uAE30\uBCF8 \uC7AC\uB8CC\uB294 \uB3C4\uC2DC \uACF3\uACF3\uC5D0 \uD769\uC5B4\uC838 \uC788\uC2B5\uB2C8\uB2E4. \uC7AC\uB8CC \uC704\uCE58\uB294 <color=#ffb35a>M</color> \uC9C0\uB3C4\uC640 \uBBF8\uB2C8\uB9F5\uC5D0\uC11C \uD655\uC778\uD558\uC138\uC694. \uC774\uBBF8 \uAC00\uC9C4 \uC7AC\uB8CC\uB3C4 \uC778\uC815\uB429\uB2C8\uB2E4."
@@ -37924,6 +37935,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 11400000, guid: 5268b500719d04f4184ed578966f6fcd, type: 2}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
@@ -37943,6 +37955,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "E\uB97C \uC5F4\uC9C0 \uC54A\uC544\uB3C4 \uD0C0\uC6CC\uB97C \uC9C0\uC744 \uC218 \uC788\uC5B4\uC694! \uC624\uB978\uCABD \uC544\uB798\uC5D0\uC11C Z/X\uB85C \uC124\uACC4\uB3C4\uB97C \uACE0\uB974\uACE0 R\uC744 \uB204\uB978 \uB4A4 \uD074\uB9AD\uD574\uC11C \uC124\uCE58\uD558\uC138\uC694. \uC6E8\uC774\uBE0C \uC911\uC5D0\uB294 \uC774 \uBC29\uBC95\uC774 \uC548\uC804\uD574\uC694."
@@ -37956,6 +37969,7 @@ MonoBehaviour:
     zoneName: "\uACBD\uCC30\uC11C"
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
@@ -37975,6 +37989,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 11400000, guid: 9d2b0d4f7d8e46f094ca2468e0114e3a, type: 2}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 18cdb47dac9b01e41b87959cd59d1fac, type: 2}
@@ -37996,6 +38011,7 @@ MonoBehaviour:
     zoneName: "\uACF5\uC7A5"
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: e13f8613b0f66a040b3d7a31c55fa66a, type: 2}
@@ -38013,6 +38029,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 11400000, guid: c9989eb5be4d412aa4245fe40a19cff8, type: 2}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
@@ -38032,6 +38049,7 @@ MonoBehaviour:
     zoneName: "\uACF5\uC6D0"
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 499472b50fcf59848b26ed9b3dc92d54, type: 2}
@@ -38051,6 +38069,7 @@ MonoBehaviour:
     zoneName: "\uC5F0\uAD6C\uC18C"
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 4eedc39f0af83094db05a7b2c639ead9, type: 2}
@@ -38066,6 +38085,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards:
     - item: {fileID: 11400000, guid: 7c864ae8243a4a94e98c263478c33701, type: 2}
@@ -38085,6 +38105,7 @@ MonoBehaviour:
     zoneName: 
     item: {fileID: 0}
     towerBlueprint: {fileID: 0}
+    anyTower: 0
     amount: 1
     rewards: []
     tip: "\uB9C8\uC655\uC774 \uC624\uAE30 \uC804\uC5D0 \uC7AC\uB8CC\uB97C \uBAA8\uC544 \uB450\uC138\uC694. <color=#ff6a6a>\uB9C8\uC655\uC774 \uB098\uD0C0\uB098\uBA74</color> \uD0C0\uC6CC\uB97C \uC9C0\uC73C\uC138\uC694."
@@ -39344,7 +39365,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 60
     count: 2
-    maxAlive: 0
+    maxAlive: 10
   - label: "\uBC30\uD130\uB9AC (\uACF5\uC7A5)"
     prefab: {fileID: 5560186317210774494, guid: 12c9f35ede0e63c49ba2ba572f23b84a, type: 3}
     zoneName: "\uACF5\uC7A5"
@@ -39352,7 +39373,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 12
+    maxAlive: 10
   - label: "\uD3ED\uC57D (\uACF5\uC7A5)"
     prefab: {fileID: 7971623460618092769, guid: 7e1b76c47a904774799e99632e359591, type: 3}
     zoneName: "\uACF5\uC7A5"
@@ -39360,7 +39381,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 12
+    maxAlive: 8
   - label: "\uB098\uBB34 (\uACF5\uC6D0)"
     prefab: {fileID: 3982415732814822808, guid: 333fa50bf8ecd1b49836fa46753e20a5, type: 3}
     zoneName: "\uACF5\uC6D0"
@@ -39368,7 +39389,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 6
+    maxAlive: 8
   - label: "\uC2E0\uBE44\uD55C \uD480 (\uACF5\uC6D0)"
     prefab: {fileID: 5436639883147808085, guid: 46b8deaf6c134e54a9fb1f8968c632ac, type: 3}
     zoneName: "\uACF5\uC6D0"
@@ -39376,7 +39397,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 6
+    maxAlive: 8
   - label: "\uD654\uC57D (\uACBD\uCC30\uC11C)"
     prefab: {fileID: 5115657252631082587, guid: 8eb7215c9c8197542b8c35e1b3a05366, type: 3}
     zoneName: "\uACBD\uCC30\uC11C"
@@ -39384,7 +39405,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 8
+    maxAlive: 10
   - label: "\uC6B4\uC11D (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 4019769532788765810, guid: 8e4068b454e444d4395994c27c1a4203, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
@@ -39414,121 +39435,121 @@ MonoBehaviour:
     zoneName: 
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 15
-    count: 0
-    maxAlive: 25
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uB179\uC2A8\uBD80\uD488 (\uACF5\uD1B5)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: 
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 15
-    count: 0
-    maxAlive: 25
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uCCA0\uAD11\uC11D (\uACF5\uD1B5)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: 
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 15
-    count: 0
-    maxAlive: 30
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uAE30\uC5B4 (\uACBD\uCC30\uC11C)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: "\uACBD\uCC30\uC11C"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uB179\uC2A8\uBD80\uD488 (\uACBD\uCC30\uC11C)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: "\uACBD\uCC30\uC11C"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uCCA0\uAD11\uC11D (\uACBD\uCC30\uC11C)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: "\uACBD\uCC30\uC11C"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uAE30\uC5B4 (\uACF5\uC7A5)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: "\uACF5\uC7A5"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uB179\uC2A8\uBD80\uD488 (\uACF5\uC7A5)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: "\uACF5\uC7A5"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uCCA0\uAD11\uC11D (\uACF5\uC7A5)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: "\uACF5\uC7A5"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uAE30\uC5B4 (\uACF5\uC6D0)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: "\uACF5\uC6D0"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uB179\uC2A8\uBD80\uD488 (\uACF5\uC6D0)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: "\uACF5\uC6D0"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uCCA0\uAD11\uC11D (\uACF5\uC6D0)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: "\uACF5\uC6D0"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uAE30\uC5B4 (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uB179\uC2A8\uBD80\uD488 (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   - label: "\uCCA0\uAD11\uC11D (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 30
-    count: 2
-    maxAlive: 5
+    interval: 20
+    count: 3
+    maxAlive: 20
   dangerTopPercent: 0.3
   blockedLayers:
     serializedVersion: 2
