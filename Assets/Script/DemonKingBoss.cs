@@ -107,14 +107,16 @@ public sealed class DemonKingBoss : Enemy
         if (step.sqrMagnitude < 0.000001f) return;
         if (Vector2.Distance(transform.position, player.position) <= playerAttackRange &&
             Physics2D.Linecast(transform.position, player.position, wallMask).collider == null) return;
-        if (Physics2D.OverlapCircle(transform.position + step, wallCheckRadius, wallMask) != null)
+        Vector3 before = transform.position;
+        Vector3 position = EnemyNavigator.MoveAlongWalls(before, before + step, wallCheckRadius, wallMask);
+        if (position == before)
         {
             nextNavigationTime = 0f;
             return;
         }
-        transform.position += step;
+        transform.position = position;
         walkTime += Time.deltaTime;
-        ShowWalkFrame(walkTime, step);
+        ShowWalkFrame(walkTime, position - before);
     }
 
     public void ShowWalkFrame(float elapsed, Vector2 direction)

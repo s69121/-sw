@@ -12,7 +12,8 @@ public static class EnemyNavigator
 {
     private const float CellSize = 1f;
     private const float CellProbeSize = 0.8f; // 이 크기 박스가 벽에 닿으면 막힌 칸
-    private const float WallClearance = 0.02f;
+    private const float WallClearance = 0.12f;
+    private const float WallSkin = 0.01f;
     private const int LookAheadCells = 12;
 
     private const int FlankOffsetCells = 5;       // 플레이어 옆 지점까지의 거리(칸)
@@ -71,12 +72,12 @@ public static class EnemyNavigator
     // strict: 끼인 적용. 앞을 멀리 내다보지 않고 흐름장의 다음 칸 중앙으로 한 칸씩 이동
     public static Vector3 NextWaypoint(Vector3 from, Vector3 target, float radius, int flankSide = 0, bool strict = false)
     {
-        if (!EnsureGrid())
-        {
-            wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
-            return IsClear(from, target, radius) ? target : from;
-        }
+        bool hasGrid = EnsureGrid();
+        if (!hasGrid) wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
+        Vector3 escape = WallEscape(from, radius, wallMask);
+        if (escape != from) return escape;
         if (IsClear(from, target, radius)) return target;
+        if (!hasGrid) return from;
 
         crowdSum += (Vector2)from;
         crowdCount++;
@@ -103,6 +104,59 @@ public static class EnemyNavigator
             }
         }
         return Follow(from, playerCell, playerField.dist, target, radius, strict);
+    }
+
+    private static Vector3 WallEscape(Vector3 position, float radius, int mask)
+    {
+        float clearanceRadius = radius + WallClearance;
+        Collider2D wall = Physics2D.OverlapCircle(position, clearanceRadius, mask);
+        if (wall == null) return position;
+
+        Vector2 away = (Vector2)position - wall.ClosestPoint(position);
+        if (away.sqrMagnitude < 0.000001f) return position;
+
+        // 벽 모서리에서는 법선 방향이 막혀 있을 수 있어 양옆도 검사한다.
+        Vector2 normal = away.normalized;
+        Vector2 tangent = Vector2.Perpendicular(normal);
+        float distance = clearanceRadius + WallSkin;
+        for (int i = 0; i < 3; i++)
+        {
+            Vector2 direction = i == 0 ? normal : (normal + tangent * (i == 1 ? 1f : -1f)).normalized;
+            Vector3 candidate = position + (Vector3)(direction * distance);
+            if (Physics2D.OverlapCircle(candidate, clearanceRadius, mask) == null &&
+                Physics2D.Linecast(position, candidate, mask).collider == null)
+                return candidate;
+        }
+        return position;
+    }
+
+    public static Vector3 MoveAlongWalls(Vector3 from, Vector3 to, float radius, int mask)
+    {
+        Vector2 delta = to - from;
+        float distance = delta.magnitude;
+        if (distance <= 0f || mask == 0) return to;
+
+        Vector3 escape = WallEscape(from, radius, mask);
+        if (escape != from)
+            return Vector3.MoveTowards(from, escape, distance);
+
+        float clearanceRadius = radius + WallClearance;
+        Vector2 direction = delta / distance;
+        RaycastHit2D hit = Physics2D.CircleCast(from, clearanceRadius, direction, distance, mask);
+        if (hit.collider == null) return to;
+        if (hit.distance <= 0f) return from;
+
+        float forward = Mathf.Max(0f, hit.distance - WallSkin);
+        Vector3 contact = from + (Vector3)(direction * forward);
+        Vector2 remaining = direction * (distance - forward);
+        Vector2 slide = remaining - hit.normal * Vector2.Dot(remaining, hit.normal);
+        float slideDistance = slide.magnitude;
+        if (slideDistance < 0.0001f) return contact;
+
+        Vector2 slideDirection = slide / slideDistance;
+        RaycastHit2D nextHit = Physics2D.CircleCast(contact, clearanceRadius, slideDirection, slideDistance, mask);
+        if (nextHit.collider != null) slideDistance = Mathf.Max(0f, nextHit.distance - WallSkin);
+        return contact + (Vector3)(slideDirection * slideDistance);
     }
 
     // from 위치에서 target(플레이어)까지 걸어서 갈 수 있는지 (맵 밖 / 벽 / 막힌 공간이면 false)
@@ -359,7 +413,8 @@ public static class EnemyNavigator
     private static int ReachableCellNear(Vector3 pos, int[] dist, float radius)
     {
         int cell = CellOf(pos);
-        if (cell >= 0 && !blocked[cell] && dist[cell] >= 0) return cell;
+        if (cell >= 0 && !blocked[cell] && dist[cell] >= 0 && IsClear(pos, Center(cell, pos.z), radius))
+            return cell;
         int px = Mathf.FloorToInt((pos.x - origin.x) / CellSize);
         int py = Mathf.FloorToInt((pos.y - origin.y) / CellSize);
         for (int r = 1; r <= NearSearchRadius; r++)

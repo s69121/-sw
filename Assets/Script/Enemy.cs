@@ -127,6 +127,8 @@ public class Enemy : MonoBehaviour
     private Coroutine hitFlashRoutine;
     private EnemyHealthBar screenHealthBar;
     private Collider2D enemyCollider;
+    private List<Collider2D> bossContacts;
+    private Dictionary<EntityId, float> nextTowerContactHit;
     private bool isInvisible;
     private bool isFlashing;
     private float nextVisibilityChange;
@@ -305,6 +307,36 @@ public class Enemy : MonoBehaviour
         SetInvisible(!isInvisible);
         nextVisibilityChange = Time.time + (isInvisible ? traitSettings.effectDuration :
             Mathf.Max(0.1f, traitSettings.invisibilityInterval));
+    }
+
+    private void FixedUpdate()
+    {
+        if ((!IsMidBoss && !IsFinalBoss) || !IsTargetable ||
+            BossEntranceSequence.IsPlaying || attackDamage <= 0f ||
+            enemyCollider == null || !enemyCollider.enabled)
+            return;
+
+        // 보스는 Transform으로 이동하므로 몸체 콜라이더가 겹치는 타워를 직접 확인한다.
+        bossContacts ??= new List<Collider2D>();
+        nextTowerContactHit ??= new Dictionary<EntityId, float>();
+        var filter = new ContactFilter2D().NoFilter();
+        filter.useTriggers = false;
+        int count = enemyCollider.Overlap(filter, bossContacts);
+        float now = Time.fixedTime;
+
+        for (int i = 0; i < count; i++)
+        {
+            TowerHealth tower = bossContacts[i].GetComponentInParent<TowerHealth>();
+            if (tower == null || !tower.isActiveAndEnabled || tower.currentHealth <= 0f)
+                continue;
+
+            EntityId towerId = tower.GetEntityId();
+            if (nextTowerContactHit.TryGetValue(towerId, out float nextHit) && now < nextHit)
+                continue;
+
+            nextTowerContactHit[towerId] = now + Mathf.Max(0.05f, attackInterval);
+            tower.TakeDamage(attackDamage);
+        }
     }
 
     // 투명 상태와 체력바 표시를 갱신함.
@@ -498,17 +530,7 @@ public class Enemy : MonoBehaviour
 
     private Vector3 StepBlockedByWalls(Vector3 from, Vector3 to)
     {
-        int wallMask = WallMask;
-        if (wallMask == 0 || from == to) return to;
-        // 벽 안에서 시작한 경우 빠져나오도록 이동을 허용함.
-        if (Physics2D.OverlapCircle(from, wallCheckRadius, wallMask) != null) return to;
-
-        if (Physics2D.OverlapCircle(to, wallCheckRadius, wallMask) == null) return to;
-        Vector3 slideX = new Vector3(to.x, from.y, to.z);
-        if (Physics2D.OverlapCircle(slideX, wallCheckRadius, wallMask) == null) return slideX;
-        Vector3 slideY = new Vector3(from.x, to.y, to.z);
-        if (Physics2D.OverlapCircle(slideY, wallCheckRadius, wallMask) == null) return slideY;
-        return from;
+        return EnemyNavigator.MoveAlongWalls(from, to, wallCheckRadius, WallMask);
     }
 
     // 벽 회피 길찾기 지점을 0.1초마다 갱신함.

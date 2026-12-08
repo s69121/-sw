@@ -10,9 +10,9 @@ public class MapUIManager : MonoBehaviour
     [Tooltip("비우면 WaveSystem의 playerTarget, 없으면 Player 태그 오브젝트를 자동으로 찾음")]
     public Transform player;
     [Tooltip("미니맵 이미지에서 실제 맵(CityMap 경계)이 차지하는 영역 - 지도 패널 중심 기준 위치")]
-    public Vector2 mapAreaCenter = new Vector2(2.3f, 1.6f);
+    public Vector2 mapAreaCenter = new Vector2(0.25f, 2.6f);
     [Tooltip("미니맵 이미지에서 실제 맵이 차지하는 영역 크기 (UI 픽셀)")]
-    public Vector2 mapAreaSize = new Vector2(371f, 370f);
+    public Vector2 mapAreaSize = new Vector2(371f, 368f);
     public float markerSize = 12f;
     public Color markerColor = new Color(0.96f, 0.99f, 1f, 1f);   // 흰색 (금색 설계도 신호 핀과 헷갈리지 않게)
     public Color markerRingColor = new Color(0.3f, 0.9f, 1f, 0.9f);
@@ -26,6 +26,8 @@ public class MapUIManager : MonoBehaviour
     public bool IsMapOpen => isMapOpen;
     private RectTransform marker, markerRing;
     private Image ringImage;
+    private Camera mapCamera;
+    private RenderTexture mapTexture;
 
     private void Awake()
     {
@@ -113,6 +115,7 @@ public class MapUIManager : MonoBehaviour
 
         isMapOpen = true;
         mapPanel.SetActive(true);
+        ShowCityMap();
 
         // 지도 열림 → 게임 일시정지
         PauseManager.Request(this);
@@ -136,6 +139,56 @@ public class MapUIManager : MonoBehaviour
     private void OnDisable()
     {
         CloseMap();
+    }
+
+    private void OnDestroy()
+    {
+        if (mapTexture != null) Destroy(mapTexture);
+    }
+
+    private void ShowCityMap()
+    {
+        CityMap city = CityMap.Instance;
+        if (city == null) return;
+
+        Rect bounds = city.Bounds;
+        if (bounds.width <= 0f || bounds.height <= 0f) return;
+
+        if (mapCamera == null)
+        {
+            var cameraObject = new GameObject("CityMapCamera");
+            cameraObject.transform.SetParent(transform, false);
+            mapCamera = cameraObject.AddComponent<Camera>();
+            mapCamera.enabled = false;
+            mapCamera.orthographic = true;
+            mapCamera.clearFlags = CameraClearFlags.SolidColor;
+            mapCamera.backgroundColor = new Color(0.07f, 0.07f, 0.08f);
+            mapCamera.cullingMask = ~LayerMask.GetMask("UI", CityMap.PlayerLayer, CityMap.EnemyLayer);
+            mapCamera.allowHDR = false;
+            mapCamera.allowMSAA = false;
+            mapCamera.useOcclusionCulling = false;
+
+            mapTexture = new RenderTexture(1024, 1024, 24) { name = "CityMapView" };
+            mapCamera.targetTexture = mapTexture;
+
+            // The panel sprite also contains the frame and instructions.
+            var view = new GameObject("CityMapView", typeof(RectTransform), typeof(RawImage));
+            RectTransform rect = (RectTransform)view.transform;
+            rect.SetParent(mapPanel.transform, false);
+            Transform background = mapPanel.transform.Find("MapImage");
+            rect.SetSiblingIndex(background != null ? background.GetSiblingIndex() + 1 : 0);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * 0.5f;
+            rect.anchoredPosition = mapAreaCenter;
+            rect.sizeDelta = mapAreaSize;
+            var image = view.GetComponent<RawImage>();
+            image.texture = mapTexture;
+            image.raycastTarget = false;
+        }
+
+        mapCamera.transform.SetPositionAndRotation(new Vector3(bounds.center.x, bounds.center.y, -50f), Quaternion.identity);
+        mapCamera.orthographicSize = bounds.height * 0.5f;
+        mapCamera.aspect = bounds.width / bounds.height;
+        mapCamera.Render();
     }
 
     // ===================== 플레이어 마커 =====================

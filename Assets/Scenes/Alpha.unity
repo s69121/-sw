@@ -36445,7 +36445,7 @@ MonoBehaviour:
   maxHealth: 100
   regenPerSecond: 2
   regenDelay: 4
-  invulnerabilityDuration: 0.5
+  invulnerabilityDuration: 0.2
   invulnerabilityBarColor: {r: 0.33773577, g: 0.67736405, b: 1, a: 1}
   hitSlowDuration: 1
   hitSlowPercent: 20
