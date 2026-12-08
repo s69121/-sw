@@ -357,7 +357,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1.046875, y: 1.203125}
+    oldSize: {x: 1.1222163, y: 1.1222163}
     newSize: {x: 1.34, y: 1.54}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -430,7 +430,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 97c60984743b3a243b408c7d62220d99, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerHealth
-  maxHealth: 100
+  maxHealth: 60
   currentHealth: 0
   healthDecayPerSecond: 1
   healthBarFill: {fileID: 9110298496893165158}
