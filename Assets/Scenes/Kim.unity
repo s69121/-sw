@@ -39397,6 +39397,42 @@ MonoBehaviour:
     interval: 30
     count: 2
     maxAlive: 5
+  - label: "\uBC30\uD130\uB9AC (\uC8FC\uCC28\uC7A5 1)"
+    prefab: {fileID: 5560186317210774494, guid: 12c9f35ede0e63c49ba2ba572f23b84a, type: 3}
+    zoneName: "\uC8FC\uCC28\uC7A5"
+    zoneIndex: 0
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 6
+  - label: "\uBC30\uD130\uB9AC (\uC8FC\uCC28\uC7A5 2)"
+    prefab: {fileID: 5560186317210774494, guid: 12c9f35ede0e63c49ba2ba572f23b84a, type: 3}
+    zoneName: "\uC8FC\uCC28\uC7A5"
+    zoneIndex: 1
+    dangerousOnly: 0
+    overrideSettings: 1
+    interval: 30
+    count: 2
+    maxAlive: 6
+  - label: "\uD654\uC57D (\uAD00\uBB38 \uC694\uC0C8)"
+    prefab: {fileID: 5115657252631082587, guid: 8eb7215c9c8197542b8c35e1b3a05366, type: 3}
+    zoneName: "\uAD00\uBB38 \uC694\uC0C8"
+    zoneIndex: 0
+    dangerousOnly: 1
+    overrideSettings: 1
+    interval: 30
+    count: 3
+    maxAlive: 8
+  - label: "\uD654\uC57D (\uBC99\uCEE4)"
+    prefab: {fileID: 5115657252631082587, guid: 8eb7215c9c8197542b8c35e1b3a05366, type: 3}
+    zoneName: "\uBC99\uCEE4"
+    zoneIndex: 0
+    dangerousOnly: 1
+    overrideSettings: 1
+    interval: 30
+    count: 3
+    maxAlive: 8
   dangerTopPercent: 0.3
   blockedLayers:
     serializedVersion: 2

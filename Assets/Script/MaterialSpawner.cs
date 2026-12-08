@@ -22,6 +22,9 @@ public class MaterialSpawner : MonoBehaviour
         [Tooltip("CityMap 구역 이름 (공장 / 공원 / 경찰서 / 연구소). 비우면 맵 전체(공통)")]
         public string zoneName;
 
+        [Tooltip("같은 이름의 구역이 여러 개일 때 사용할 순서 (0부터 시작)")]
+        [Min(0)] public int zoneIndex;
+
         [Tooltip("체크하면 건물 안에서 출입구로부터 가장 먼 안쪽(위험한 곳)에만 스폰")]
         public bool dangerousOnly = true;
 
@@ -160,9 +163,9 @@ public class MaterialSpawner : MonoBehaviour
             if (maxTotalMaterials > 0 && TotalAlive() >= maxTotalMaterials) return;
 
             Vector2 pos;
-            bool found = rule.dangerousOnly && !string.IsNullOrEmpty(rule.zoneName)
-                ? TryFindDangerousPosition(rule.zoneName, out pos) || TryFindPosition(rule.zoneName, out pos)
-                : TryFindPosition(rule.zoneName, out pos);
+            bool found = rule.dangerousOnly && rule.zoneIndex == 0 && !string.IsNullOrEmpty(rule.zoneName)
+                ? TryFindDangerousPosition(rule.zoneName, out pos) || TryFindPosition(rule, out pos)
+                : TryFindPosition(rule, out pos);
             if (!found) continue;
             GameObject go = Instantiate(rule.prefab, new Vector3(pos.x, pos.y, 0f), Quaternion.identity);
             rule.alive.Add(go);
@@ -180,9 +183,12 @@ public class MaterialSpawner : MonoBehaviour
         return total;
     }
 
-    private bool TryFindPosition(string zoneName, out Vector2 pos)
+    private bool TryFindPosition(SpawnRule rule, out Vector2 pos)
     {
-        return TryFindPosition(GetArea(CityMap.Instance, zoneName), out pos);
+        Rect? area = GetArea(CityMap.Instance, rule.zoneName, rule.zoneIndex);
+        if (area.HasValue) return TryFindPosition(area.Value, out pos);
+        pos = default;
+        return false;
     }
 
     private bool TryFindPosition(Rect area, out Vector2 pos)
@@ -215,15 +221,20 @@ public class MaterialSpawner : MonoBehaviour
         return false;
     }
 
-    private Rect GetArea(CityMap map, string zoneName)
+    private Rect? GetArea(CityMap map, string zoneName, int zoneIndex)
     {
         if (map == null)
+        {
+            if (zoneIndex > 0) return null;
             return new Rect((Vector2)transform.position - fallbackAreaSize * 0.5f, fallbackAreaSize);
+        }
 
         if (!string.IsNullOrEmpty(zoneName))
         {
+            int index = 0;
             foreach (CityMap.Zone z in map.zones)
-                if (z.name == zoneName) return z.rect;
+                if (z.name == zoneName && index++ == zoneIndex) return z.rect;
+            if (zoneIndex > 0) return null;
             Debug.LogWarning($"[MaterialSpawner] 구역 '{zoneName}' 을 CityMap에서 찾지 못해 맵 전체에 스폰합니다.");
         }
         return map.Bounds;
