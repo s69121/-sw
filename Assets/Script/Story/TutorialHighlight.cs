@@ -15,6 +15,8 @@ public sealed class TutorialHighlight : MonoBehaviour
     public Button towerTabButton;
 
     private static readonly Color Gold = new Color(1f, 0.70f, 0.35f, 1f);
+    private static readonly Color MapCyan = new Color(0.3f, 0.9f, 1f, 1f);   // M 지도 목록 테두리와 같은 하늘색
+    private bool pointFromRight;   // true면 M 지도 '스폰 아이템' 목록: 하늘색 + 은은한 빛, 오른쪽에서 가리킴 (위쪽 제목을 가리지 않게)
     private const float Pad = 5f, Thick = 3f;
 
     private InventoryUI inventoryUI;
@@ -52,10 +54,12 @@ public sealed class TutorialHighlight : MonoBehaviour
         var book = StoryBook.Get();
         var quest = QuestManager.Instance != null ? QuestManager.Instance.CurrentQuest : null;
         if (book == null || !book.tutorialEnabled || quest == null) return null;
-        if (PauseManager.IsPaused && !InventoryOpen()) return null;   // 프롤로그·획득 화면 중에는 숨김
+        // 프롤로그·획득 화면 중에는 숨김 (지도는 열면 게임이 멈추므로 지도가 열려 있을 때는 예외)
+        if (PauseManager.IsPaused && !InventoryOpen() && !MapOpen()) return null;
 
         // 맨 처음 퀘스트('설계도 줍기') 동안: 오른쪽 위 퀘스트창을 옆에서 짚어 "퀘스트"라고 알려 줌
         pointFromSide = false;
+        pointFromRight = false;
         if (quest.type == QuestType.ObtainBlueprint && quest.tutorialOnly && !InventoryOpen() && !MapOpen())
         {
             RectTransform panel = QuestManager.Instance.TrackerPanel;
@@ -67,7 +71,7 @@ public sealed class TutorialHighlight : MonoBehaviour
         if (!quest.tutorialOnly) return null;
 
         // 튜토리얼 중 M으로 지도를 열면 언제나 왼쪽 아이템 목록을 짚어 줌
-        if (MapOpen()) return MapListTarget();
+        if (MapOpen()) { pointFromRight = true; return MapListTarget(); }
 
         switch (quest.type)
         {
@@ -199,19 +203,28 @@ public sealed class TutorialHighlight : MonoBehaviour
         float t = Time.unscaledTime;
         float breathe = 0.5f + 0.5f * Mathf.Sin(t * 4f);
 
-        // 테두리: 천천히 밝아졌다 어두워짐
+        // 테두리: 천천히 밝아졌다 어두워짐 (M 지도 목록은 지도와 같은 하늘색, 빛은 은은하게)
+        Color accent = pointFromRight ? MapCyan : Gold;
         frame.anchoredPosition = (min + max) * 0.5f;
         frame.sizeDelta = max - min + Vector2.one * Pad * 2f;
-        Color line = Gold; line.a = shown * Mathf.Lerp(0.55f, 1f, breathe);
+        Color line = accent; line.a = shown * Mathf.Lerp(0.55f, 1f, breathe);
         foreach (Image bar in bars) bar.color = line;
         glow.rectTransform.sizeDelta = frame.sizeDelta + Vector2.one * Mathf.Lerp(10f, 22f, breathe);
-        Color g = Gold; g.a = shown * Mathf.Lerp(0.10f, 0.28f, breathe);
+        Color g = accent; g.a = shown * (pointFromRight ? Mathf.Lerp(0.02f, 0.08f, breathe) : Mathf.Lerp(0.10f, 0.28f, breathe));
         glow.color = g;
 
         // 화살표: 대상 위에서 아래를 가리키며 통통 튐. 화면 위쪽이 모자라면 아래에서 위를 가리킴
         float bounce = Mathf.Abs(Mathf.Sin(t * 5f)) * 10f;
-        Color a = Gold; a.a = shown;
+        Color a = accent; a.a = shown;
         arrowImage.color = a;
+        if (pointFromRight)
+        {
+            // M 지도 목록: 오른쪽에서 왼쪽을 가리킴 (목록 위 '스폰 아이템' 제목을 가리지 않게)
+            hintPlate.gameObject.SetActive(false);
+            arrow.anchoredPosition = new Vector2(max.x + Pad + 14f + bounce, (min.y + max.y) * 0.5f);
+            arrow.localEulerAngles = new Vector3(0f, 0f, -90f);
+            return;
+        }
         if (pointFromSide)
         {
             // 퀘스트창: 왼쪽에서 오른쪽을 가리키고, 화살표 왼쪽에 안내 문구

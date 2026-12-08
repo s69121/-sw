@@ -200,6 +200,19 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
 
         legend.SetAsLastSibling();
 
+        // 튜토리얼 '지도에서 아이템 확인하기' 퀘스트 중: 범례를 계속 반짝이며 금빛을 깔아 "금색 핀 = 설계도"를 알려 줌.
+        // 목록을 눌러 퀘스트가 끝나도 이번에 연 지도를 닫을 때까지는 계속 (바로 눌러도 범례를 볼 수 있게)
+        if (TutorialMapQuestActive())
+        {
+            float k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f * 0.9f);
+            legend.localScale = Vector3.one * (1f + 0.12f * k);
+            legendLabel.color = Color.Lerp(LegendText, GoldBright, 0.4f + 0.6f * k);
+            LegendGlow().enabled = true;
+            legendGlow.color = new Color(Gold.r, Gold.g, Gold.b, 0.12f + 0.28f * k);
+            return;
+        }
+        if (legendGlow != null) legendGlow.enabled = false;
+
         // 처음 지도를 열었을 때 한 번만: 범례를 반짝여 눈이 가게
         if (!legendFlashed) { legendFlashed = true; legendFlashUntil = Time.unscaledTime + LegendFlashSeconds; }
         float left = legendFlashUntil - Time.unscaledTime;
@@ -214,6 +227,56 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
             legend.localScale = Vector3.one;
             legendLabel.color = LegendText;
         }
+    }
+
+    // ---------- 튜토리얼 강조 ----------
+    private Image legendGlow;
+    private bool mapQuestFlash;
+    private float lastRefresh = -1f;
+
+    // '지도에서 아이템 확인하기' 퀘스트 중에 연 지도인지. 지도가 닫히면(Refresh가 멈추면) 초기화
+    private bool TutorialMapQuestActive()
+    {
+        if (Time.unscaledTime - lastRefresh > 0.25f) mapQuestFlash = false;   // 지도를 닫았다 다시 엶
+        lastRefresh = Time.unscaledTime;
+        QuestDefinition quest = QuestManager.Instance != null ? QuestManager.Instance.CurrentQuest : null;
+        if (quest != null && quest.type == QuestType.OpenMap && quest.tutorialOnly) mapQuestFlash = true;
+        return mapQuestFlash;
+    }
+
+    // 범례 뒤에 까는 부드러운 금빛
+    private Image LegendGlow()
+    {
+        if (legendGlow != null) return legendGlow;
+        var rt = new GameObject("Tutorial Glow", typeof(RectTransform)).GetComponent<RectTransform>();
+        rt.SetParent(legend, false);
+        rt.SetAsFirstSibling();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(-8f, -6f);
+        rt.offsetMax = new Vector2(-12f, 6f);   // 오른쪽은 안내 칸 테두리를 넘지 않게 안쪽으로
+        legendGlow = rt.gameObject.AddComponent<Image>();
+        legendGlow.sprite = SoftRectSprite();
+        legendGlow.type = Image.Type.Sliced;
+        legendGlow.raycastTarget = false;
+        return legendGlow;
+    }
+
+    private static Sprite softRect;
+    private static Sprite SoftRectSprite()
+    {
+        if (softRect != null) return softRect;
+        const int s = 32;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+        for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float edge = Mathf.Min(Mathf.Min(x, s - 1 - x), Mathf.Min(y, s - 1 - y)) / 12f;
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(edge) * Mathf.Clamp01(edge)));
+            }
+        tex.Apply();
+        softRect = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(12, 12, 12, 12));
+        return softRect;
     }
 
     // ---------- 그림 만들기 ----------

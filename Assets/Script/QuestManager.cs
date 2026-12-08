@@ -282,11 +282,8 @@ public sealed class QuestManager : MonoBehaviour
                 if (everQuickPlaced) Advance();
                 break;
             case QuestType.OpenMap:
-                if (MapPanelOpen() && MaterialMapTracker.SelectedItem != null)
-                {
-                    mapSeen += Time.unscaledDeltaTime;
-                    if (mapSeen >= mapCheckSeconds) Advance();
-                }
+                // 지도를 연 상태에서 목록의 아이템을 직접 눌러야 완료 (OnItemTracked).
+                // 앞 퀘스트(재료 위치 표시)에서 이미 고른 아이템이 있어도 지도만 열고 바로 넘어가지 않게 함
                 break;
             case QuestType.ReachLocation:
                 if (quest.location == null || PauseManager.IsPaused) break;
@@ -868,6 +865,7 @@ public sealed class QuestManager : MonoBehaviour
     {
         if (item != null) everTrackedItem = true;
         if (item != null && Current?.type == QuestType.TrackItem) Advance();
+        else if (item != null && Current?.type == QuestType.OpenMap && MapPanelOpen()) Advance();
     }
 
     private void CountObjective(QuestDefinition quest)
@@ -1092,7 +1090,7 @@ public sealed class QuestManager : MonoBehaviour
             case QuestType.TrackItem:
                 return "제작창의 재료 그림 누르기";
             case QuestType.OpenMap:
-                return "M 지도에서 아이템 위치 확인";
+                return "M 지도 목록에서 아이템 누르기";
             case QuestType.ObtainItem:
                 return quest.item != null ? $"{quest.item.itemName} 얻기  0/1" : missingTarget;
             case QuestType.ReachZone:

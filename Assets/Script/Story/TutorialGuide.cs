@@ -54,7 +54,9 @@ public sealed class TutorialGuide : MonoBehaviour
         }
 
         // 방송·대사 자막이 떠 있거나 M 지도가 열려 있는 동안은 TIP을 숨김 (자막 먼저 → 안내 다음 / 지도와 겹치지 않게)
-        bool subtitle = StorySubtitles.IsShowing || MapOpen();
+        // (인벤토리·지도에 가려 자막을 숨긴 동안은 자막이 없는 것으로 봄 → 제작 튜토리얼 TIP이 보일 수 있게)
+        // 인벤토리(E)가 열려 있으면 TIP도 숨김. 단, 인벤토리 안에서 할 일을 알려 주는 제작 관련 퀘스트는 계속 보여 줌
+        bool subtitle = StorySubtitles.IsVisibleOnScreen || MapOpen() || (InventoryOpen() && !CraftQuest(quest));
         if (subtitle && Time.unscaledTime < waveTipUntil)
         {
             // 웨이브 목표 안내가 자막에 가려졌으면 자막이 끝난 뒤 (남은 시간으로) 다시 보여 줌
@@ -137,6 +139,16 @@ public sealed class TutorialGuide : MonoBehaviour
         if (mapUI == null) mapUI = FindAnyObjectByType<MapUIManager>(FindObjectsInactive.Include);
         return mapUI != null && mapUI.IsMapOpen;
     }
+
+    private InventoryUI inventoryUI;
+    private bool InventoryOpen()
+    {
+        if (inventoryUI == null) inventoryUI = FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
+        return inventoryUI != null && inventoryUI.IsInventoryOpen;
+    }
+
+    private static bool CraftQuest(QuestDefinition quest) =>
+        quest != null && (quest.type == QuestType.OpenCraft || quest.type == QuestType.TrackItem || quest.type == QuestType.PlaceTower);
 
     private void PlayStory(QuestDefinition quest)
     {
