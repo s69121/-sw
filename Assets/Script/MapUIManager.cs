@@ -14,7 +14,7 @@ public class MapUIManager : MonoBehaviour
     [Tooltip("미니맵 이미지에서 실제 맵이 차지하는 영역 크기 (UI 픽셀)")]
     public Vector2 mapAreaSize = new Vector2(371f, 370f);
     public float markerSize = 12f;
-    public Color markerColor = new Color(1f, 0.85f, 0.25f, 1f);
+    public Color markerColor = new Color(0.96f, 0.99f, 1f, 1f);   // 흰색 (금색 설계도 신호 핀과 헷갈리지 않게)
     public Color markerRingColor = new Color(0.3f, 0.9f, 1f, 0.9f);
 
     private bool isMapOpen = false;
@@ -69,7 +69,16 @@ public class MapUIManager : MonoBehaviour
             if (itemBadges == null) itemBadges = gameObject.AddComponent<MiniMapItemBadges>();
         }
         itemBadges.Refresh(this);
+
+        // 아직 줍지 않은 설계도: 구역 안이면 구역 칠하기, 구역 밖이면 정확한 위치 아이콘
+        if (blueprintOverlay == null)
+        {
+            blueprintOverlay = GetComponent<MapBlueprintOverlay>();
+            if (blueprintOverlay == null) blueprintOverlay = gameObject.AddComponent<MapBlueprintOverlay>();
+        }
+        blueprintOverlay.Refresh(this);
     }
+    private MapBlueprintOverlay blueprintOverlay;
 
     void ToggleMap()
     {

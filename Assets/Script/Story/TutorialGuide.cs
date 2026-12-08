@@ -19,12 +19,20 @@ public sealed class TutorialGuide : MonoBehaviour
 
     private CanvasGroup group;
     private TMP_Text hintText;
-    private Image accent;
+    private Image badge;
+    private readonly List<Image> frame = new List<Image>();
     private RectTransform panel;
     private float alpha, pop;
+    private bool hiddenBySubtitle;
 
-    // TIP 상자 높이: 평소(화면 맨 아래) / 자막이 떠 있을 때(자막 바로 위)
-    private const float BottomY = 12f, RaisedY = 114f;
+    // 퀘스트 창·웨이브 타이머와 같은 주황 홀로그램 패널 (QuestTrackerUI와 같은 색)
+    private static readonly Color PanelColor = new Color(0.12f, 0.045f, 0.018f, 0.96f);
+    private static readonly Color FrameColor = new Color(1f, 0.38f, 0.08f, 0.62f);
+    private static readonly Color CornerColor = new Color(1f, 0.52f, 0.12f, 1f);
+    private static readonly Color BadgeColor = new Color(1f, 0.52f, 0.12f, 1f);
+
+    private const float BottomY = 12f;
+    private const float PanelWidth = 800f;
     private string currentHint;
 
     private void Start()
@@ -45,8 +53,17 @@ public sealed class TutorialGuide : MonoBehaviour
             PlayStory(quest);
         }
 
+        // 방송·대사 자막이 떠 있거나 M 지도가 열려 있는 동안은 TIP을 숨김 (자막 먼저 → 안내 다음 / 지도와 겹치지 않게)
+        bool subtitle = StorySubtitles.IsShowing || MapOpen();
+        if (subtitle && Time.unscaledTime < waveTipUntil)
+        {
+            // 웨이브 목표 안내가 자막에 가려졌으면 자막이 끝난 뒤 (남은 시간으로) 다시 보여 줌
+            waveTipUntil = 0f;
+            lastWaveTip = 0;
+        }
+
         // 웨이브가 시작되면 잠깐 그 웨이브의 목표(버티기 / 보스 처치)를 TIP으로 보여 줌
-        CheckWaveStart();
+        if (!subtitle) CheckWaveStart();
         string tip = Time.unscaledTime < waveTipUntil ? waveTip : quest?.tip;
 
         // TIP 상자: 일시정지 화면(프롤로그 등)이 끝난 뒤에만
@@ -55,22 +72,28 @@ public sealed class TutorialGuide : MonoBehaviour
         else if (!show) currentHint = null;
 
         if (panel == null) return;
-        float target = show && currentHint != null ? 1f : 0f;
-        alpha = Mathf.MoveTowards(alpha, target, Time.unscaledDeltaTime * 5f);
+        QuickCraftSpace.Fit(panel, PanelWidth);   // 오른쪽 아래 빠른 제작 칸과 겹치지 않게
+        bool hasHint = show && currentHint != null;
+        if (subtitle && hasHint) hiddenBySubtitle = true;
+        else if (!subtitle && hiddenBySubtitle) { hiddenBySubtitle = false; if (hasHint) pop = 1f; }   // 자막이 끝나 다시 나타날 때 반짝
+
+        // 스르르 사라지고 스르르 나타남
+        float target = hasHint && !subtitle ? 1f : 0f;
+        alpha = Mathf.MoveTowards(alpha, target, Time.unscaledDeltaTime * 4f);
         group.alpha = BossEntranceSequence.IsPlaying ? 0f : alpha;
 
-        // 평소에는 화면 맨 아래, 방송·대사 자막이 떠 있는 동안만 자막 위로 비켜 줌
-        float targetY = StorySubtitles.IsShowing ? RaisedY : BottomY;
-        Vector2 pos = panel.anchoredPosition;
-        pos.y = Mathf.Lerp(pos.y, targetY, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 10f));
-        panel.anchoredPosition = pos;
-
-        // 새 안내가 나오면 살짝 튀어나오고, 왼쪽 띠가 천천히 숨 쉬듯 깜빡임
-        pop = Mathf.MoveTowards(pop, 0f, Time.unscaledDeltaTime * 4f);
-        panel.localScale = Vector3.one * (1f + pop * pop * 0.06f);
-        Color c = accent.color;
-        c.a = 0.55f + 0.45f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f));
-        accent.color = c;
+        // 새 안내가 나오면 살짝 튀어나오며 테두리가 밝게 번쩍. TIP 배지는 천천히 숨 쉬듯 밝아졌다 어두워짐
+        pop = Mathf.MoveTowards(pop, 0f, Time.unscaledDeltaTime * 2.5f);
+        panel.localScale = Vector3.one * (1f + pop * pop * 0.05f);
+        float flash = pop * pop;
+        foreach (var f in frame)
+        {
+            Color baseColor = f.name == "Corner" ? CornerColor : FrameColor;
+            f.color = Color.Lerp(baseColor, new Color(1f, 0.85f, 0.55f, 1f), flash);
+        }
+        Color b = BadgeColor;
+        float breathe = 0.92f + 0.08f * Mathf.Sin(Time.unscaledTime * 3f);
+        badge.color = Color.Lerp(new Color(b.r * breathe, b.g * breathe, b.b * breathe, 1f), Color.white, flash * 0.5f);
     }
 
     // ───────── 웨이브 목표 TIP ─────────
@@ -108,6 +131,13 @@ public sealed class TutorialGuide : MonoBehaviour
         waveTipUntil = Time.unscaledTime + book.waveTipSeconds;
     }
 
+    private MapUIManager mapUI;
+    private bool MapOpen()
+    {
+        if (mapUI == null) mapUI = FindAnyObjectByType<MapUIManager>(FindObjectsInactive.Include);
+        return mapUI != null && mapUI.IsMapOpen;
+    }
+
     private void PlayStory(QuestDefinition quest)
     {
         if (book == null || quest == null || !quest.tutorialOnly || !storyPlayed.Add(quest.type)) return;
@@ -131,32 +161,63 @@ public sealed class TutorialGuide : MonoBehaviour
     private void Build()
     {
         var canvas = ScreenKit.CreateCanvas("Tutorial Hint", 30600);
-        Color gold = ScreenKit.Hex(0xffb35a);
 
-        var box = ScreenKit.Box("Hint", canvas.transform, ScreenKit.Hex(0x0c0909, 0.88f));
-        panel = ScreenKit.Place(box.rectTransform, new Vector2(0.5f, 0f), new Vector2(820f, 50f),
-            new Vector2(0f, StorySubtitles.IsShowing ? RaisedY : BottomY), new Vector2(0.5f, 0f));
+        // 화면 아래 가운데. 퀘스트 창과 같은 어두운 갈색 바탕 (덜 비치게)
+        var box = ScreenKit.Box("Hint", canvas.transform, PanelColor);
+        panel = ScreenKit.Place(box.rectTransform, new Vector2(0.5f, 0f), new Vector2(PanelWidth, 54f),
+            new Vector2(0f, BottomY), new Vector2(0.5f, 0f));
         group = box.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
         group.blocksRaycasts = false;
         group.interactable = false;
 
-        accent = ScreenKit.Box("Accent", box.transform, gold);
-        var a = accent.rectTransform;
-        a.anchorMin = new Vector2(0f, 0f); a.anchorMax = new Vector2(0f, 1f); a.pivot = new Vector2(0f, 0.5f);
-        a.sizeDelta = new Vector2(6f, 0f); a.anchoredPosition = Vector2.zero;
+        AddFrame(panel);
 
-        var tag = ScreenKit.Text("Tag", box.transform, "TIP", 15f, gold, TextAlignmentOptions.Left);
+        // 왼쪽 "TIP" 배지 (주황 바탕에 어두운 글자)
+        badge = ScreenKit.Box("Badge", box.transform, BadgeColor);
+        ScreenKit.Place(badge.rectTransform, new Vector2(0f, 0.5f), new Vector2(46f, 24f), new Vector2(14f, 0f), new Vector2(0f, 0.5f));
+        var tag = ScreenKit.Text("Tag", badge.transform, "TIP", 15f, new Color(0.12f, 0.045f, 0.018f), TextAlignmentOptions.Center);
         tag.fontStyle = FontStyles.Bold;
-        tag.characterSpacing = 4f;
-        ScreenKit.Place(tag.rectTransform, new Vector2(0f, 0.5f), new Vector2(50f, 40f), new Vector2(20f, 0f), new Vector2(0f, 0.5f));
+        tag.characterSpacing = 2f;
+        ScreenKit.Stretch(tag.rectTransform);
 
-        hintText = ScreenKit.Text("Body", box.transform, "", 18f, ScreenKit.Hex(0xf2ebe2), TextAlignmentOptions.Left);
+        hintText = ScreenKit.Text("Body", box.transform, "", 18f, new Color(1f, 0.9f, 0.76f), TextAlignmentOptions.Left);
         hintText.textWrappingMode = TextWrappingModes.Normal;
         hintText.enableAutoSizing = true;
         hintText.fontSizeMin = 12f;
         hintText.fontSizeMax = 18f;
-        ScreenKit.Place(hintText.rectTransform, new Vector2(0f, 0.5f), new Vector2(740f, 44f), new Vector2(70f, 0f), new Vector2(0f, 0.5f));
+        // 상자 폭이 줄어들어도 글자가 상자 안에 있도록 좌우로 늘어나게 (왼쪽 72 / 오른쪽 10 여백)
+        RectTransform ht = hintText.rectTransform;
+        ht.anchorMin = new Vector2(0f, 0.5f); ht.anchorMax = new Vector2(1f, 0.5f); ht.pivot = new Vector2(0f, 0.5f);
+        ht.offsetMin = new Vector2(72f, -23f); ht.offsetMax = new Vector2(-10f, 23f);
+    }
+
+    // 웨이브 타이머·퀘스트 창과 같은 틀: 얇은 테두리 + 네 모서리 꺾쇠
+    private void AddFrame(RectTransform parent)
+    {
+        const float edge = 1.5f, arm = 16f, thick = 3f;
+        AddBar(parent, "Frame", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, edge), FrameColor);
+        AddBar(parent, "Frame", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, edge), FrameColor);
+        AddBar(parent, "Frame", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(edge, 0f), FrameColor);
+        AddBar(parent, "Frame", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(edge, 0f), FrameColor);
+        for (int cx = 0; cx <= 1; cx++)
+            for (int cy = 0; cy <= 1; cy++)
+            {
+                var corner = new Vector2(cx, cy);
+                AddBar(parent, "Corner", corner, corner, new Vector2(arm, thick), CornerColor);
+                AddBar(parent, "Corner", corner, corner, new Vector2(thick, arm), CornerColor);
+            }
+    }
+
+    private void AddBar(RectTransform parent, string name, Vector2 aMin, Vector2 aMax, Vector2 size, Color color)
+    {
+        var img = ScreenKit.Box(name, parent, color);
+        RectTransform rt = img.rectTransform;
+        rt.anchorMin = aMin; rt.anchorMax = aMax;
+        rt.pivot = new Vector2(aMin.x == aMax.x ? aMin.x : 0.5f, aMin.y == aMax.y ? aMin.y : 0.5f);
+        rt.sizeDelta = size;
+        rt.anchoredPosition = Vector2.zero;
+        frame.Add(img);
     }
 
     private void OnDestroy()
