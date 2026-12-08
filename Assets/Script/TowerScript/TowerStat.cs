@@ -14,10 +14,22 @@ public class TowerStat : MonoBehaviour
     public float SpeedPlus = 1f;
 
     private static TowerStat selected;
+    private static InventoryUI inventoryUI;
     private Action<bool> setRangeVisible;
     private Canvas selectionCanvas;
     private RectTransform deleteButton;
     private Collider2D bodyCollider;
+
+    private static bool IsTowerInteractionBlocked
+    {
+        get
+        {
+            if (PauseManager.IsPaused || BossEntranceSequence.IsPlaying) return true;
+            if (inventoryUI == null)
+                inventoryUI = FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
+            return inventoryUI != null && inventoryUI.IsInventoryOpen;
+        }
+    }
 
     internal static bool PointerOverDeleteButton
     {
@@ -25,6 +37,7 @@ public class TowerStat : MonoBehaviour
         {
             var mouse = Mouse.current;
             return selected != null && mouse != null && selected.deleteButton != null &&
+                !IsTowerInteractionBlocked &&
                 selected.deleteButton.gameObject.activeInHierarchy &&
                 RectTransformUtility.RectangleContainsScreenPoint(selected.deleteButton, mouse.position.ReadValue());
         }
@@ -32,7 +45,7 @@ public class TowerStat : MonoBehaviour
 
     internal void ToggleSelection(Action<bool> showRange)
     {
-        if (PauseManager.IsPaused || BossEntranceSequence.IsPlaying || PointerOverDeleteButton) return;
+        if (IsTowerInteractionBlocked || PointerOverDeleteButton) return;
         if (selected == this)
         {
             ClearSelection();
@@ -72,7 +85,7 @@ public class TowerStat : MonoBehaviour
         Vector3 anchor = transform.position;
         anchor.y = bodyCollider != null ? bodyCollider.bounds.max.y : anchor.y + 0.6f;
         Vector3 viewport = camera != null ? camera.WorldToViewportPoint(anchor) : Vector3.zero;
-        bool visible = !PauseManager.IsPaused && !BossEntranceSequence.IsPlaying &&
+        bool visible = !IsTowerInteractionBlocked &&
             viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f;
         deleteButton.gameObject.SetActive(visible);
         if (!visible) return;
@@ -89,7 +102,7 @@ public class TowerStat : MonoBehaviour
 
     private void DeleteTower()
     {
-        if (selected != this || PauseManager.IsPaused || BossEntranceSequence.IsPlaying) return;
+        if (selected != this || IsTowerInteractionBlocked) return;
         TowerHealth health = GetComponentInParent<TowerHealth>();
         ClearSelection();
         Destroy(health != null ? health.gameObject : gameObject);
