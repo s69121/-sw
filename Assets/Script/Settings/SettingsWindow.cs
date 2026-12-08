@@ -2,7 +2,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
-
+using UnityEngine.SceneManagement;
 public class SettingsWindow : MonoBehaviour
 {
     [Header("설정창")]
@@ -11,6 +11,15 @@ public class SettingsWindow : MonoBehaviour
     [Header("씬별 설정")]
     public bool openWithEscape = true;
     public bool pauseGame = false;
+    [Header("시작 화면 이동")]
+    public string titleSceneName = "StartPage";
+
+    public GameObject returnToTitleButton;
+
+    public MapUIManager mapUIManager;
+    public InventoryUI inventoryUI;
+
+    private bool returningToTitle;
 
     public event Action OnClosed;
 
@@ -62,7 +71,45 @@ public class SettingsWindow : MonoBehaviour
             OpenSettings();
         }
     }
+    public void ReturnToTitle()
+    {
+        if (returningToTitle)
+            return;
 
+        // 씬이 등록되어 있는지 확인
+        if (!Application.CanStreamedLevelBeLoaded(titleSceneName))
+        {
+            Debug.LogError(
+                "시작 화면 씬을 찾을 수 없습니다: "
+                + titleSceneName);
+
+            return;
+        }
+
+        returningToTitle = true;
+
+        // 기존 효과음 설정 저장
+        SoundSettings.Save();
+
+        // 지도창 닫기 및 일시정지 해제
+        if (mapUIManager != null)
+            mapUIManager.CloseMap();
+
+        // 인벤토리창 닫기
+        if (inventoryUI != null)
+            inventoryUI.CloseInventory();
+
+        // 설정창 닫기 및 일시정지 해제
+        CloseSettings();
+
+        // 게임 시간 정상화
+        Time.timeScale = 1f;
+
+        // 시작 화면 씬으로 이동
+        SceneManager.LoadScene(
+            titleSceneName,
+            LoadSceneMode.Single);
+    }
     // 열려 있는 제작창(인벤토리)·지도를 닫음. 하나라도 닫았으면 true
     private static bool CloseGamePanels()
     {
@@ -103,6 +150,14 @@ public class SettingsWindow : MonoBehaviour
         openedFrame = Time.frameCount;
 
         settingsPanel.SetActive(true);
+        if (returnToTitleButton != null)
+        {
+            bool isTitleScene =
+                SceneManager.GetActiveScene().name
+                == titleSceneName;
+
+            returnToTitleButton.SetActive(!isTitleScene);
+        }
     }
 
     public void CloseSettings()

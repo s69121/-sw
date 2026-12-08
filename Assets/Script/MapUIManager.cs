@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 public class MapUIManager : MonoBehaviour
 {
@@ -19,21 +20,34 @@ public class MapUIManager : MonoBehaviour
     private bool isMapOpen = false;
     [Header("인벤토리 UI 연결")]
     public InventoryUI inventoryUI;
+    [Header("설정창 연결")]
+    public SettingsWindow settingsWindow;
 
     public bool IsMapOpen => isMapOpen;
     private RectTransform marker, markerRing;
     private Image ringImage;
 
+    private void Awake()
+    {
+        isMapOpen = false;
 
+        if (mapPanel != null)
+            mapPanel.SetActive(false);
+    }
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.M))
+        if (Keyboard.current != null &&
+            Keyboard.current.mKey.wasPressedThisFrame)
         {
-            // 인벤토리가 열려 있으면 M키 입력 무시
-            if (inventoryUI == null ||
-                !inventoryUI.IsInventoryOpen)
+            // E와 M을 동시에 누르면 E키 우선
+            if (!Keyboard.current.eKey.wasPressedThisFrame)
             {
-                ToggleMap();
+                // 설정창이 닫혀 있을 때만 지도 전환
+                if (settingsWindow == null ||
+                    !settingsWindow.IsOpen)
+                {
+                    ToggleMap();
+                }
             }
         }
 
@@ -77,16 +91,24 @@ public class MapUIManager : MonoBehaviour
         if (BossEntranceSequence.IsPlaying)
             return;
 
-        // 인벤토리가 열려 있으면 지도 열기 금지
-        if (inventoryUI != null && inventoryUI.IsInventoryOpen)
-        {
+        if (settingsWindow != null &&
+            settingsWindow.IsOpen)
             return;
+
+        // 인벤토리가 열려 있으면 닫기
+        if (inventoryUI != null &&
+            inventoryUI.IsInventoryOpen)
+        {
+            inventoryUI.CloseInventory();
         }
 
         isMapOpen = true;
         mapPanel.SetActive(true);
 
-        // 기존 아이템 위치 및 플레이어 위치 갱신
+        // 지도 열림 → 게임 일시정지
+        PauseManager.Request(this);
+
+        // 기존 아이템 및 플레이어 위치 갱신
         UpdateItemBadges();
         UpdateMarker();
     }
@@ -98,6 +120,13 @@ public class MapUIManager : MonoBehaviour
         {
             mapPanel.SetActive(false);
         }
+
+        // 지도가 요청한 일시정지 해제
+        PauseManager.Release(this);
+    }
+    private void OnDisable()
+    {
+        CloseMap();
     }
 
     // ===================== 플레이어 마커 =====================

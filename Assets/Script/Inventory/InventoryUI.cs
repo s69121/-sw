@@ -7,7 +7,8 @@ public class InventoryUI : MonoBehaviour
     public GameObject inventoryPanel;
     [Header("지도 UI 연결")]
     public MapUIManager mapUIManager;
-
+    [Header("설정창 연결")]
+    public SettingsWindow settingsWindow;
     public bool IsInventoryOpen =>
         inventoryPanel != null && inventoryPanel.activeSelf;
     public TowerCraftUI towerCraftUI;
@@ -152,13 +153,17 @@ public class InventoryUI : MonoBehaviour
 
     void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        if (Keyboard.current == null)
+            return;
+
+        // 설정창이 열려 있으면 입력 차단
+        if (settingsWindow != null &&
+            settingsWindow.IsOpen)
+            return;
+
+        if (Keyboard.current.eKey.wasPressedThisFrame)
         {
-            // 지도가 열려 있으면 E키 입력 무시
-            if (mapUIManager == null || !mapUIManager.IsMapOpen)
-            {
-                SetOpen(!inventoryPanel.activeSelf);
-            }
+            SetOpen(!IsInventoryOpen);
         }
     }
     public void CloseInventory()
@@ -171,13 +176,21 @@ public class InventoryUI : MonoBehaviour
 
     void SetOpen(bool open)
     {
+        if (inventoryPanel == null)
+            return;
+
         if (open && BossEntranceSequence.IsPlaying)
             return;
 
-        // 지도가 열려 있으면 인벤토리 열기 금지
-        if (open &&mapUIManager != null &&mapUIManager.IsMapOpen)
-        {
+        if (open && settingsWindow != null &&
+            settingsWindow.IsOpen)
             return;
+
+        // 인벤토리를 열 때 지도가 열려 있다면 닫기
+        if (open && mapUIManager != null &&
+            mapUIManager.IsMapOpen)
+        {
+            mapUIManager.CloseMap();
         }
 
         inventoryPanel.SetActive(open);
