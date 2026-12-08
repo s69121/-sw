@@ -179,8 +179,23 @@ public class StorySubtitles : MonoBehaviour
         radioTag.rectTransform.sizeDelta = new Vector2(nameText.preferredWidth + 18f, 26f);
     }
 
-    // 일시정지(인벤토리, 보스 등장 연출) 중에는 시간이 흐르지 않음
-    static float Dt => PauseManager.IsPaused || BossEntranceSequence.IsPlaying ? 0f : Time.unscaledDeltaTime;
+    // 일시정지(인벤토리, 지도, 보스 등장 연출) 중에는 시간이 흐르지 않음
+    float Dt => PauseManager.IsPaused || BossEntranceSequence.IsPlaying || MenuOpen() ? 0f : Time.unscaledDeltaTime;
+
+    // ── 인벤토리(E)·지도(M)가 열려 있으면 자막을 스르르 숨기고, 닫으면 멈췄던 곳부터 이어서 보여 줌 ──
+    InventoryUI inventoryUI;
+    MapUIManager mapUI;
+    float menuShow = 1f;   // 1 = 보임, 0 = 메뉴 때문에 숨김
+
+    bool MenuOpen()
+    {
+        if (inventoryUI == null) inventoryUI = FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
+        if (mapUI == null) mapUI = FindAnyObjectByType<MapUIManager>(FindObjectsInactive.Include);
+        return (inventoryUI != null && inventoryUI.IsInventoryOpen) || (mapUI != null && mapUI.IsMapOpen);
+    }
+
+    // 자막이 지금 화면에 실제로 보이는지 (메뉴에 가려 숨긴 동안은 false). TIP 상자가 자막과 겹치지 않게 할 때 사용
+    public static bool IsVisibleOnScreen => instance != null && instance.busy && instance.menuShow > 0.01f;
 
     IEnumerator Run()
     {
@@ -217,7 +232,8 @@ public class StorySubtitles : MonoBehaviour
     // 보스 등장 연출 중에는 자막을 숨김
     void Update()
     {
-        group.alpha = BossEntranceSequence.IsPlaying ? 0f : fade;
+        menuShow = Mathf.MoveTowards(menuShow, MenuOpen() ? 0f : 1f, Time.unscaledDeltaTime * 6f);
+        group.alpha = BossEntranceSequence.IsPlaying ? 0f : fade * menuShow;
         QuickCraftSpace.Fit(panelRect, PanelWidth);   // 오른쪽 아래 빠른 제작 칸과 겹치지 않게
         UpdateRadio();
     }
