@@ -490,10 +490,10 @@ public class Enemy : MonoBehaviour
         return Vector2.Dot((Vector2)(transform.position - before), step.normalized);
     }
 
+    // 적과 목표 사이 전체 구간에서 벽을 검사한다.
     private bool HasLineOfSight(Vector3 target)
     {
-        int mask = WallMask;
-        return mask == 0 || Physics2D.Linecast(transform.position, target, mask).collider == null;
+        return Physics2D.Linecast(transform.position, target, WallMask).collider == null;
     }
 
     private Vector3 StepBlockedByWalls(Vector3 from, Vector3 to)
@@ -613,7 +613,8 @@ public class Enemy : MonoBehaviour
             float attackRange = traitSettings.rangedAttackRange > 0f
                 ? traitSettings.rangedAttackRange
                 : playerAttackRange;
-            if (towerIsCloser && Vector2.Distance(transform.position, TowerPosition(towerTarget)) <= attackRange)
+            if (towerIsCloser && Vector2.Distance(transform.position, TowerPosition(towerTarget)) <= attackRange &&
+                HasLineOfSight(TowerPosition(towerTarget)))
             {
                 Vector3 targetPosition = TowerPosition(towerTarget);
                 if (spriteRenderer != null && Mathf.Abs(targetPosition.x - transform.position.x) > 0.001f)
@@ -844,10 +845,11 @@ public class Enemy : MonoBehaviour
                 ? towerHealth.transform
                 : target.transform;
 
+            if (!HasLineOfSight(hitTarget.position)) yield break;
             if (traitSettings.rangedAttackRange > 0f)
                 StartCoroutine(FlyArrow(hitTarget, () =>
                 {
-                    if (towerHealth != null)
+                    if (towerHealth != null && HasLineOfSight(towerHealth.transform.position))
                         towerHealth.TakeDamage(attackDamage);
                 }));
             else if (towerHealth != null)
@@ -882,10 +884,11 @@ public class Enemy : MonoBehaviour
                     ? towerHealth.transform
                     : target.transform;
 
+                if (!HasLineOfSight(hitTarget.position)) break;
                 if (traitSettings.rangedAttackRange > 0f)
                     StartCoroutine(FlyArrow(hitTarget, () =>
                     {
-                        if (towerHealth != null)
+                        if (towerHealth != null && HasLineOfSight(towerHealth.transform.position))
                             towerHealth.TakeDamage(attackDamage);
                     }));
                 else if (towerHealth != null)
@@ -908,7 +911,7 @@ public class Enemy : MonoBehaviour
     {
         float visibleUntil = Time.time + 0.35f;
         GameObject arrow = new GameObject("Skeleton Arrow");
-        arrow.transform.position = transform.position + Vector3.up * 0.5f;
+        arrow.transform.position = transform.position;
         arrow.transform.localScale = Vector3.one * 0.5f;
         ActorDepthSorting.Attach(arrow, arrow.transform);
         Transform visual = new GameObject("Arrow Sprite").transform;
@@ -931,7 +934,8 @@ public class Enemy : MonoBehaviour
             arrow.transform.position = next;
             yield return null;
         }
-        if (target != null) hit();
+        if (target != null && Physics2D.Linecast(arrow.transform.position, target.position, WallMask).collider == null)
+            hit();
         if (Time.time < visibleUntil) yield return new WaitForSeconds(visibleUntil - Time.time);
         Destroy(arrow);
     }

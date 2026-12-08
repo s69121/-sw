@@ -6,10 +6,11 @@ using UnityEngine;
 public sealed class PlayerMovement : MonoBehaviour
 {
     // 플레이어 이동 속도를 설정함.
-    [SerializeField, Min(0f)] private float moveSpeed = 5f;
+    [SerializeField, Min(0f)] private float moveSpeed = 3.5f;
     [SerializeField, Range(0f, 1f)] private float waveSpeedMultiplier = 0.5f;
 
     private Rigidbody2D body;
+    private PlayerHealth playerHealth;
     private WaveSystem waveSystem;
     private Vector2 moveInput;
     private float stunnedUntil;
@@ -37,8 +38,9 @@ public sealed class PlayerMovement : MonoBehaviour
         if (playerLayer >= 0 && enemyLayer >= 0) Physics2D.IgnoreLayerCollision(playerLayer, enemyLayer);
 
         body = GetComponent<Rigidbody2D>();
-        if (GetComponent<PlayerHealth>() == null)
-            gameObject.AddComponent<PlayerHealth>();
+        playerHealth = GetComponent<PlayerHealth>();
+        if (playerHealth == null)
+            playerHealth = gameObject.AddComponent<PlayerHealth>();
         wallMask = LayerMask.GetMask("BuildingWall", "MapBounds");
         lastSafePosition = body.position;
         RefreshEnemyTowerCollisions();
@@ -186,7 +188,7 @@ public sealed class PlayerMovement : MonoBehaviour
         if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
         float speedMultiplier = waveSystem != null && waveSystem.IsWaveActive
             ? Mathf.Clamp01(waveSpeedMultiplier) : 1f;
-        Vector2 step = moveInput * moveSpeed * speedMultiplier * Time.fixedDeltaTime;
+        Vector2 step = moveInput * moveSpeed * speedMultiplier * playerHealth.HitSpeedMultiplier * Time.fixedDeltaTime;
         Collider2D playerCollider = GetComponent<Collider2D>();
         foreach (Enemy enemy in Enemy.ActiveEnemies)
         {

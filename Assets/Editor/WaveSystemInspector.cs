@@ -107,7 +107,7 @@ public class WaveSystemInspector : Editor
         EditorGUILayout.PropertyField(wave.FindPropertyRelative("spawnInterval"),
             new GUIContent("일반 적 생성 주기(초)", "체크된 일반 적을 생성하는 시간 간격입니다."));
         EditorGUILayout.PropertyField(wave.FindPropertyRelative("maxDuration"),
-            new GUIContent("웨이브 진행 시간(초)", "일반 적 생성이 진행되는 시간입니다. 보스 웨이브는 보스 등장 시점까지 적용됩니다."));
+            new GUIContent("웨이브 진행 시간(초)", "보스가 없는 웨이브의 진행 시간입니다. 보스 웨이브에서는 보스 등장 시각이며 일반 적은 보스 처치까지 생성됩니다."));
         EditorGUILayout.PropertyField(wave.FindPropertyRelative("waveDelay"),
             new GUIContent("다음 웨이브까지 휴식(초)", "이 웨이브가 끝난 뒤 다음 웨이브 시작 전까지 기다리는 시간입니다."));
 

@@ -5933,9 +5933,9 @@ MonoBehaviour:
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
       enabled: 1
       spawnWeight: 2
-    spawnInterval: 5
+    spawnInterval: 3.6
     maxDuration: 100
-    waveDelay: 30
+    waveDelay: 60
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -5982,9 +5982,9 @@ MonoBehaviour:
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
       enabled: 0
       spawnWeight: 1
-    spawnInterval: 3
+    spawnInterval: 2.1
     maxDuration: 40
-    waveDelay: 30
+    waveDelay: 60
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -6031,9 +6031,9 @@ MonoBehaviour:
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
       enabled: 0
       spawnWeight: 1
-    spawnInterval: 2
+    spawnInterval: 1.4
     maxDuration: 100
-    waveDelay: 40
+    waveDelay: 60
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -6080,9 +6080,9 @@ MonoBehaviour:
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
       enabled: 1
       spawnWeight: 2
-    spawnInterval: 1.5
-    maxDuration: 45
-    waveDelay: 40
+    spawnInterval: 1.1
+    maxDuration: 40
+    waveDelay: 60
     announcement:
       enabled: 1
       artwork: {fileID: 0}
@@ -6129,8 +6129,8 @@ MonoBehaviour:
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
       enabled: 0
       spawnWeight: 1
-    spawnInterval: 1
-    maxDuration: 60
+    spawnInterval: 0.7
+    maxDuration: 45
     waveDelay: 0
     announcement:
       enabled: 1
@@ -6143,7 +6143,7 @@ MonoBehaviour:
     bossDropPrefab: {fileID: 0}
     healthMultiplier: 1
     speedMultiplier: 1
-  firstWaveDelay: 5
+  firstWaveDelay: 60
   playerTarget: {fileID: 465117679}
   maxLivingEnemies: 50
   spawnAngle: 180
@@ -36295,7 +36295,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2a17adf715584dddb70717f4a970a104, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  moveSpeed: 5
+  moveSpeed: 3.5
   waveSpeedMultiplier: 0.5
 --- !u!212 &465117682
 SpriteRenderer:
