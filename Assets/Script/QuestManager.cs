@@ -93,6 +93,9 @@ public sealed class QuestManager : MonoBehaviour
     //   - 건너뛴 퀘스트의 보상을 모두 지급
     //   - 시작 지점(이동 제한 구역) 바닥의 설계도·재료를 바로 인벤토리로
     // 웨이브 대기·이동 제한은 다음 Update에서 자동으로 풀림 (ReleaseWavesIfReady / TutorialBoundary)
+    [Tooltip("튜토리얼을 건너뛰었을 때 최소한 이만큼은 갖게 함 (가진 것 + 건너뛴 퀘스트 보상 + 시작 지점 바닥 아이템이 모자라면 채워 줌)")]
+    [SerializeField, InspectorName("건너뛰기 최소 보유량")] private QuestReward[] skipMinimumTotals = Array.Empty<QuestReward>();
+
     public bool CanSkipTutorial => isActiveAndEnabled && HoldingWaves && questIndex <= WaveGateQuestIndex;
 
     public void SkipTutorial()
@@ -122,6 +125,17 @@ public sealed class QuestManager : MonoBehaviour
             Collect(p.itemData, p.amount);
             Destroy(p.gameObject);
         }
+
+        // 직접 진행하면 튜토리얼 동안 새로 생긴 재료도 줍게 되므로, 건너뛰어도 최소 이만큼은 갖도록 채워 줌
+        // (이미 가진 것 + 위에서 받을 보상·바닥 아이템을 합쳐 모자란 만큼만)
+        InventoryManager inv = InventoryManager.Instance;
+        if (skipMinimumTotals != null)
+            foreach (QuestReward min in skipMinimumTotals)
+            {
+                if (min?.item == null) continue;
+                int have = (inv != null ? inv.GetItemCount(min.item) : 0) + (totals.TryGetValue(min.item, out int t) ? t : 0);
+                if (have < min.amount) Collect(min.item, min.amount - have);
+            }
 
         var rewardNames = new List<string>();
         foreach (ItemData item in order)

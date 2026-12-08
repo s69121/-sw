@@ -19,6 +19,9 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
     private float messageUntil;
     private Image glow;
 
+    // 화면에 보이는 동안의 빠른 제작 칸 (TIP·자막이 겹치지 않게 피할 때 사용, 안 보이면 null)
+    public static RectTransform VisibleRect { get; private set; }
+
     public void Initialize(GameObject panel)
     {
         inventory = InventoryManager.Instance;
@@ -34,6 +37,7 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
     {
         if (inventory != null)
             inventory.OnInventoryChanged -= Refresh;
+        if (VisibleRect == hud) VisibleRect = null;
     }
 
     private void Update()
@@ -44,6 +48,7 @@ public sealed class TowerQuickCraftHUD : MonoBehaviour
             !BossEntranceSequence.IsPlaying &&
             (waves == null || (!waves.IsCleared && !waves.IsGameOver));
         hud.gameObject.SetActive(visible);
+        VisibleRect = visible ? hud : null;
         Keyboard keyboard = Keyboard.current;
         if (!visible || keyboard == null)
             return;

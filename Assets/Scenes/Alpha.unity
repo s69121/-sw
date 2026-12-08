@@ -37583,6 +37583,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::QuestManager
   holdWavesForTutorial: 1
+  skipMinimumTotals:
+  - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
+    amount: 14
+  - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
+    amount: 14
+  - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
+    amount: 14
   quests:
   - title: "\uC124\uACC4\uB3C4 \uC90D\uAE30"
     type: 4

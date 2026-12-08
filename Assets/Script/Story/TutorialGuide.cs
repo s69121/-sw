@@ -32,6 +32,7 @@ public sealed class TutorialGuide : MonoBehaviour
     private static readonly Color BadgeColor = new Color(1f, 0.52f, 0.12f, 1f);
 
     private const float BottomY = 12f;
+    private const float PanelWidth = 800f;
     private string currentHint;
 
     private void Start()
@@ -71,6 +72,7 @@ public sealed class TutorialGuide : MonoBehaviour
         else if (!show) currentHint = null;
 
         if (panel == null) return;
+        QuickCraftSpace.Fit(panel, PanelWidth);   // 오른쪽 아래 빠른 제작 칸과 겹치지 않게
         bool hasHint = show && currentHint != null;
         if (subtitle && hasHint) hiddenBySubtitle = true;
         else if (!subtitle && hiddenBySubtitle) { hiddenBySubtitle = false; if (hasHint) pop = 1f; }   // 자막이 끝나 다시 나타날 때 반짝
@@ -162,7 +164,7 @@ public sealed class TutorialGuide : MonoBehaviour
 
         // 화면 아래 가운데. 퀘스트 창과 같은 어두운 갈색 바탕 (덜 비치게)
         var box = ScreenKit.Box("Hint", canvas.transform, PanelColor);
-        panel = ScreenKit.Place(box.rectTransform, new Vector2(0.5f, 0f), new Vector2(800f, 54f),
+        panel = ScreenKit.Place(box.rectTransform, new Vector2(0.5f, 0f), new Vector2(PanelWidth, 54f),
             new Vector2(0f, BottomY), new Vector2(0.5f, 0f));
         group = box.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
@@ -184,7 +186,10 @@ public sealed class TutorialGuide : MonoBehaviour
         hintText.enableAutoSizing = true;
         hintText.fontSizeMin = 12f;
         hintText.fontSizeMax = 18f;
-        ScreenKit.Place(hintText.rectTransform, new Vector2(0f, 0.5f), new Vector2(718f, 46f), new Vector2(72f, 0f), new Vector2(0f, 0.5f));
+        // 상자 폭이 줄어들어도 글자가 상자 안에 있도록 좌우로 늘어나게 (왼쪽 72 / 오른쪽 10 여백)
+        RectTransform ht = hintText.rectTransform;
+        ht.anchorMin = new Vector2(0f, 0.5f); ht.anchorMax = new Vector2(1f, 0.5f); ht.pivot = new Vector2(0f, 0.5f);
+        ht.offsetMin = new Vector2(72f, -23f); ht.offsetMax = new Vector2(-10f, 23f);
     }
 
     // 웨이브 타이머·퀘스트 창과 같은 틀: 얇은 테두리 + 네 모서리 꺾쇠
