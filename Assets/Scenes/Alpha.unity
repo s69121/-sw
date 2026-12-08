@@ -37867,7 +37867,7 @@ MonoBehaviour:
   bountyHealthPerPoint: 40
   bountyBasePoints: 15
   bountyPointsStep: 0
-  bountyUpgradeStartAt: 3
+  bountyUpgradeStartAt: 1
   bountyNoticeSeconds: 2.5
   bountyRewardTower: {fileID: 0}
   bountyUpgradeTower: {fileID: 11400000, guid: fc31828e33fbd084a8b1c4a88259a49a, type: 2}
@@ -39141,7 +39141,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 12
+    maxAlive: 6
   - label: "\uD3ED\uC57D (\uACF5\uC7A5)"
     prefab: {fileID: 7971623460618092769, guid: 7e1b76c47a904774799e99632e359591, type: 3}
     zoneName: "\uACF5\uC7A5"
@@ -39149,7 +39149,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 12
+    maxAlive: 5
   - label: "\uB098\uBB34 (\uACF5\uC6D0)"
     prefab: {fileID: 3982415732814822808, guid: 333fa50bf8ecd1b49836fa46753e20a5, type: 3}
     zoneName: "\uACF5\uC6D0"
@@ -39157,7 +39157,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 6
+    maxAlive: 3
   - label: "\uC2E0\uBE44\uD55C \uD480 (\uACF5\uC6D0)"
     prefab: {fileID: 5436639883147808085, guid: 46b8deaf6c134e54a9fb1f8968c632ac, type: 3}
     zoneName: "\uACF5\uC6D0"
@@ -39165,7 +39165,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 6
+    maxAlive: 3
   - label: "\uD654\uC57D (\uACBD\uCC30\uC11C)"
     prefab: {fileID: 5115657252631082587, guid: 8eb7215c9c8197542b8c35e1b3a05366, type: 3}
     zoneName: "\uACBD\uCC30\uC11C"
@@ -39173,7 +39173,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 3
-    maxAlive: 8
+    maxAlive: 3
   - label: "\uC6B4\uC11D (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 4019769532788765810, guid: 8e4068b454e444d4395994c27c1a4203, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
@@ -39181,7 +39181,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 60
     count: 1
-    maxAlive: 3
+    maxAlive: 1
   - label: "\uC774\uC0C1\uD55C\uBB3C\uC57D (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 7748683832807514582, guid: 3cfe5f9d509704044b1e1a881a310c1b, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
@@ -39189,7 +39189,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 60
     count: 1
-    maxAlive: 3
+    maxAlive: 1
   - label: "\uD2F0\uD0C0\uB284 (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 3505218386262760102, guid: e38f4037a4fa461478033a1b3fadfc5b, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
@@ -39197,7 +39197,7 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 2
-    maxAlive: 10
+    maxAlive: 5
   - label: "\uAE30\uC5B4 (\uACF5\uD1B5)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: 
