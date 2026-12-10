@@ -5931,10 +5931,10 @@ MonoBehaviour:
       enabled: 0
       spawnWeight: 1
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
-      enabled: 1
+      enabled: 0
       spawnWeight: 2
     spawnInterval: 2
-    maxDuration: 100
+    maxDuration: 60
     waveDelay: 60
     announcement:
       enabled: 1
@@ -6032,7 +6032,7 @@ MonoBehaviour:
       enabled: 0
       spawnWeight: 1
     spawnInterval: 1.25
-    maxDuration: 100
+    maxDuration: 60
     waveDelay: 60
     announcement:
       enabled: 1
@@ -6078,7 +6078,7 @@ MonoBehaviour:
       enabled: 1
       spawnWeight: 4
     - enemyPrefab: {fileID: 7475435926373326824, guid: 1446ca75855d0054e9e7e05b04b8a0eb, type: 3}
-      enabled: 1
+      enabled: 0
       spawnWeight: 2
     spawnInterval: 1
     maxDuration: 40
@@ -6145,7 +6145,7 @@ MonoBehaviour:
     speedMultiplier: 1
   firstWaveDelay: 60
   playerTarget: {fileID: 465117679}
-  maxLivingEnemies: 50
+  maxLivingEnemies: 75
   spawnAngle: 180
 --- !u!4 &178689488
 Transform:

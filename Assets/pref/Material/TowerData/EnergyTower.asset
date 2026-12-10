@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61108fe43470c9648b52366adfe5e695, type: 3}
   m_Name: EnergyTower
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "\uC5D0\uB108\uC9C0 \uD0C0\uC6CC"
+  itemName: EnergyTower
   itemType: 0
   icon: {fileID: 21300000, guid: a0720a11f80905ef610227c4ad25da07, type: 3}
   maxStack: 99
