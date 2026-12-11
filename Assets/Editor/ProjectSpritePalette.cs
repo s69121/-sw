@@ -22,23 +22,43 @@ public sealed class ProjectSpritePalette : AssetPostprocessor
         texture.Apply(updateMipmaps: true);
     }
 
+
     private static Style GetStyle(string path)
     {
+        // 밤 스프라이트는 원본 색상 유지
+        if (path.EndsWith(
+            "/Night_Sprite_Blue.png",
+            StringComparison.OrdinalIgnoreCase))
+        {
+            return Style.None;
+        }
+
+        // 기존 색상 변환 제외 대상
         if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
             path == "Assets/Resources/UI/IndustrialDusk.png" ||
-            path.StartsWith("Assets/Map/City/Sprites/") || path == "Assets/TileMap/길2.png")
+            path.StartsWith("Assets/Map/City/Sprites/") ||
+            path == "Assets/TileMap/길2.png")
             return Style.None;
 
-        if (path.StartsWith("Assets/Object/UI/") || path.StartsWith("Assets/Object/Map/") ||
-            path.StartsWith("Assets/Resources/UI/") || path == "Assets/Map/아웃라인.png" ||
+        // 기존 UI 색상 변환
+        if (path.StartsWith("Assets/Object/UI/") ||
+            path.StartsWith("Assets/Object/Map/") ||
+            path.StartsWith("Assets/Resources/UI/") ||
+            path == "Assets/Map/아웃라인.png" ||
             path == "Assets/Object/흰 배경의 픽셀 아트 모루 아이콘.png")
             return Style.Interface;
 
-        if (path.StartsWith("Assets/Map/") || path.StartsWith("Assets/TileMap/") || path == "Assets/WorldMap.png")
+        // 기존 도시 색상 변환
+        if (path.StartsWith("Assets/Map/") ||
+            path.StartsWith("Assets/TileMap/") ||
+            path == "Assets/WorldMap.png")
             return Style.City;
 
-        if (path.StartsWith("Assets/WaveMode/Resources/PlayerFrames/") || path.StartsWith("Assets/Object/Player/") ||
-            (path.StartsWith("Assets/Enemies/") && path.Contains("/Sprites/")))
+        // 기존 캐릭터 색상 변환
+        if (path.StartsWith("Assets/WaveMode/Resources/PlayerFrames/") ||
+            path.StartsWith("Assets/Object/Player/") ||
+            (path.StartsWith("Assets/Enemies/") &&
+             path.Contains("/Sprites/")))
             return Style.Actor;
 
         return Style.None;

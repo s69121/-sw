@@ -30,12 +30,55 @@ public class WaveTimerUI : MonoBehaviour
     private GameObject canvasRoot;
     private TextMeshProUGUI headline;
     private Image progressFill;
+    [Header("생존 시간 시스템")]
+    public SurvivalTimeManager timeManager;
+
+    [Header("낮과 밤 스프라이트")]
+    public Sprite daySprite;
+    public Sprite nightSprite;
+
+    private Image dayNightIcon;
+    private TextMeshProUGUI phaseText;
+    private TextMeshProUGUI phaseTimerText;
+    private Image phaseProgressFill;
+
+    private Color dayColor =
+        new Color(1f, 0.72f, 0.25f);
+
+    private Color nightColor =
+        new Color(0.52f, 0.72f, 1f);
+
+    [Header("밤 UI 테마")]
+
+    public Color nightPanel =
+    new Color32(19, 30, 48, 224);
+
+    public Color nightFrame =
+        new Color32(128, 168, 219, 158);
+
+    public Color nightCorner =
+        new Color32(128, 168, 219, 255);
+
+    public Color nightText =
+        new Color32(224, 237, 255, 255);
+
+    public Color nightDim =
+        new Color32(168, 201, 243, 255);
+
+    public Color nightTrack =
+        new Color32(41, 60, 89, 255);
+
+    private RectTransform totalTimerPanel;
+    private RectTransform dayNightPanel;
 
     private void Start()
     {
         if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
+        if (timeManager == null)
+            timeManager =  SurvivalTimeManager.Instance;
         if (font == null) font = Resources.Load<TMP_FontAsset>("Fonts/NotoSansKR-SemiBold SDF");
         BuildCanvas();
+        BuildDayNightPanel();
     }
 
     // ===================== 화면 구성 =====================
@@ -54,6 +97,7 @@ public class WaveTimerUI : MonoBehaviour
         canvasGo.GetComponent<GraphicRaycaster>().enabled = false;
 
         RectTransform panel = NewRect("Panel", canvasGo.transform);
+        totalTimerPanel = panel;
         panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 1f);
         panel.pivot = new Vector2(0.5f, 1f);
         panel.sizeDelta = compactPanelSize;
@@ -84,6 +128,117 @@ public class WaveTimerUI : MonoBehaviour
         progressFill.type = Image.Type.Simple;
         progressFill.color = holoCorner;
     }
+
+    private void BuildDayNightPanel()
+    {
+        RectTransform panel = NewRect(
+            "DayNightPanel",
+            canvasRoot.transform);
+        dayNightPanel = panel;
+        Place(
+            panel,
+            new Vector2(0.5f, 1f),
+            new Vector2(
+                0f,
+                -topMargin - compactPanelSize.y - 8f),
+            new Vector2(380f, 84f),
+            new Vector2(0.5f, 1f));
+
+        Image background =
+            panel.gameObject.AddComponent<Image>();
+
+        background.color = holoPanel;
+        background.raycastTarget = false;
+
+        BuildFrame(panel);
+
+        // 낮과 밤 아이콘
+        RectTransform iconRect =
+            NewRect("DayNightIcon", panel);
+
+        Place(
+            iconRect,
+            new Vector2(0f, 0.5f),
+            new Vector2(14f, 0f),
+            new Vector2(64f, 64f),
+            new Vector2(0f, 0.5f));
+
+        dayNightIcon =
+            iconRect.gameObject.AddComponent<Image>();
+
+        dayNightIcon.sprite = daySprite;
+        dayNightIcon.preserveAspect = true;
+        dayNightIcon.raycastTarget = false;
+
+        // 현재 시간대
+        phaseText = NewText(
+            "PhaseText",
+            panel,
+            "낮 · 탐색 시간",
+            23f,
+            dayColor,
+            TextAlignmentOptions.Left);
+
+        Place(
+            phaseText.rectTransform,
+            new Vector2(0f, 1f),
+            new Vector2(90f, -10f),
+            new Vector2(175f, 32f),
+            new Vector2(0f, 1f));
+
+        // 다음 시간대까지 남은 시간
+        phaseTimerText = NewText(
+            "PhaseTimer",
+            panel,
+            "01:30",
+            32f,
+            holoText,
+            TextAlignmentOptions.Right);
+
+        Place(
+            phaseTimerText.rectTransform,
+            new Vector2(1f, 1f),
+            new Vector2(-14f, -10f),
+            new Vector2(100f, 38f),
+            new Vector2(1f, 1f));
+
+        // 낮과 밤 진행 게이지
+        RectTransform track = NewRect(
+            "PhaseProgressTrack",
+            panel);
+
+        Place(
+            track,
+            new Vector2(0f, 0f),
+            new Vector2(90f, 17f),
+            new Vector2(276f, 7f),
+            new Vector2(0f, 0f));
+
+        Image trackImage =
+            track.gameObject.AddComponent<Image>();
+
+        trackImage.color =
+            new Color(0.3f, 0.22f, 0.17f, 1f);
+
+        trackImage.raycastTarget = false;
+
+        RectTransform fill =
+            NewRect("PhaseProgressFill", track);
+
+        fill.anchorMin = Vector2.zero;
+        fill.anchorMax = Vector2.one;
+        fill.pivot = new Vector2(0f, 0.5f);
+
+        fill.offsetMin = Vector2.zero;
+        fill.offsetMax = Vector2.zero;
+
+        phaseProgressFill =
+            fill.gameObject.AddComponent<Image>();
+
+        phaseProgressFill.color = dayColor;
+        phaseProgressFill.raycastTarget = false;
+    }
+
 
     // 얇은 주황색 테두리와 네 모서리 브래킷
     private void BuildFrame(RectTransform panel)
@@ -124,83 +279,116 @@ public class WaveTimerUI : MonoBehaviour
     }
 
     // ===================== 매 프레임 갱신 =====================
+
+
     private void Update()
     {
-        if (waveSystem == null || headline == null || waveSystem.TotalWaves == 0) return;
+        if (timeManager == null)
+            timeManager =
+                SurvivalTimeManager.Instance;
 
-        // 게임 오버 화면이 뜨면 타이머 UI를 끔
-        if (waveSystem.IsGameOver)
+        if (timeManager == null || headline == null)
+            return;
+
+        if (waveSystem != null &&
+            (waveSystem.IsGameOver ||
+             waveSystem.IsCleared))
         {
-            if (canvasRoot != null && canvasRoot.activeSelf) canvasRoot.SetActive(false);
+            if (canvasRoot != null)
+                canvasRoot.SetActive(false);
+
             return;
         }
 
-        float pulse = 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f));
-        int n = waveSystem.TotalWaves;
-        int wv = waveSystem.CurrentWave;
-
-        if (waveSystem.IsCleared || waveSystem.Phase == WaveSystem.WavePhase.Cleared)
+        // 전체 15분 종료
+        if (timeManager.IsFinished)
         {
-            SetGaugeProgress(1f);
-            if (canvasRoot != null) canvasRoot.SetActive(false);
+            // 최종 보스전에서는 주황색 테마 복구
+            ApplyDayNightTheme(false);
+
+            headline.color = holoBoss;
+
+            headline.text =
+                waveSystem != null &&
+                waveSystem.FinalBossSpawned
+                ? "최종 결전 · 마왕을 처치하라"
+                : "경고 · 마왕 강림";
+
+            SetGaugeProgress(0f);
+
+            if (dayNightPanel != null)
+                dayNightPanel.gameObject.SetActive(false);
+
             return;
         }
 
-        switch (waveSystem.Phase)
+        bool night = timeManager.IsNight;
+
+        // 낮과 밤에 따라 두 UI 상자의 색상 변경
+        ApplyDayNightTheme(night);
+
+        float pulse = 0.65f +
+            0.35f * Mathf.Abs(
+                Mathf.Sin(Time.unscaledTime * 3f));
+
+        // 전체 15분 카운트다운
+        ShowCountdown(
+            "마왕 출현까지",
+            timeManager.TotalRemaining,
+            pulse);
+
+        SetGaugeProgress(
+            timeManager.TotalProgress);
+
+        // 낮과 밤 스프라이트 변경
+        if (dayNightIcon != null)
         {
-            case WaveSystem.WavePhase.NotStarted:
-                // 튜토리얼('빠른 설치' 퀘스트)을 끝낼 때까지 웨이브가 대기 중
-                if (QuestManager.HoldingWaves)
-                {
-                    headline.color = Color.white;
-                    headline.text = $"<color=#{Hex(holoDim)}>튜토리얼 진행 중</color>  <color=#{Hex(holoText)}>웨이브 대기</color>";
-                }
-                else headline.text = "";
-                break;
+            dayNightIcon.sprite =
+                night ? nightSprite : daySprite;
 
-            // 첫 웨이브 전 준비 시간
-            case WaveSystem.WavePhase.Prepare:
-                ShowCountdown("다음 웨이브까지", waveSystem.PhaseRemaining, pulse);
-                break;
-
-            // 웨이브 사이 쉬는 시간
-            case WaveSystem.WavePhase.Break:
-            {
-                ShowCountdown("다음 웨이브까지", waveSystem.PhaseRemaining, pulse);
-                break;
-            }
-
-            case WaveSystem.WavePhase.Announcing:
-                headline.text = $"WAVE {wv} / {n}";
-                headline.color = holoText;
-                break;
-
-            // 웨이브 진행 중: 시간은 표시하지 않음
-            case WaveSystem.WavePhase.Wave:
-            {
-                if (waveSystem.BossSpawnedThisWave)
-                {
-                    ShowUnknownCountdown($"{wv} 웨이브 종료까지", pulse);
-                }
-                else
-                {
-                    float left = waveSystem.PhaseRemaining;
-                    if (left >= 0f) ShowCountdown($"{wv} 웨이브 종료까지", left, pulse);
-                    else { headline.text = $"WAVE {wv} / {n}"; headline.color = holoText; }
-                }
-                break;
-            }
+            dayNightIcon.enabled =
+                dayNightIcon.sprite != null;
         }
-        SetGaugeProgress(GetCountdownProgress());
+
+        // 현재 시간대 표시
+        if (phaseText != null)
+        {
+            phaseText.text =
+                night ? "밤 · 몬스터 습격"
+                      : "낮 · 탐색 시간";
+        }
+
+        // 낮과 밤 주기 카운트다운
+        if (phaseTimerText != null)
+        {
+            phaseTimerText.text =
+                Format(timeManager.PhaseRemaining);
+        }
+
+        // 낮과 밤 주기 진행 게이지
+        if (phaseProgressFill != null)
+        {
+            phaseProgressFill.rectTransform.localScale =
+                new Vector3(
+                    timeManager.PhaseProgress,
+                    1f,
+                    1f);
+        }
     }
+
+
 
     // 남은 시간이 적으면 경고색으로 깜박임
     private void ShowCountdown(string label, float remaining, float pulse)
     {
+        bool night =  timeManager != null && timeManager.IsNight;
+        Color labelColor =   night ? nightDim : holoDim;
+        Color normalColor = night ? nightText : holoText;
+
         bool hurry = remaining >= 0f && remaining <= hurrySeconds;
-        Color valueColor = hurry ? new Color(holoWarn.r, holoWarn.g, holoWarn.b, pulse) : holoText;
+        Color valueColor = hurry ? new Color(holoWarn.r, holoWarn.g, holoWarn.b, pulse) : normalColor;
         headline.color = Color.white;
-        headline.text = $"<color=#{Hex(holoDim)}>{label}</color>  " +
+        headline.text = $"<color=#{Hex(labelColor)}>{label}</color>  " +
                         $"<color=#{ColorUtility.ToHtmlStringRGBA(valueColor)}>{Format(remaining)}</color>";
     }
 
@@ -252,8 +440,12 @@ public class WaveTimerUI : MonoBehaviour
     // ===================== 도우미 =====================
     private static string Format(float seconds)
     {
-        int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
-        return $"{s}초";
+        int s = Mathf.Max( 0, Mathf.CeilToInt(seconds));
+
+        int minutes = s / 60;
+        int remainingSeconds = s % 60;
+
+        return $"{minutes:00}:{remainingSeconds:00}";
     }
 
     // "2. 거인의 발소리" → "거인의 발소리"
@@ -297,4 +489,92 @@ public class WaveTimerUI : MonoBehaviour
         rt.sizeDelta = size;
         rt.anchoredPosition = pos;
     }
+
+    private void ApplyDayNightTheme(bool night)
+    {
+        Color panelColor =
+            night ? nightPanel : holoPanel;
+
+        Color frameColor =
+            night ? nightFrame : holoFrame;
+
+        Color cornerColor =
+            night ? nightCorner : holoCorner;
+
+        Color trackColor =
+            night ? nightTrack : holoFrame;
+
+        // 전체 15분 카운트다운 상자
+        ApplyPanelTheme(
+            totalTimerPanel,
+            panelColor,
+            frameColor,
+            cornerColor,
+            trackColor);
+
+        // 낮과 밤 주기 카운트다운 상자
+        ApplyPanelTheme(
+            dayNightPanel,
+            panelColor,
+            frameColor,
+            cornerColor,
+            trackColor);
+
+        if (progressFill != null)
+            progressFill.color = cornerColor;
+
+        if (phaseProgressFill != null)
+            phaseProgressFill.color = cornerColor;
+
+        if (phaseText != null)
+            phaseText.color =
+                night ? nightDim : dayColor;
+
+        if (phaseTimerText != null)
+            phaseTimerText.color =
+                night ? nightText : holoText;
+    }
+
+    private void ApplyPanelTheme(
+        RectTransform panel,
+        Color panelColor,
+        Color frameColor,
+        Color cornerColor,
+        Color trackColor)
+    {
+        if (panel == null)
+            return;
+
+        // 상자 배경색
+        Image background =
+            panel.GetComponent<Image>();
+
+        if (background != null)
+            background.color = panelColor;
+
+        // 테두리 및 모서리 색상
+        foreach (Transform child in panel)
+        {
+            Image image = child.GetComponent<Image>();
+
+            if (image == null)
+                continue;
+
+            if (child.name.StartsWith("Frame"))
+            {
+                image.color = frameColor;
+            }
+            else if (child.name == "Corner")
+            {
+                image.color = cornerColor;
+            }
+            else if (
+                child.name == "ProgressTrack" ||
+                child.name == "PhaseProgressTrack")
+            {
+                image.color = trackColor;
+            }
+        }
+    }
+
 }

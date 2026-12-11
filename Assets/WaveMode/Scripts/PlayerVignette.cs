@@ -89,28 +89,44 @@ public sealed class PlayerVignette : MonoBehaviour
     }
 
     // 플레이어 화면 위치와 인스펙터 설정을 셰이더에 전달함.
+
     private void LateUpdate()
     {
-        if (vignetteMaterial == null) return;
-        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
-        canvas.enabled = waveSystem != null && waveSystem.IsWaveActive && !waveSystem.FinalBossSpawned;
-        if (!canvas.enabled) return;
+        if (vignetteMaterial == null || canvas == null)
+            return;
+
+        if (waveSystem == null)
+            waveSystem = FindAnyObjectByType<WaveSystem>();
+
+        SurvivalTimeManager timeManager =    SurvivalTimeManager.Instance;
+
+        // 밤에만 시야 감소 효과 적용
+        canvas.enabled = timeManager != null && timeManager.HasStarted && timeManager.IsNight && !timeManager.IsFinished &&
+            (waveSystem == null ||  (!waveSystem.FinalBossSpawned &&  !waveSystem.IsGameOver &&   !waveSystem.IsCleared));
+
+        if (!canvas.enabled)
+            return;
+
         if (player == null)
         {
             player = FindPlayer();
+
             if (player == null)
             {
                 canvas.enabled = false;
                 return;
             }
         }
-        Vector3 center = sceneCamera.WorldToViewportPoint(player.position);
-        vignetteMaterial.SetVector("_Center", new Vector4(center.x, center.y, 0f, 0f));
-        vignetteMaterial.SetFloat("_Aspect", (float)Screen.width / Mathf.Max(1, Screen.height));
+
+        Vector3 center =  sceneCamera.WorldToViewportPoint(player.position);
+
+        vignetteMaterial.SetVector(  "_Center", new Vector4(center.x, center.y, 0f, 0f));
+        vignetteMaterial.SetFloat(  "_Aspect",  (float)Screen.width / Mathf.Max(1, Screen.height));
         vignetteMaterial.SetFloat("_Radius", radius);
         vignetteMaterial.SetFloat("_Strength", strength);
         vignetteMaterial.SetFloat("_Softness", softness);
     }
+
 
     // 런타임에 만든 머티리얼과 캔버스를 해제함.
     private void OnDisable()

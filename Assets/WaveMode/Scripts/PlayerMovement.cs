@@ -27,7 +27,7 @@ public sealed class PlayerMovement : MonoBehaviour
     // 애니메이션에서 이동 입력을 읽음.
     public Vector2 MoveInput => moveInput;
     public Vector2 FacingDirection { get; private set; } = Vector2.down;
-
+    
     // 충돌을 분리하고 Rigidbody와 플레이어 체력을 준비함.
     private void Awake()
     {
@@ -186,8 +186,7 @@ public sealed class PlayerMovement : MonoBehaviour
             return;
         }
         if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
-        float speedMultiplier = waveSystem != null && waveSystem.IsWaveActive
-            ? Mathf.Clamp01(waveSpeedMultiplier) : 1f;
+        float speedMultiplier = SurvivalTimeManager.Instance != null && SurvivalTimeManager.Instance.IsNight ? Mathf.Clamp01(waveSpeedMultiplier) : 1f;
         Vector2 step = moveInput * moveSpeed * speedMultiplier * playerHealth.HitSpeedMultiplier * Time.fixedDeltaTime;
         Collider2D playerCollider = GetComponent<Collider2D>();
         foreach (Enemy enemy in Enemy.ActiveEnemies)

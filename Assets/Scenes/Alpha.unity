@@ -19181,6 +19181,65 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd8c8aae0e7da924888ab38b1e56624f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonSound
+--- !u!1 &297478117
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 297478119}
+  - component: {fileID: 297478118}
+  m_Layer: 0
+  m_Name: NightEnemySpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &297478118
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 297478117}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 664c47fa613efb545ac7ea56b05aa371, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NightEnemySpawner
+  timeManager: {fileID: 1192502305}
+  waveSystem: {fileID: 178689487}
+  player: {fileID: 465117679}
+  gameCamera: {fileID: 312239995}
+  goblinPrefab: {fileID: 7464529381025017919, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
+  slimePrefab: {fileID: 1597079030073079818, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
+  centaurPrefab: {fileID: 7464529381025017919, guid: 20314c884ac94ffb91793dcd159b1184, type: 3}
+  skeletonPrefab: {fileID: 1597079030073079818, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
+  ghostPrefab: {fileID: 7464529381025017919, guid: b487a3ea9b614f1d9500574a09895a20, type: 3}
+  vampirePrefab: {fileID: 7464529381025017919, guid: daf44b7178d84c6e84337834f0e41d76, type: 3}
+  spawnInterval: 1.5
+  maxLivingEnemies: 50
+  screenMargin: 1.5
+  spawnAngle: 90
+  spawnAttempts: 40
+--- !u!4 &297478119
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 297478117}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -43.77977, y: 13.33024, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &301721267
 GameObject:
   m_ObjectHideFlags: 0
@@ -38999,6 +39058,58 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1177023703}
   m_CullTransparentMesh: 1
+--- !u!1 &1192502304
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1192502306}
+  - component: {fileID: 1192502305}
+  m_Layer: 0
+  m_Name: SurvivalTimeManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1192502305
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192502304}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a05b8db10ff4fe47af10af282c41352, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalTimeManager
+  totalDuration: 900
+  phaseDuration: 5
+  waitForTutorial: 1
+  capturedZoneCount: 0
+  onFinalBossRequested:
+    m_PersistentCalls:
+      m_Calls: []
+  waveSystem: {fileID: 178689487}
+--- !u!4 &1192502306
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192502304}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -43.77977, y: 13.33024, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1294028396
 GameObject:
   m_ObjectHideFlags: 0
@@ -40350,6 +40461,15 @@ MonoBehaviour:
   holoText: {r: 1, g: 0.9, b: 0.76, a: 1}
   holoDim: {r: 0.78, g: 0.48, b: 0.27, a: 1}
   holoWarn: {r: 1, g: 0.62, b: 0.08, a: 1}
+  timeManager: {fileID: 1192502305}
+  daySprite: {fileID: 21300000, guid: b500b2fbeebd69541bef8eb34578be2c, type: 3}
+  nightSprite: {fileID: 21300000, guid: ee9c3acbafcc52149ad88af29ebed094, type: 3}
+  nightPanel: {r: 0.07450981, g: 0.11764706, b: 0.1882353, a: 0.8784314}
+  nightFrame: {r: 0.5019608, g: 0.65882355, b: 0.85882354, a: 0.61960787}
+  nightCorner: {r: 0.5019608, g: 0.65882355, b: 0.85882354, a: 1}
+  nightText: {r: 0.8784314, g: 0.92941177, b: 1, a: 1}
+  nightDim: {r: 0.65882355, g: 0.7882353, b: 0.9529412, a: 1}
+  nightTrack: {r: 0.16078432, g: 0.23529412, b: 0.34901962, a: 1}
 --- !u!4 &1586805451
 Transform:
   m_ObjectHideFlags: 0
@@ -223969,6 +224089,8 @@ SceneRoots:
   - {fileID: 1363711297}
   - {fileID: 178689488}
   - {fileID: 1586805451}
+  - {fileID: 1192502306}
+  - {fileID: 297478119}
   - {fileID: 2112160600}
   - {fileID: 2058283640}
   - {fileID: 761670809}
