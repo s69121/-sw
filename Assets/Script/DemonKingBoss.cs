@@ -29,6 +29,21 @@ public sealed class DemonKingBoss : Enemy
     [SerializeField] private Sprite portalSprite;
     public Sprite PortalSprite => portalSprite;
 
+    [Header("점거 수에 따른 최종 보스 능력")]
+    [SerializeField, InspectorName("소환할 중간보스")] private GameObject[] midBossPrefabs;
+    [SerializeField, InspectorName("중간보스 소환 주기(초)"), Min(1f)] private float midBossSummonInterval = 30f;
+    [SerializeField, InspectorName("흡혈 비율"), Range(0f, 1f)] private float lifeStealRatio = 0.2f;
+    [SerializeField, InspectorName("방어막 피해 감소 비율"), Range(0f, 1f)] private float shieldDamageReduction = 0.5f;
+
+    public bool CanSummonMidBoss => CapturedZones < 1;
+    public bool CanLifeSteal => CapturedZones < 2;
+    public bool HasShield => CapturedZones < 3;
+    private int CapturedZones => SurvivalTimeManager.Instance != null ? SurvivalTimeManager.Instance.CapturedZoneCount : 0;
+    private Enemy summonedMidBoss;
+    private SpriteRenderer shieldEffect;
+
+    public float ReduceDamageWithShield(float damage) => HasShield ? damage * (1f - shieldDamageReduction) : damage;
+
     private Transform player;
     private SpriteRenderer body;
     private EnemyActionSound bossActionSound;
@@ -61,12 +76,20 @@ public sealed class DemonKingBoss : Enemy
 
         float nextSword = Time.time + 0.5f;
         float nextShockwave = Time.time + shockwaveInterval;
+        float nextSummon = Time.time + midBossSummonInterval;
         while (player != null && IsTargetable)
         {
             if (Time.timeScale <= 0f || BossEntranceSequence.IsPlaying)
             {
                 yield return null;
                 continue;
+            }
+
+            UpdateShieldEffect();
+            if (CanSummonMidBoss && Time.time >= nextSummon)
+            {
+                nextSummon = Time.time + midBossSummonInterval;
+                SummonMidBoss();
             }
 
             if (Time.time >= nextShockwave)
@@ -85,6 +108,52 @@ public sealed class DemonKingBoss : Enemy
             }
             yield return null;
         }
+    }
+
+    private void SummonMidBoss()
+    {
+        if (summonedMidBoss != null && !summonedMidBoss.CombatEnded && summonedMidBoss.health > 0f) return;
+        if (midBossPrefabs == null || midBossPrefabs.Length == 0) return;
+        var candidates = new List<GameObject>();
+        foreach (GameObject prefab in midBossPrefabs)
+            if (prefab != null && prefab.TryGetComponent(out Enemy enemy) && enemy.IsMidBoss)
+                candidates.Add(prefab);
+        if (candidates.Count == 0) return;
+
+        GameObject selected = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        WaveSystem wave = FindAnyObjectByType<WaveSystem>();
+        Vector3 spawnPosition = wave != null ? wave.GetSafeSpawnPosition(transform.position) : transform.position;
+        GameObject instance = Instantiate(selected, spawnPosition, Quaternion.identity);
+        summonedMidBoss = instance.GetComponent<Enemy>();
+        summonedMidBoss.SummonedByFinalBoss = true;
+        summonedMidBoss.QuestSourcePrefab = selected;
+        summonedMidBoss.SetChaseTarget(player);
+        if (wave != null) wave.RegisterEnemy(summonedMidBoss);
+        MidBossEffects effects = summonedMidBoss.GetComponent<MidBossEffects>();
+        if (effects != null && effects.showEntrance)
+        {
+            GameObject sequenceObject = wave != null ? wave.gameObject : gameObject;
+            BossEntranceSequence sequence = sequenceObject.GetComponent<BossEntranceSequence>();
+            if (sequence == null) sequence = sequenceObject.AddComponent<BossEntranceSequence>();
+            StartCoroutine(sequence.Play(summonedMidBoss, effects));
+        }
+    }
+
+    private void UpdateShieldEffect()
+    {
+        if (!HasShield)
+        {
+            if (shieldEffect != null) RemoveEffect(shieldEffect);
+            shieldEffect = null;
+            return;
+        }
+        if (shieldEffect == null)
+        {
+            shieldEffect = CreateEffect("Demon King Shield", shockwaveSprite, transform.position);
+            shieldEffect.color = new Color(0.45f, 0.7f, 1f, 0.3f);
+            SetEffectSize(shieldEffect, Vector2.one * 3f);
+        }
+        shieldEffect.transform.position = transform.position;
     }
 
     private bool CanReleaseSword()
@@ -215,8 +284,8 @@ public sealed class DemonKingBoss : Enemy
     {
         if (!IsTargetable || collider == null) return;
         PlayerHealth playerHealth = collider.GetComponentInParent<PlayerHealth>();
-        if (playerHealth != null && hit.Add(playerHealth))
-            playerHealth.TakeDamage(damage);
+        if (playerHealth != null && hit.Add(playerHealth) && playerHealth.TakeDamage(damage) && CanLifeSteal)
+            health = Mathf.Min(maxHealth, health + damage * lifeStealRatio);
         TowerHealth tower = collider.GetComponentInParent<TowerHealth>();
         if (tower != null && hit.Add(tower))
             tower.TakeDamage(damage);

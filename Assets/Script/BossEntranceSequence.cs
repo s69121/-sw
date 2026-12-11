@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,6 +11,8 @@ public class BossEntranceSequence : MonoBehaviour
     private bool ownsPause;
     private GameObject overlay;
     private static BossEntranceSequence pauseOwner;
+    private static readonly HashSet<string> shownMidBossEntrances = new HashSet<string>();
+    private static UnityEngine.SceneManagement.Scene entranceScene;
     private System.Action restoreFinalBossScene;
 
     // 새 플레이 세션 시작 시 전역 상태를 초기화함.
@@ -18,6 +21,8 @@ public class BossEntranceSequence : MonoBehaviour
     {
         IsPlaying = false;
         pauseOwner = null;
+        shownMidBossEntrances.Clear();
+        entranceScene = default;
     }
 
     // 다른 보스 연출이 없을 때 일시정지를 소유함.
@@ -36,7 +41,16 @@ public class BossEntranceSequence : MonoBehaviour
     public IEnumerator Play(Enemy boss, MidBossEffects settings)
     {
         if (boss == null || settings == null) { Cancel(); yield break; }
+        var scene = boss.gameObject.scene;
+        if (entranceScene != scene)
+        {
+            shownMidBossEntrances.Clear();
+            entranceScene = scene;
+        }
+        string bossKey = boss.QuestSourcePrefab != null ? boss.QuestSourcePrefab.name : boss.gameObject.name.Replace("(Clone)", "").Trim();
+        if (boss.IsMidBoss && shownMidBossEntrances.Contains(bossKey)) yield break;
         if (!Prepare()) yield break;
+        if (boss.IsMidBoss) shownMidBossEntrances.Add(bossKey);
         try
         {
             if (boss.IsMidBoss)

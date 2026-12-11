@@ -390,7 +390,7 @@ public class WaveSystem : MonoBehaviour
         MidBossEffects effects = boss != null ? boss.GetComponent<MidBossEffects>() : null;
         if (boss == null || effects == null || !effects.showEntrance) yield break;
         if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
-        if (entranceSequence.Prepare()) yield return entranceSequence.Play(boss, effects);
+        yield return entranceSequence.Play(boss, effects);
     }
 
     Enemy SpawnEnemy(Wave wave, Monster m, Vector3 spawnPosition)
@@ -572,6 +572,7 @@ public class WaveSystem : MonoBehaviour
         if (IsCleared || enemy == null || enemy.health > 0) return;
         if (enemy.IsMidBoss)
         {
+            if (enemy.SummonedByFinalBoss) return;
             defeatedBossPosition = enemy.transform.position;
             midBossDefeated = true;
             if (CurrentWaveData != null && CurrentWaveData.bossDropPrefab != null)
