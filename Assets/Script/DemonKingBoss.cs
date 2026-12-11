@@ -41,8 +41,17 @@ public sealed class DemonKingBoss : Enemy
     private int CapturedZones => SurvivalTimeManager.Instance != null ? SurvivalTimeManager.Instance.CapturedZoneCount : 0;
     private Enemy summonedMidBoss;
     private SpriteRenderer shieldEffect;
+    private SpriteRenderer shieldFill;
+    private Texture2D shieldFillTexture;
+    private Sprite shieldFillSprite;
+    private float shieldHitTime = float.NegativeInfinity;
 
-    public float ReduceDamageWithShield(float damage) => HasShield ? damage * (1f - shieldDamageReduction) : damage;
+    public float ReduceDamageWithShield(float damage)
+    {
+        if (!HasShield) return damage;
+        shieldHitTime = Time.time;
+        return damage * (1f - shieldDamageReduction);
+    }
 
     private Transform player;
     private SpriteRenderer body;
@@ -85,7 +94,6 @@ public sealed class DemonKingBoss : Enemy
                 continue;
             }
 
-            UpdateShieldEffect();
             if (CanSummonMidBoss && Time.time >= nextSummon)
             {
                 nextSummon = Time.time + midBossSummonInterval;
@@ -144,16 +152,50 @@ public sealed class DemonKingBoss : Enemy
         if (!HasShield)
         {
             if (shieldEffect != null) RemoveEffect(shieldEffect);
+            if (shieldFill != null) RemoveEffect(shieldFill);
             shieldEffect = null;
+            shieldFill = null;
             return;
         }
         if (shieldEffect == null)
         {
+            if (shieldFillSprite == null) CreateShieldFillSprite();
+            shieldFill = CreateEffect("Demon King Shield Fill", shieldFillSprite, transform.position);
+            shieldFill.color = new Color(0.3f, 0.75f, 1f, 0.25f);
+            shieldFill.sortingOrder--;
+            SetEffectSize(shieldFill, Vector2.one * 2.15f);
             shieldEffect = CreateEffect("Demon King Shield", shockwaveSprite, transform.position);
-            shieldEffect.color = new Color(0.45f, 0.7f, 1f, 0.3f);
+            shieldEffect.color = new Color(0.45f, 0.8f, 1f, 0.85f);
             SetEffectSize(shieldEffect, Vector2.one * 3f);
         }
         shieldEffect.transform.position = transform.position;
+        shieldFill.transform.position = transform.position;
+        shieldEffect.transform.Rotate(0f, 0f, 15f * Time.deltaTime);
+        float progress = (Time.time - shieldHitTime) / 0.2f;
+        float pulse = progress >= 0f && progress < 1f ? Mathf.Sin(progress * Mathf.PI) : 0f;
+        shieldEffect.color = Color.Lerp(new Color(0.45f, 0.8f, 1f, 0.85f), Color.white, pulse);
+        shieldFill.color = Color.Lerp(new Color(0.3f, 0.75f, 1f, 0.25f), new Color(0.7f, 0.95f, 1f, 0.55f), pulse);
+    }
+
+    private void CreateShieldFillSprite()
+    {
+        const int size = 128;
+        shieldFillTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        shieldFillTexture.filterMode = FilterMode.Bilinear;
+        shieldFillTexture.wrapMode = TextureWrapMode.Clamp;
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float dx = (x + 0.5f - size * 0.5f) / (size * 0.5f);
+            float dy = (y + 0.5f - size * 0.5f) / (size * 0.5f);
+            float distance = Mathf.Sqrt(dx * dx + dy * dy);
+            byte alpha = (byte)Mathf.RoundToInt(255f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.96f, 1f, distance))));
+            pixels[y * size + x] = new Color32(255, 255, 255, alpha);
+        }
+        shieldFillTexture.SetPixels32(pixels);
+        shieldFillTexture.Apply();
+        shieldFillSprite = Sprite.Create(shieldFillTexture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
     }
 
     private bool CanReleaseSword()
@@ -319,9 +361,15 @@ public sealed class DemonKingBoss : Enemy
     private void LateUpdate()
     {
         if (CombatEnded) ClearEffects();
+        else if (body != null && !BossEntranceSequence.IsPlaying) UpdateShieldEffect();
     }
 
-    private void OnDestroy() => ClearEffects();
+    private void OnDestroy()
+    {
+        ClearEffects();
+        if (shieldFillSprite != null) Destroy(shieldFillSprite);
+        if (shieldFillTexture != null) Destroy(shieldFillTexture);
+    }
 
     private void ClearEffects()
     {
