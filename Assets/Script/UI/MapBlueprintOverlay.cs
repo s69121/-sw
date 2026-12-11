@@ -89,7 +89,17 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
 
         // 4) 범례: 표시할 설계도가 있을 때만. 처음 보일 때 한 번 반짝
         UpdateLegend(ui, any);
+
+        // 5) 포탈 구역 위험도 (해골)
+        if (dangerOverlay == null)
+        {
+            dangerOverlay = GetComponent<MapDangerOverlay>();
+            if (dangerOverlay == null) dangerOverlay = gameObject.AddComponent<MapDangerOverlay>();
+        }
+        dangerOverlay.Refresh(ui);
     }
+
+    private MapDangerOverlay dangerOverlay;
 
     private static void Place(RectTransform pin, Vector2 tip, float shine)
     {

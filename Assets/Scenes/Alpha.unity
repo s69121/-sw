@@ -38019,156 +38019,6 @@ MonoBehaviour:
     rewards: []
     tip: "E\uB97C \uC5F4\uC9C0 \uC54A\uC544\uB3C4 \uD0C0\uC6CC\uB97C \uC9C0\uC744 \uC218 \uC788\uC5B4\uC694! \uC624\uB978\uCABD \uC544\uB798\uC5D0\uC11C Z/X\uB85C \uC124\uACC4\uB3C4\uB97C \uACE0\uB974\uACE0 R\uC744 \uB204\uB978 \uB4A4 \uD074\uB9AD\uD574\uC11C \uC124\uCE58\uD558\uC138\uC694. \uC6E8\uC774\uBE0C \uC911\uC5D0\uB294 \uC774 \uBC29\uBC95\uC774 \uC548\uC804\uD574\uC694."
     tutorialOnly: 0
-  - title: "\uACBD\uCC30\uC11C\uB85C \uAC00\uAE30"
-    type: 9
-    materials: []
-    enemyPrefab: {fileID: 0}
-    location: {fileID: 0}
-    radius: 1
-    zoneName: "\uACBD\uCC30\uC11C"
-    item: {fileID: 0}
-    towerBlueprint: {fileID: 0}
-    anyTower: 0
-    amount: 1
-    rewards:
-    - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
-      amount: 4
-    - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
-      amount: 4
-    - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
-      amount: 4
-    tip: "\uD50C\uB808\uC774\uC5B4 \uC606\uC758 <color=#7fdcff>\uD558\uB298\uC0C9 \uD654\uC0B4\uD45C</color>\uAC00 \uAC00\uB9AC\uD0A4\uB294 \uBC29\uD5A5\uC73C\uB85C \uAC00\uC138\uC694."
-    tutorialOnly: 0
-  - title: "\uACF5\uC7A5 \uC5F4\uC1E0 \uCC3E\uAE30"
-    type: 8
-    materials: []
-    enemyPrefab: {fileID: 0}
-    location: {fileID: 0}
-    radius: 2
-    zoneName: 
-    item: {fileID: 11400000, guid: 9d2b0d4f7d8e46f094ca2468e0114e3a, type: 2}
-    towerBlueprint: {fileID: 0}
-    anyTower: 0
-    amount: 1
-    rewards:
-    - item: {fileID: 11400000, guid: 18cdb47dac9b01e41b87959cd59d1fac, type: 2}
-      amount: 3
-    - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
-      amount: 5
-    - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
-      amount: 5
-    - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
-      amount: 5
-    tip: "\uACBD\uCC30\uC11C \uC548 <color=#ffb35a>\uCC45\uC0C1</color> \uADFC\uCC98\uC5D0\uC11C <color=#ffb35a>F</color>\uB97C \uB20C\uB7EC \uACBD\uCC30\uC11C \uC5F4\uC1E0\uB97C \uC8FC\uC6B0\uC138\uC694."
-    tutorialOnly: 0
-  - title: "\uACF5\uC7A5\uC73C\uB85C \uAC00\uAE30"
-    type: 9
-    materials: []
-    enemyPrefab: {fileID: 0}
-    location: {fileID: 0}
-    radius: 2
-    zoneName: "\uACF5\uC7A5"
-    item: {fileID: 0}
-    towerBlueprint: {fileID: 0}
-    anyTower: 0
-    amount: 1
-    rewards:
-    - item: {fileID: 11400000, guid: e13f8613b0f66a040b3d7a31c55fa66a, type: 2}
-      amount: 6
-    - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
-      amount: 6
-    tip: "\uD50C\uB808\uC774\uC5B4 \uC606\uC758 <color=#7fdcff>\uD558\uB298\uC0C9 \uD654\uC0B4\uD45C</color>\uB97C \uB530\uB77C \uACF5\uC7A5\uC73C\uB85C \uAC00\uC138\uC694. \uBB38 \uC55E\uC5D0\uC11C <color=#ffb35a>F</color>\uB85C \uC5F4 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
-    tutorialOnly: 0
-  - title: "\uACF5\uC7A5 \uBC1C\uC804\uAE30 \uB3CC\uB9AC\uAE30"
-    type: 8
-    materials: []
-    enemyPrefab: {fileID: 0}
-    location: {fileID: 0}
-    radius: 2
-    zoneName: 
-    item: {fileID: 11400000, guid: c9989eb5be4d412aa4245fe40a19cff8, type: 2}
-    towerBlueprint: {fileID: 0}
-    anyTower: 0
-    amount: 1
-    rewards:
-    - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
-      amount: 4
-    - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
-      amount: 4
-    - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
-      amount: 4
-    tip: "\uACF5\uC7A5 \uBB38\uC744 <color=#ffb35a>F</color>\uB85C \uC5F4\uACE0, \uC548\uCABD <color=#ffb35a>\uBC1C\uC804\uAE30</color> \uC55E\uC5D0\uC11C <color=#ffb35a>F</color>\uB97C \uB20C\uB7EC \uAC00\uB3D9\uD558\uC138\uC694."
-    tutorialOnly: 0
-  - title: "\uACF5\uC6D0\uC5D0 \uAC00\uAE30"
-    type: 9
-    materials: []
-    enemyPrefab: {fileID: 0}
-    location: {fileID: 0}
-    radius: 2
-    zoneName: "\uACF5\uC6D0"
-    item: {fileID: 0}
-    towerBlueprint: {fileID: 0}
-    anyTower: 0
-    amount: 1
-    rewards:
-    - item: {fileID: 11400000, guid: 499472b50fcf59848b26ed9b3dc92d54, type: 2}
-      amount: 3
-    - item: {fileID: 11400000, guid: b34c2ae18037a5745a7d20b4144cc347, type: 2}
-      amount: 3
-    - item: {fileID: 11400000, guid: 1e58d5a25ef148f4c98934013af1ab9d, type: 2}
-      amount: 1
-    tip: "\uD654\uC0B4\uD45C\uB97C \uB530\uB77C <color=#ffb35a>\uACF5\uC6D0</color>\uC5D0 \uAC00\uBA74 <color=#ffb35a>\uBC84\uD504\uD0C0\uC6CC \uC7AC\uB8CC</color>\uB97C \uBC1B\uC2B5\uB2C8\uB2E4. \uBC84\uD504\uD0C0\uC6CC \uC124\uACC4\uB3C4\uB294 <color=#ffb35a>2\uBC88\uC9F8 \uBC24\uC758 \uBCF4\uC2A4</color>\uAC00 \uB5A8\uC5B4\uB728\uB9BD\uB2C8\uB2E4."
-    tutorialOnly: 0
-  - title: "\uC5F0\uAD6C\uC18C\uB85C \uAC00\uAE30"
-    type: 9
-    materials: []
-    enemyPrefab: {fileID: 0}
-    location: {fileID: 0}
-    radius: 2
-    zoneName: "\uC5F0\uAD6C\uC18C"
-    item: {fileID: 0}
-    towerBlueprint: {fileID: 0}
-    anyTower: 0
-    amount: 1
-    rewards:
-    - item: {fileID: 11400000, guid: 4eedc39f0af83094db05a7b2c639ead9, type: 2}
-      amount: 5
-    tip: "<color=#7fdcff>\uD558\uB298\uC0C9 \uD654\uC0B4\uD45C</color>\uB97C \uB530\uB77C \uC5F0\uAD6C\uC18C\uB85C \uAC00\uC138\uC694. \uC5F0\uAD6C\uC18C \uD0A4\uCE74\uB4DC\uB85C <color=#ffb35a>F</color>\uB97C \uB20C\uB7EC \uBB38\uC744 \uC5FD\uB2C8\uB2E4."
-    tutorialOnly: 0
-  - title: "\uC5F0\uAD6C \uC77C\uC9C0 \uC77D\uAE30"
-    type: 10
-    materials: []
-    enemyPrefab: {fileID: 0}
-    location: {fileID: 0}
-    radius: 2
-    zoneName: 
-    item: {fileID: 0}
-    towerBlueprint: {fileID: 0}
-    anyTower: 0
-    amount: 1
-    rewards:
-    - item: {fileID: 11400000, guid: 7c864ae8243a4a94e98c263478c33701, type: 2}
-      amount: 5
-    - item: {fileID: 11400000, guid: 4918d652600878744840b402b8e60618, type: 2}
-      amount: 1
-    - item: {fileID: 11400000, guid: 4eedc39f0af83094db05a7b2c639ead9, type: 2}
-      amount: 5
-    tip: "\uC5F0\uAD6C\uC18C \uAC00\uC7A5 \uC548\uCABD \uBC29\uC5D0 \uC5F0\uAD6C \uC77C\uC9C0\uAC00 \uC788\uB2E4. \uAC00\uAE4C\uC774 \uAC00\uC11C F\uB97C \uB204\uB974\uC790."
-    tutorialOnly: 0
-  - title: "\uB9C8\uC655 \uC4F0\uB7EC\uB728\uB9AC\uAE30"
-    type: 1
-    materials: []
-    enemyPrefab: {fileID: 6950690841884966431, guid: 75b1844e509449ccb3a4cbc78cb11def, type: 3}
-    location: {fileID: 0}
-    radius: 2
-    zoneName: 
-    item: {fileID: 0}
-    towerBlueprint: {fileID: 0}
-    anyTower: 0
-    amount: 1
-    rewards: []
-    tip: "\uB9C8\uC655\uC774 \uC624\uAE30 \uC804\uC5D0 \uC7AC\uB8CC\uB97C \uBAA8\uC544 \uB450\uC138\uC694. <color=#ff6a6a>\uB9C8\uC655\uC774 \uB098\uD0C0\uB098\uBA74</color> \uD0C0\uC6CC\uB97C \uC9C0\uC73C\uC138\uC694."
-    tutorialOnly: 0
   player: {fileID: 465117679}
   mapCheckSeconds: 1.5
   bountyHealthPerPoint: 40
@@ -38183,19 +38033,33 @@ MonoBehaviour:
   bountyRareRewards:
   - item: {fileID: 11400000, guid: 4eedc39f0af83094db05a7b2c639ead9, type: 2}
     amount: 5
-  urgentTexts:
-    title: "\uAE34\uAE09 \uD018\uC2A4\uD2B8"
-    doneTitle: "\uAE34\uAE09 \uD018\uC2A4\uD2B8 \uC644\uB8CC!"
-    bossGoal: "{\uBCF4\uC2A4} \uCC98\uCE58"
-    bossAppeared: "\uBCF4\uC2A4\uAC00 \uB098\uD0C0\uB0AC\uB2E4!"
-    bossCountdown: "\uB4F1\uC7A5\uAE4C\uC9C0 {\uC2DC\uAC04}"
-    bossLate: "\uC774\uBC88 \uBC24\uC774 \uB05D\uB0A0 \uBB34\uB835 \uB4F1\uC7A5"
-    bossReward: "\uBCF4\uC0C1: {\uBCF4\uC0C1}"
-    bossRewardDropped: "\uB5A8\uC5B4\uC9C4 \uBCF4\uC0C1 \uC90D\uAE30: {\uBCF4\uC0C1}"
-    surviveGoal: "\uBC24\uC774 \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uC0DD\uC874"
-    surviveTimeLeft: "\uB0A8\uC740 \uC2DC\uAC04 {\uC2DC\uAC04}"
-    surviveDone: "{\uBC24}\uBC88\uC9F8 \uBC24 \uC0DD\uC874"
-    perNight: []
+  portals:
+  - zoneName: "\uACBD\uCC30\uC11C"
+    bosses:
+    - {fileID: 8506072568114845456, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+    portal: {fileID: 0}
+    radius: 0
+    rewards: []
+    danger: 1
+    tip: "<color=#ff6a6a>\uD3EC\uD0C8</color>\uC744 \uC81C\uAC70\uD574 \uAD6C\uC5ED\uC744 <color=#ffb35a>\uC548\uC815\uD654</color>\uD574\uC57C {\uAD6C\uC5ED}\uC5D0\uC11C \uB098\uAC08 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+  - zoneName: "\uACF5\uC7A5"
+    bosses:
+    - {fileID: 6950690841884966431, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+    portal: {fileID: 0}
+    radius: 0
+    rewards: []
+    danger: 2
+    tip: "<color=#ff6a6a>\uD3EC\uD0C8</color>\uC744 \uC81C\uAC70\uD574 \uAD6C\uC5ED\uC744 <color=#ffb35a>\uC548\uC815\uD654</color>\uD574\uC57C {\uAD6C\uC5ED}\uC5D0\uC11C \uB098\uAC08 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+  - zoneName: "\uC5F0\uAD6C\uC18C"
+    bosses:
+    - {fileID: 8506072568114845456, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+    - {fileID: 6950690841884966431, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+    portal: {fileID: 0}
+    radius: 0
+    rewards: []
+    danger: 3
+    tip: "<color=#ff6a6a>\uD3EC\uD0C8</color>\uC744 \uC81C\uAC70\uD574 \uAD6C\uC5ED\uC744 <color=#ffb35a>\uC548\uC815\uD654</color>\uD574\uC57C {\uAD6C\uC5ED}\uC5D0\uC11C \uB098\uAC08 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+  portalDoneSeconds: 6
   blueprintGivesMaterials: 1
   questNoticeSeconds: 2.5
 --- !u!1 &919390822
@@ -41027,112 +40891,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4640987080238053181, guid: 144c07d5f7ac4dc49aca884529c04cc3, type: 3}
   m_PrefabInstance: {fileID: 1990464950}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &2009691245
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2009691248}
-  - component: {fileID: 2009691247}
-  - component: {fileID: 2009691246}
-  m_Layer: 0
-  m_Name: "\uC5F0\uAD6C \uC77C\uC9C0 (\uC5F0\uAD6C\uC18C)"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2009691246
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2009691245}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 988f4367543cc4240ad3332669020b36, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ResearchJournal
-  interactionRange: 1.65
---- !u!212 &2009691247
-SpriteRenderer:
-  serializedVersion: 3
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2009691245}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 5
-  m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 9fc980dd8e80c7f4e80a15bc2d508cb6, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_FlipX: 0
-  m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
-  m_AdaptiveModeThreshold: 0.5
-  m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
-  m_SpriteSortPoint: 0
-  m_BlendShapeWeights: []
---- !u!4 &2009691248
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2009691245}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 54.5, y: 52.5, z: 0}
-  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2034833225
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -224103,4 +223861,3 @@ SceneRoots:
   - {fileID: 2034833225}
   - {fileID: 844368966}
   - {fileID: 1515194049}
-  - {fileID: 2009691248}

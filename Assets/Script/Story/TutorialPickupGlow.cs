@@ -4,9 +4,9 @@ using UnityEngine;
 // 주워야 할 물건 뒤에 은은한 금색 빛을 붙여 "여기야"를 알려 줌.
 //   설계도             : 항상 (퀘스트·튜토리얼 설정과 상관없이 맵의 모든 설계도)
 //   재료 획득 퀘스트   : 아직 덜 모은 재료. 지도/제작창에서 위치 표시를 켠 재료가 그중 하나면 그 재료만
-//   아이템 획득 퀘스트 : 그 아이템을 얻는 곳 (공장 열쇠 → 경찰서 책상의 열쇠, 연구소 키카드 → 공장 발전기)
+//   아이템 획득 퀘스트 : 맵에 떨어진 그 아이템
 //   다른 퀘스트        : 빛 없음
-// 아이템·지도·CityAccessProgression 스크립트와 프리팹은 고치지 않고, 실행 중에만 빛 오브젝트를 붙였다 뗌.
+// 아이템·지도 스크립트와 프리팹은 고치지 않고, 실행 중에만 빛 오브젝트를 붙였다 뗌.
 // StoryManager가 자동으로 붙여 줌. StoryBook의 '튜토리얼 퀘스트' 체크를 끄면 설계도 빛만 남음.
 [DisallowMultipleComponent]
 public sealed class TutorialPickupGlow : MonoBehaviour
@@ -24,8 +24,6 @@ public sealed class TutorialPickupGlow : MonoBehaviour
     private readonly List<Transform> remove = new List<Transform>();
     private readonly HashSet<ItemData> materials = new HashSet<ItemData>();
     private readonly HashSet<Transform> strong = new HashSet<Transform>();
-    private CityAccessProgression access;
-    private ItemData factoryKey;
     private float nextScan;
     private static Sprite sprite;
     private static Sprite arrowSprite;
@@ -51,24 +49,6 @@ public sealed class TutorialPickupGlow : MonoBehaviour
         wanted.Clear();
         strong.Clear();
 
-        // 진행 순서대로 다음 목표를 강하게 빛나게 함 (퀘스트·튜토리얼 설정과 상관없이)
-        //   경찰서 공장 열쇠 : 게임 시작 ~ 주울 때
-        //   공장 발전기      : 공장 문을 연 뒤 ~ 가동할 때
-        //   연구소 연구 일지 : 연구소 문을 연 뒤 ~ 다 읽을 때
-        if (factoryKey == null) factoryKey = Resources.Load<ItemData>("CityAccess/FactoryKey");
-        if (access == null) access = FindAnyObjectByType<CityAccessProgression>();
-        foreach (SpriteRenderer sr in AccessMarkers(factoryKey)) AddStrong(sr);
-
-        if (access != null && access.FactoryUnlocked && !access.GeneratorPowered)
-        {
-            Transform gen = access.transform.Find("Generator indicator");
-            if (gen != null) AddStrong(gen.GetComponent<SpriteRenderer>());
-        }
-
-        ResearchJournal journal = ResearchJournal.Instance;
-        if (access != null && access.LabUnlocked && journal != null && journal.isActiveAndEnabled && !journal.Read)
-            AddStrong(journal.GetComponent<SpriteRenderer>());
-
         // 설계도는 퀘스트·튜토리얼 설정과 상관없이 항상 빛나게 함
         foreach (ItemPickup p in Pickups())
             if (p.itemData.itemType == ItemType.Tower)
@@ -91,7 +71,6 @@ public sealed class TutorialPickupGlow : MonoBehaviour
                         if (materials.Contains(p.itemData)) wanted[p.transform] = ItemRenderer(p.transform);
                     break;
                 case QuestType.ObtainItem:
-                    AddAccessMarker(quest.item);
                     foreach (ItemPickup p in Pickups())
                         if (p.itemData == quest.item) wanted[p.transform] = ItemRenderer(p.transform);
                     break;
@@ -124,31 +103,6 @@ public sealed class TutorialPickupGlow : MonoBehaviour
     {
         foreach (ItemPickup p in FindObjectsByType<ItemPickup>(FindObjectsSortMode.None))
             if (p != null && p.isActiveAndEnabled && p.itemData != null && p.amount > 0) yield return p;
-    }
-
-    // CityAccessProgression이 맵에 그려 둔 표시 중 이 아이템 아이콘을 쓰는 것
-    //   공장 열쇠 아이콘 = 경찰서 책상 옆 열쇠 / 연구소 키카드 아이콘 = 공장 발전기 표시
-    private void AddStrong(SpriteRenderer sr)
-    {
-        if (sr == null || !sr.enabled) return;
-        wanted[sr.transform] = sr;
-        strong.Add(sr.transform);
-    }
-
-    private void AddAccessMarker(ItemData item)
-    {
-        foreach (SpriteRenderer sr in AccessMarkers(item))
-            wanted[sr.transform] = sr;
-    }
-
-    private IEnumerable<SpriteRenderer> AccessMarkers(ItemData item)
-    {
-        if (item == null || item.icon == null) yield break;
-        if (access == null) access = FindAnyObjectByType<CityAccessProgression>();
-        if (access == null) yield break;
-        foreach (SpriteRenderer sr in access.GetComponentsInChildren<SpriteRenderer>())
-            if (sr.enabled && sr.sprite == item.icon && sr.gameObject.name != GlowName && sr.gameObject.name != ArrowName)
-                yield return sr;
     }
 
     private static SpriteRenderer ItemRenderer(Transform t)
