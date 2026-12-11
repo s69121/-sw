@@ -39091,6 +39091,7 @@ MonoBehaviour:
   phaseDuration: 5
   waitForTutorial: 1
   capturedZoneCount: 0
+  finalBossPreparationDuration: 30
   onFinalBossRequested:
     m_PersistentCalls:
       m_Calls: []

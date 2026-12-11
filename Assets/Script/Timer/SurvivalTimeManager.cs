@@ -27,6 +27,10 @@ public class SurvivalTimeManager : MonoBehaviour
     [SerializeField, Min(0)]
     private int capturedZoneCount = 0;
 
+    [Header("전 구역 점거 후 준비 시간")]
+    [SerializeField, Min(0f), InspectorName("마왕 등장 전 준비 시간(초)")]
+    private float finalBossPreparationDuration = 30f;
+
     [Header("최종 보스 등장 요청")]
     public UnityEvent onFinalBossRequested =
         new UnityEvent();
@@ -45,6 +49,11 @@ public class SurvivalTimeManager : MonoBehaviour
     public bool IsFinished { get; private set; }
 
     public int CapturedZoneCount => capturedZoneCount;
+
+    public bool IsFinalBossPreparing { get; private set; }
+    public float FinalBossPreparationRemaining { get; private set; }
+    public float FinalBossPreparationProgress => finalBossPreparationDuration > 0f
+        ? Mathf.Clamp01(FinalBossPreparationRemaining / finalBossPreparationDuration) : 0f;
 
     public bool IsPaused => PauseManager.IsPaused;
 
@@ -89,7 +98,7 @@ public class SurvivalTimeManager : MonoBehaviour
 
     private void Update()
     {
-        if (IsFinished)
+        if (IsFinished && !IsFinalBossPreparing)
             return;
 
         if (waveSystem != null &&
@@ -110,6 +119,39 @@ public class SurvivalTimeManager : MonoBehaviour
             HasStarted = true;
         }
 
+        if (waveSystem != null && waveSystem.FinalBossSpawned)
+        {
+            IsFinalBossPreparing = false;
+            FinalBossPreparationRemaining = 0f;
+            return;
+        }
+
+        if (!IsFinalBossPreparing && !IsFinished && capturedZoneCount >= 3)
+        {
+            IsFinalBossPreparing = true;
+            FinalBossPreparationRemaining = Mathf.Max(0f, finalBossPreparationDuration);
+            Debug.Log("전 구역 점거 - 마왕 등장 준비 시작");
+        }
+
+        if (IsFinalBossPreparing)
+        {
+            FinalBossPreparationRemaining = Mathf.Max(0f, FinalBossPreparationRemaining - Time.deltaTime);
+            if (FinalBossPreparationRemaining <= 0f)
+            {
+                if (waveSystem == null || !waveSystem.RequestFinalBossSpawn())
+                {
+                    Debug.LogError("마왕 등장 실패: WaveSystem 또는 마왕 프리팹 설정을 확인하세요.");
+                    IsFinalBossPreparing = false;
+                    return;
+                }
+                IsFinalBossPreparing = false;
+                IsFinished = true;
+                IsNight = false;
+                OnDayNightChanged?.Invoke(false);
+                return;
+            }
+        }
+
         float delta = Mathf.Min(
             Time.deltaTime,
             TotalRemaining);
@@ -123,7 +165,7 @@ public class SurvivalTimeManager : MonoBehaviour
         // 전체 15분 종료
         if (TotalRemaining <= 0f)
         {
-            FinishCountdown();
+            if (!IsFinalBossPreparing) FinishCountdown();
             return;
         }
 
