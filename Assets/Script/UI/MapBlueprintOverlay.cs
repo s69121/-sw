@@ -97,9 +97,18 @@ public sealed class MapBlueprintOverlay : MonoBehaviour
             if (dangerOverlay == null) dangerOverlay = gameObject.AddComponent<MapDangerOverlay>();
         }
         dangerOverlay.Refresh(ui);
+
+        // 6) 지도에 찍은 위치 (핀 + 플레이어 옆 화살표)
+        if (waypoint == null)
+        {
+            waypoint = GetComponent<MapWaypoint>();
+            if (waypoint == null) waypoint = gameObject.AddComponent<MapWaypoint>();
+        }
+        waypoint.MapRefresh(ui);
     }
 
     private MapDangerOverlay dangerOverlay;
+    private MapWaypoint waypoint;
 
     private static void Place(RectTransform pin, Vector2 tip, float shine)
     {
