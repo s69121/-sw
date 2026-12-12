@@ -204,14 +204,22 @@ public sealed class PortalSiegeManager : MonoBehaviour
             attackers.Add(unit);
             nextSpawn = Time.time + current.interval;
         }
+
         else if (attackers.Count == 0)
         {
             second = false;
+
             current.cleared = true;
             current.edge.enabled = false;
+
             current = null;
+
             messageUntil = Time.time + 3;
+
+            // 구역 점거 완료 전달
+            SurvivalTimeManager.Instance?.AddCapturedZone();
         }
+
     }
 
     private Vector2 SpawnPoint()

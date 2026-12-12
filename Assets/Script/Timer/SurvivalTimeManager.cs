@@ -43,6 +43,13 @@ public class SurvivalTimeManager : MonoBehaviour
     public bool HasStarted { get; private set; }
 
     public bool IsFinished { get; private set; }
+    [Header("마왕 등장에 필요한 점거 구역 수")]
+    [Min(1)]
+    public int requiredCapturedZones = 3;
+
+    public bool IsFinalBossPreparing => !IsFinished;
+
+    private bool finalBossRequestPending;
 
     public int CapturedZoneCount => capturedZoneCount;
 
@@ -96,7 +103,10 @@ public class SurvivalTimeManager : MonoBehaviour
     private void Update()
     {
         if (IsFinished)
+        {
+            TryRequestFinalBoss();
             return;
+        }
 
         if (waveSystem != null &&
             (waveSystem.IsGameOver ||
@@ -149,8 +159,10 @@ public class SurvivalTimeManager : MonoBehaviour
         }
     }
 
+
     private void FinishCountdown()
     {
+        // 중복 실행 방지
         if (IsFinished)
             return;
 
@@ -159,17 +171,64 @@ public class SurvivalTimeManager : MonoBehaviour
         TotalRemaining = 0f;
         PhaseRemaining = 0f;
 
-        // 최종 보스전에서는 야간 디버프 해제
+        // 야간 디버프 해제
         IsNight = false;
 
         OnDayNightChanged?.Invoke(false);
 
-        Debug.Log("15분 종료 - 최종 보스 등장 요청");
+        Debug.Log("최종 보스 등장 조건 충족");
 
+        // 마왕 소환 요청
+        finalBossRequestPending = true;
+
+        TryRequestFinalBoss();
+
+        // 기존 이벤트 유지
         OnTimeExpired?.Invoke();
-
         onFinalBossRequested?.Invoke();
     }
+
+    private void TryRequestFinalBoss()
+    {
+        if (!finalBossRequestPending)
+            return;
+
+        if (waveSystem == null)
+        {
+            waveSystem =
+                FindAnyObjectByType<WaveSystem>();
+        }
+
+        if (waveSystem == null)
+            return;
+
+        if (waveSystem.IsGameOver ||
+            waveSystem.IsCleared)
+        {
+            finalBossRequestPending = false;
+            return;
+        }
+
+        // 이미 마왕이 등장했다면 종료
+        if (waveSystem.FinalBossSpawned)
+        {
+            finalBossRequestPending = false;
+            return;
+        }
+
+        if (IsPaused ||
+            BossEntranceSequence.IsPlaying)
+            return;
+
+        // 기존 WaveSystem의 마왕 소환 기능 사용
+        if (waveSystem.RequestFinalBossSpawn())
+        {
+            finalBossRequestPending = false;
+
+            Debug.Log("마왕 소환 요청 성공");
+        }
+    }
+
 
     // ==========================
     // 구역 점거 시스템 연결
@@ -179,6 +238,7 @@ public class SurvivalTimeManager : MonoBehaviour
     {
         SetCapturedZoneCount(capturedZoneCount + 1);
     }
+
 
     public void SetCapturedZoneCount(int count)
     {
@@ -193,8 +253,21 @@ public class SurvivalTimeManager : MonoBehaviour
             capturedZoneCount);
 
         Debug.Log(
-            "현재 점거 구역: " + capturedZoneCount);
+            "현재 점거 구역: " +
+            capturedZoneCount + "/" +
+            requiredCapturedZones);
+
+        // 모든 구역 점거 완료
+        if (!IsFinished &&
+            capturedZoneCount >= requiredCapturedZones)
+        {
+            Debug.Log(
+                "모든 구역 점거 완료 - 마왕 등장");
+
+            FinishCountdown();
+        }
     }
+
 
     // ==========================
     // 기존 PauseManager 연결
