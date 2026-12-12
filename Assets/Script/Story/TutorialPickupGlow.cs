@@ -4,8 +4,10 @@ using UnityEngine;
 // 주워야 할 물건 뒤에 은은한 금색 빛을 붙여 "여기야"를 알려 줌.
 //   설계도             : 항상 (퀘스트·튜토리얼 설정과 상관없이 맵의 모든 설계도)
 //   재료 획득 퀘스트   : 아직 덜 모은 재료. 지도/제작창에서 위치 표시를 켠 재료가 그중 하나면 그 재료만
-//   아이템 획득 퀘스트 : 해당 아이템
-//   연구 일지 : 읽기 전까지 강조
+//   아이템 획득 퀘스트 : 맵에 떨어진 그 아이템
+//   다른 퀘스트        : 빛 없음
+// 아이템·지도 스크립트와 프리팹은 고치지 않고, 실행 중에만 빛 오브젝트를 붙였다 뗌.
+// StoryManager가 자동으로 붙여 줌. StoryBook의 '튜토리얼 퀘스트' 체크를 끄면 설계도 빛만 남음.
 [DisallowMultipleComponent]
 public sealed class TutorialPickupGlow : MonoBehaviour
 {
@@ -13,7 +15,7 @@ public sealed class TutorialPickupGlow : MonoBehaviour
     {
         public SpriteRenderer glow, item, arrow;
         public float baseSize;
-        public bool strong;           // 연구 일지: 더 크고 밝은 빛 + 위에서 통통 튀는 화살표
+        public bool strong;           // 경찰서 공장 열쇠: 더 크고 밝은 빛 + 위에서 통통 튀는 화살표
         public Vector3 itemScale;     // 강조 물건이 커졌다 작아질 때 기준 크기
     }
 
@@ -29,7 +31,7 @@ public sealed class TutorialPickupGlow : MonoBehaviour
     private const string GlowName = "Tutorial Glow";
     private const string ArrowName = "Tutorial Arrow";
     private static readonly Color Gold = new Color(1f, 0.78f, 0.35f, 1f);
-    private static readonly Color JournalGlow = new Color(1f, 0.92f, 0.45f, 1f);
+    private static readonly Color KeyGlow = new Color(1f, 0.92f, 0.45f, 1f);
 
     private void Update()
     {
@@ -46,10 +48,6 @@ public sealed class TutorialPickupGlow : MonoBehaviour
     {
         wanted.Clear();
         strong.Clear();
-
-        ResearchJournal journal = ResearchJournal.Instance;
-        if (journal != null && journal.isActiveAndEnabled && !journal.Read)
-            AddStrong(journal.GetComponent<SpriteRenderer>());
 
         // 설계도는 퀘스트·튜토리얼 설정과 상관없이 항상 빛나게 함
         foreach (ItemPickup p in Pickups())
@@ -98,20 +96,13 @@ public sealed class TutorialPickupGlow : MonoBehaviour
     {
         if (g.glow != null) Destroy(g.glow.gameObject);
         if (g.arrow != null) Destroy(g.arrow.gameObject);
-        if (g.strong && owner != null) owner.localScale = g.itemScale;   // 커졌던 일지 크기 되돌림
+        if (g.strong && owner != null) owner.localScale = g.itemScale;   // 커졌던 열쇠 크기 되돌림
     }
 
     private static IEnumerable<ItemPickup> Pickups()
     {
         foreach (ItemPickup p in FindObjectsByType<ItemPickup>(FindObjectsSortMode.None))
             if (p != null && p.isActiveAndEnabled && p.itemData != null && p.amount > 0) yield return p;
-    }
-
-    private void AddStrong(SpriteRenderer sr)
-    {
-        if (sr == null || !sr.enabled) return;
-        wanted[sr.transform] = sr;
-        strong.Add(sr.transform);
     }
 
     private static SpriteRenderer ItemRenderer(Transform t)
@@ -134,12 +125,12 @@ public sealed class TutorialPickupGlow : MonoBehaviour
 
         if (isStrong)
         {
-            // 일지 위에 떠서 위아래로 통통 튀는 노란 화살표 (부모 크기 영향 안 받게 월드 기준)
+            // 열쇠 위에 떠서 위아래로 통통 튀는 노란 화살표 (부모 크기 영향 안 받게 월드 기준)
             var a = new GameObject(ArrowName);
             a.transform.SetParent(owner, false);
             g.arrow = a.AddComponent<SpriteRenderer>();
             g.arrow.sprite = ArrowSprite();
-            g.arrow.color = JournalGlow;
+            g.arrow.color = KeyGlow;
         }
         return g;
     }
@@ -160,7 +151,7 @@ public sealed class TutorialPickupGlow : MonoBehaviour
 
             if (g.strong)
             {
-                // 일지 자체도 살짝 커졌다 작아짐 (빛·화살표는 아래에서 부모 크기를 상쇄하므로 영향 없음)
+                // 열쇠 자체도 살짝 커졌다 작아짐 (빛·화살표는 아래에서 부모 크기를 상쇄하므로 영향 없음)
                 pair.Key.localScale = g.itemScale * Mathf.Lerp(1f, 1.18f, beat);
             }
 
@@ -170,7 +161,7 @@ public sealed class TutorialPickupGlow : MonoBehaviour
 
             float world = g.baseSize * (g.strong ? Mathf.Lerp(2.6f, 3.6f, beat) : Mathf.Lerp(1.6f, 2.2f, beat));
             g.glow.transform.localScale = new Vector3(world * sx, world * sy, 1f);
-            Color c = g.strong ? JournalGlow : Gold;
+            Color c = g.strong ? KeyGlow : Gold;
             g.glow.color = new Color(c.r, c.g, c.b, g.strong ? Mathf.Lerp(0.6f, 1f, beat) : Mathf.Lerp(0.35f, 0.75f, beat));
 
             if (g.arrow != null)

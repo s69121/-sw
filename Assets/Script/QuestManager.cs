@@ -15,7 +15,7 @@ public enum QuestType
     [InspectorName("지도에서 아이템 확인")] OpenMap,
     [InspectorName("아이템 획득")] ObtainItem,
     [InspectorName("구역 도착 (공장·연구소 등)")] ReachZone,
-    [InspectorName("연구 일지 읽기")] ReadJournal,
+    [InspectorName("(사용 안 함)")] ReadJournal,   // 연구 일지 삭제됨. 뒤 항목 번호가 바뀌지 않게 자리만 남김
     [InspectorName("빠른 제작으로 설치 (Z/X/R)")] QuickPlaceTower,
     [InspectorName("냉각 캡슐로 적 맞히기 (좌클릭)")] SlowShotEnemy   // 맨 뒤에만 추가할 것 (씬에 숫자로 저장됨)
 }
@@ -63,6 +63,8 @@ public sealed class QuestManager : MonoBehaviour
     private static void ResetStatics()
     {
         HoldingWaves = false;
+        PortalQuestStarted = null;
+        PortalCaptured = null;
     }
 
     // ───── 튜토리얼 웨이브 대기: '빠른 설치' 퀘스트를 끝낼 때까지 웨이브(첫 준비 카운트다운 포함)를 시작하지 않음 ─────
@@ -251,6 +253,7 @@ public sealed class QuestManager : MonoBehaviour
     {
         DeliverPendingRewards();
         ReleaseWavesIfReady();
+        UpdatePortalEntry();
 
         var quest = Current;
         if (quest == null) return;
@@ -302,9 +305,6 @@ public sealed class QuestManager : MonoBehaviour
             case QuestType.DefeatEnemy:
                 if (quest.enemyPrefab != null && defeatedBosses.Contains(quest.enemyPrefab.gameObject)) Advance();
                 break;
-            case QuestType.ReadJournal:
-                if (ResearchJournal.Instance != null && ResearchJournal.Instance.Read) Advance();
-                break;
             case QuestType.ReachZone:
                 if (PauseManager.IsPaused || !TryGetZone(quest.zoneName, out Rect zone)) break;
                 if (player == null) player = GameObject.FindWithTag("Player")?.transform;
@@ -337,7 +337,6 @@ public sealed class QuestManager : MonoBehaviour
     {
         if (quest == null) return null;
         if (quest.type == QuestType.ReachLocation) return quest.location;
-        if (quest.type == QuestType.ReadJournal) return ResearchJournal.Instance != null ? ResearchJournal.Instance.transform : null;
         // 구역 도착, 또는 '구역 이름'을 적어 둔 설계도 획득 퀘스트(예: 공원에서 설계도 찾기)는 그 구역 가운데를 가리킴
         bool zoneQuest = quest.type == QuestType.ReachZone || quest.type == QuestType.ObtainBlueprint;
         if (!zoneQuest || !TryGetZone(quest.zoneName, out Rect zone)) return null;
@@ -543,200 +542,293 @@ public sealed class QuestManager : MonoBehaviour
         tracker.ShowBounty(title, body);
     }
 
-    // ===================== 긴급 퀘스트 (보스 웨이브) =====================
-    // 중간 보스 / 마왕이 있는 웨이브가 시작되면 퀘스트창 아래에 '보스 처치' 칸을 띄움. 처치하면 잠깐 완료 표시 후 사라짐.
-    // 보스가 없는 밤에는 '밤이 끝날 때까지 생존' 칸을 띄움.
-    // 화면에 나오는 글은 QuestManager 인스펙터의 '긴급 퀘스트 문구'에서 바꿀 수 있음.
-    //   글 안의 {보스} {시간} {보상} {밤} 은 실제 보스 이름 / 남은 시간(0:00) / 보상 이름 / 몇 번째 밤 으로 바뀜
+    // ===================== 긴급 퀘스트 (포탈 안정화) =====================
+    // 경찰서·공장·연구소 같은 구역마다 적의 본거지 '포탈'이 있음.
+    // 플레이어가 그 구역에 처음 들어가면 퀘스트창 아래 빨간 '긴급 퀘스트' 칸에 그 구역의 포탈 안정화 목표(지키는 보스 처치)가 뜸.
+    // 지키는 보스를 모두 처치하면 '안정화 완료'와 보상을 잠깐 보여 준 뒤 사라짐. 여러 구역이 동시에 진행 중이면 한 칸에 모두 표시.
+    // 어떤 구역에 어떤 보스가 있는지는 QuestManager 인스펙터의 '포탈 목록'에서 정함.
+    //
+    // ── 웨이브 시스템 연결 (새 웨이브 시스템이 만들어지면 그쪽에서 아래만 쓰면 됨) ──
+    //   QuestManager.PortalQuestStarted += portal => { /* portal.portal 위치에서 portal.bosses 소환 */ };
+    //   QuestManager.PortalCaptured     += portal => { /* 그 포탈에서 적 스폰 중지 */ };
+    //   보스 처치는 Enemy가 죽을 때 RecordEnemyDefeat로 자동 집계됨
+    //     (소환할 때 enemy.QuestSourcePrefab = 보스 프리팹 을 넣어 주면 가장 정확함. 안 넣어도 보스 이름이 같으면 인정)
+    //   보스 없이 직접 안정화 처리: QuestManager.Instance.CapturePortal("경찰서")
+    //   상태 확인: IsPortalActive("공장") / IsPortalCaptured("연구소") / Portals
 
     [Serializable]
-    public sealed class UrgentNightText
+    public sealed class PortalQuest
     {
-        [Tooltip("몇 번째 밤인지 (1부터)")]
-        [InspectorName("밤 번호"), Min(1)] public int night = 1;
-        [Tooltip("이 밤의 목표 문구. 기본 문구('밤이 끝날 때까지 생존' 또는 '{보스} 처치') 대신 나옴. {보스} {밤} 사용 가능")]
-        [InspectorName("목표 문구")] public string goal;
+        [Tooltip("CityMap 구역 이름 (예: 경찰서, 공장, 연구소). 이 구역에 처음 들어가면 긴급 퀘스트 시작")]
+        [InspectorName("구역 이름")] public string zoneName;
+        [Tooltip("포탈을 지키는 보스. 모두 처치하면 포탈 안정화")]
+        [InspectorName("지키는 보스")] public Enemy[] bosses = Array.Empty<Enemy>();
+        [Tooltip("포탈 오브젝트 (나중에 웨이브 시스템이 보스·적 소환 위치로 사용). 비워도 됨")]
+        [InspectorName("포탈")] public Transform portal;
+        [Tooltip("구역 테두리에서 이 거리 안이면 진입으로 봄 (0 = 구역 안에 들어가야 함)")]
+        [InspectorName("진입 반경"), Min(0f)] public float radius = 0f;
+        [InspectorName("안정화 보상")] public QuestReward[] rewards = Array.Empty<QuestReward>();
+        [Tooltip("M 지도에 보여 줄 위험도 = 해골 개수 (안정화하면 사라짐). 0이면 표시 안 함")]
+        [InspectorName("위험도 (해골 수)"), Range(0, 5)] public int danger = 1;
+        [Tooltip("안정화하기 전까지 화면 아래 TIP 상자에 보여 줄 안내. {구역} = 구역 이름. 비우면 TIP 없음")]
+        [InspectorName("TIP 안내"), TextArea(1, 3)]
+        public string tip = "<color=#ff6a6a>포탈</color>을 제거해 구역을 <color=#ffb35a>안정화</color>해야 {구역}에서 나갈 수 있습니다.";
     }
 
-    [Serializable]
-    public sealed class UrgentQuestTexts
+    [Header("긴급 퀘스트 (포탈 안정화)")]
+    [Tooltip("구역마다 포탈과 그 포탈을 지키는 보스")]
+    [SerializeField, InspectorName("포탈 목록")] private PortalQuest[] portals = Array.Empty<PortalQuest>();
+    [Tooltip("포탈을 안정화한 뒤 '안정화 완료' 표시를 보여 줄 시간(초)")]
+    [SerializeField, InspectorName("안정화 완료 표시 시간(초)"), Min(0f)] private float portalDoneSeconds = 6f;
+    [Tooltip("포탈을 몇 개째 안정화했는지에 따라 마왕에게 생기는 약화 (위에서부터 1개째, 2개째, 3개째). 어느 구역인지는 상관없음")]
+    [SerializeField, InspectorName("안정화 효과 (마왕 약화)")]
+    private string[] stabilizeEffects = { "중간보스 소환 봉인", "흡혈 봉인", "방어막 제거" };
+
+    // 지금까지 안정화한 포탈 수 / n개째(1부터) 안정화 효과. 나중에 마왕 스크립트가 이 값을 보고 능력을 끄면 됨
+    public int StabilizedCount
     {
-        [InspectorName("제목")] public string title = "긴급 퀘스트";
-        [InspectorName("완료 제목")] public string doneTitle = "긴급 퀘스트 완료!";
+        get
+        {
+            int n = 0;
+            foreach (PortalProgress p in portalProgress) if (p.captured) n++;
+            return n;
+        }
+    }
+    public int StabilizeTotal => Mathf.Max(portals?.Length ?? 0, stabilizeEffects?.Length ?? 0);
+    public IReadOnlyList<string> StabilizeEffects => stabilizeEffects ?? Array.Empty<string>();
+    public string StabilizeEffect(int order) =>
+        stabilizeEffects != null && order >= 1 && order <= stabilizeEffects.Length ? stabilizeEffects[order - 1] : null;
+    // 몇 개째 안정화였는지 (안정화 안 했으면 0)
+    public int StabilizeOrder(string zoneName) => TryGetPortal(zoneName, out _, out PortalProgress p) ? p.order : 0;
 
-        [Header("보스가 있는 밤")]
-        [Tooltip("{보스} = 보스 이름")]
-        [InspectorName("보스 목표")] public string bossGoal = "{보스} 처치";
-        [InspectorName("보스 등장함")] public string bossAppeared = "보스가 나타났다!";
-        [Tooltip("{시간} = 보스 등장까지 남은 시간")]
-        [InspectorName("보스 등장까지")] public string bossCountdown = "등장까지 {시간}";
-        [InspectorName("등장 시간 모름")] public string bossLate = "이번 밤이 끝날 무렵 등장";
-        [Tooltip("{보상} = 보스가 떨어뜨리는 보상 이름")]
-        [InspectorName("보상 안내")] public string bossReward = "보상: {보상}";
-        [Tooltip("{보상} = 보스가 떨어뜨린 보상 이름")]
-        [InspectorName("처치 후 보상 안내")] public string bossRewardDropped = "떨어진 보상 줍기: {보상}";
+    // 구역에 처음 들어가 긴급 퀘스트가 시작될 때 / 포탈을 안정화했을 때 (웨이브 시스템 연결용)
+    public static event Action<PortalQuest> PortalQuestStarted;
+    public static event Action<PortalQuest> PortalCaptured;
 
-        [Header("보스가 없는 밤")]
-        [InspectorName("생존 목표")] public string surviveGoal = "밤이 끝날 때까지 생존";
-        [Tooltip("{시간} = 밤이 끝날 때까지 남은 시간")]
-        [InspectorName("남은 시간")] public string surviveTimeLeft = "남은 시간 {시간}";
-        [Tooltip("{밤} = 몇 번째 밤")]
-        [InspectorName("생존 완료")] public string surviveDone = "{밤}번째 밤 생존";
-
-        [Header("밤별 목표 문구 (선택)")]
-        [Tooltip("특정 밤에만 목표 문구를 바꾸고 싶을 때 추가. 비워 두면 위의 기본 문구 사용")]
-        [InspectorName("밤별 문구")] public UrgentNightText[] perNight = Array.Empty<UrgentNightText>();
+    private sealed class PortalProgress
+    {
+        public bool started, captured;
+        public bool[] killed = Array.Empty<bool>();
+        public float doneUntil;
+        public int order;   // 몇 개째로 안정화했는지 (1부터)
     }
 
-    [Header("긴급 퀘스트 문구")]
-    [Tooltip("긴급 퀘스트 칸에 나오는 글. {보스} {시간} {보상} {밤} 은 실제 값으로 바뀜")]
-    [SerializeField, InspectorName("긴급 퀘스트 문구")] private UrgentQuestTexts urgentTexts = new UrgentQuestTexts();
-
-    private UrgentQuestTexts UrgentTexts => urgentTexts ??= new UrgentQuestTexts();
-
-    // {보스} {시간} {보상} {밤} 자리를 실제 값으로 채움. 문구가 비어 있으면 기본 문구 사용
-    private static string FillUrgent(string text, string fallback, string boss = null, float time = -1f, string reward = null, int night = 0)
-    {
-        string s = string.IsNullOrEmpty(text) ? fallback : text;
-        if (boss != null) s = s.Replace("{보스}", boss);
-        if (time >= 0f) s = s.Replace("{시간}", $"{(int)time / 60}:{(int)time % 60:00}");
-        if (reward != null) s = s.Replace("{보상}", reward);
-        if (night > 0) s = s.Replace("{밤}", night.ToString());
-        return s;
-    }
-
-    // 밤별 문구가 있으면 그것을, 없으면 기본 목표 문구를 사용
-    private string UrgentGoal(string defaultGoal, string fallback, string boss, int night)
-    {
-        string goal = defaultGoal;
-        if (UrgentTexts.perNight != null)
-            foreach (UrgentNightText n in UrgentTexts.perNight)
-                if (n != null && n.night == night && !string.IsNullOrWhiteSpace(n.goal)) { goal = n.goal; break; }
-        return FillUrgent(goal, fallback, boss, night: night);
-    }
-
-    private const float UrgentDoneSeconds = 4f;
+    private PortalProgress[] portalProgress = Array.Empty<PortalProgress>();
     private WaveSystem waveSystem;
-    private Enemy urgentBoss;
-    private string urgentReward;
-    private int urgentNight;
-    private float urgentDoneUntil;
     private string urgentShown;
 
-    private void UpdateUrgentQuest()
+    public IReadOnlyList<PortalQuest> Portals => portals;
+    public bool IsPortalActive(string zoneName) => TryGetPortal(zoneName, out _, out PortalProgress p) && p.started && !p.captured;
+    public bool IsPortalCaptured(string zoneName) => TryGetPortal(zoneName, out _, out PortalProgress p) && p.captured;
+
+    // 진행 중인 포탈 안정화의 TIP (가장 최근에 들어간 구역 우선). 없으면 null. TutorialGuide가 퀘스트 TIP보다 먼저 보여 줌
+    public string CurrentPortalTip
     {
-        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
-        bool inWave = waveSystem != null && !waveSystem.IsCleared &&
-            (waveSystem.Phase == WaveSystem.WavePhase.Announcing || waveSystem.Phase == WaveSystem.WavePhase.Wave);
-
-        if (urgentBoss == null && inWave)
+        get
         {
-            Wave wave = waveSystem.CurrentWaveData;
-            Enemy boss = MidBossOf(wave);
-            if (boss != null && !defeatedBosses.Contains(boss.gameObject))
+            if (!isActiveAndEnabled || lastPortalIndex < 0) return null;
+            EnsurePortalProgress();
+            for (int n = 0; n < portals.Length; n++)
             {
-                urgentBoss = boss;
-                urgentNight = waveSystem.CurrentWave;
-                urgentReward = RewardName(wave);
-                urgentDoneUntil = 0f;
+                int i = (lastPortalIndex - n + portals.Length) % portals.Length;
+                PortalQuest portal = portals[i];
+                if (portal == null || !portalProgress[i].started || portalProgress[i].captured) continue;
+                return string.IsNullOrWhiteSpace(portal.tip) ? null : portal.tip.Replace("{구역}", portal.zoneName);
             }
-        }
-
-        string title = null, body = null;
-        if (urgentBoss != null)
-        {
-            string name = string.IsNullOrWhiteSpace(urgentBoss.DisplayName) ? urgentBoss.name : urgentBoss.DisplayName;
-            UrgentQuestTexts t = UrgentTexts;
-            string goal = UrgentGoal(t.bossGoal, "{보스} 처치", name, urgentNight);
-            if (urgentDoneUntil <= 0f && defeatedBosses.Contains(urgentBoss.gameObject))
-                urgentDoneUntil = Time.unscaledTime + UrgentDoneSeconds;
-
-            if (urgentDoneUntil > 0f)
-            {
-                if (Time.unscaledTime < urgentDoneUntil)
-                {
-                    title = FillUrgent(t.doneTitle, "긴급 퀘스트 완료!");
-                    body = $"{goal}  1/1" + (urgentReward != null
-                        ? "\n" + FillUrgent(t.bossRewardDropped, "떨어진 보상 줍기: {보상}", reward: urgentReward) : "");
-                }
-                else urgentBoss = null;
-            }
-            else if (!inWave) urgentBoss = null;   // 처치하지 못하고 웨이브가 끝남 (게임 오버 등)
-            else
-            {
-                title = FillUrgent(t.title, "긴급 퀘스트");
-                string when;
-                if (waveSystem.BossSpawnedThisWave) when = FillUrgent(t.bossAppeared, "보스가 나타났다!");
-                else
-                {
-                    float left = waveSystem.PhaseRemaining;
-                    when = left >= 0f
-                        ? FillUrgent(t.bossCountdown, "등장까지 {시간}", time: left)
-                        : FillUrgent(t.bossLate, "이번 밤이 끝날 무렵 등장");
-                }
-                body = $"{goal}  0/1\n{when}" + (urgentReward != null
-                    ? "\n" + FillUrgent(t.bossReward, "보상: {보상}", reward: urgentReward) : "");
-            }
-        }
-
-        if (urgentBoss == null) SurviveQuest(inWave, ref title, ref body);
-
-        string key = title == null ? null : title + "\n" + body;
-        if (key == urgentShown) return;
-        urgentShown = key;
-        tracker.ShowUrgent(title, body);
-    }
-
-    // 보스가 없는 밤: '밤이 끝날 때까지 생존' 긴급 퀘스트. 밤을 버티면 잠깐 완료 표시 후 사라짐 (게임 오버면 바로 사라짐)
-    private int surviveWave;
-    private float surviveDoneUntil;
-
-    private void SurviveQuest(bool inWave, ref string title, ref string body)
-    {
-        if (waveSystem == null || waveSystem.IsGameOver) { surviveWave = 0; surviveDoneUntil = 0f; return; }
-
-        if (inWave && MidBossOf(waveSystem.CurrentWaveData) == null)
-        {
-            surviveWave = waveSystem.CurrentWave;
-            surviveDoneUntil = 0f;
-            float left = waveSystem.PhaseRemaining;
-            UrgentQuestTexts t = UrgentTexts;
-            title = FillUrgent(t.title, "긴급 퀘스트");
-            body = UrgentGoal(t.surviveGoal, "밤이 끝날 때까지 생존", null, surviveWave) +
-                   (left >= 0f ? "\n" + FillUrgent(t.surviveTimeLeft, "남은 시간 {시간}", time: left) : "");
-            return;
-        }
-
-        if (surviveWave > 0 && !inWave)
-        {
-            if (surviveDoneUntil <= 0f) surviveDoneUntil = Time.unscaledTime + UrgentDoneSeconds;
-            if (Time.unscaledTime < surviveDoneUntil)
-            {
-                title = FillUrgent(UrgentTexts.doneTitle, "긴급 퀘스트 완료!");
-                body = FillUrgent(UrgentTexts.surviveDone, "{밤}번째 밤 생존", night: surviveWave);
-                return;
-            }
-            surviveWave = 0;
-            surviveDoneUntil = 0f;
+            return null;
         }
     }
 
-    private static Enemy MidBossOf(Wave wave)
+    private int lastPortalIndex = -1;
+
+    // 보스 처치와 상관없이 포탈을 안정화 처리 (아직 시작 안 한 포탈이면 시작부터 함)
+    public void CapturePortal(string zoneName)
     {
-        if (wave?.monster == null) return null;
-        foreach (Monster m in wave.monster)
+        int i = PortalIndex(zoneName);
+        if (i < 0) return;
+        if (!portalProgress[i].started) StartPortal(i);
+        CapturePortal(i);
+    }
+
+    private int PortalIndex(string zoneName)
+    {
+        EnsurePortalProgress();
+        for (int i = 0; i < portals.Length; i++)
+            if (portals[i] != null && portals[i].zoneName == zoneName) return i;
+        return -1;
+    }
+
+    private bool TryGetPortal(string zoneName, out PortalQuest portal, out PortalProgress progress)
+    {
+        int i = PortalIndex(zoneName);
+        portal = i >= 0 ? portals[i] : null;
+        progress = i >= 0 ? portalProgress[i] : null;
+        return i >= 0;
+    }
+
+    // 인스펙터에서 목록 길이가 바뀌어도 맞춰 줌
+    private void EnsurePortalProgress()
+    {
+        if (portals == null) portals = Array.Empty<PortalQuest>();
+        if (portalProgress.Length == portals.Length) return;
+        var resized = new PortalProgress[portals.Length];
+        for (int i = 0; i < resized.Length; i++)
+            resized[i] = i < portalProgress.Length ? portalProgress[i] : new PortalProgress();
+        portalProgress = resized;
+    }
+
+    // Update에서 호출: 플레이어가 아직 시작 안 한 포탈 구역에 들어왔는지
+    private void UpdatePortalEntry()
+    {
+        EnsurePortalProgress();
+        if (portals.Length == 0 || PauseManager.IsPaused) return;
+        if (player == null) player = GameObject.FindWithTag("Player")?.transform;
+        if (player == null) return;
+
+        for (int i = 0; i < portals.Length; i++)
         {
-            if (m == null || !m.enabled || m.enemyPrefab == null) continue;
-            Enemy e = m.enemyPrefab.GetComponent<Enemy>();
-            if (e != null && (e.IsMidBoss || e.IsFinalBoss)) return e;   // 2·4밤 중간 보스 + 5밤 마왕
+            PortalQuest portal = portals[i];
+            if (portal == null || portalProgress[i].started || !TryGetZone(portal.zoneName, out Rect zone)) continue;
+            if (DistanceToRect(player.position, zone) <= portal.radius) StartPortal(i);
+        }
+    }
+
+    private void StartPortal(int i)
+    {
+        PortalProgress p = portalProgress[i];
+        p.started = true;
+        p.captured = false;
+        p.killed = new bool[portals[i].bosses?.Length ?? 0];
+        lastPortalIndex = i;
+        AudioManager.Instance?.PlayItemPickup();
+        PortalQuestStarted?.Invoke(portals[i]);
+    }
+
+    private void CapturePortal(int i)
+    {
+        PortalProgress p = portalProgress[i];
+        if (p.captured) return;
+        p.order = StabilizedCount + 1;
+        p.captured = true;
+        p.doneUntil = Time.unscaledTime + portalDoneSeconds;
+
+        if (portals[i].rewards != null)
+            foreach (QuestReward r in portals[i].rewards)
+                if (r?.item != null && r.amount > 0) pendingRewards.Add(new InventorySlot(r.item, r.amount));
+        nextRewardAttempt = 0f;
+        AudioManager.Instance?.PlayItemPickup();
+        PortalCaptured?.Invoke(portals[i]);
+    }
+
+    // RecordEnemyDefeat에서 호출: 진행 중인 포탈의 보스면 처치 표시 (같은 보스가 2마리면 1마리씩 따로 셈)
+    private void RecordPortalBossDefeat(Enemy enemy)
+    {
+        if (enemy == null) return;
+        EnsurePortalProgress();
+        for (int i = 0; i < portals.Length; i++)
+        {
+            PortalProgress p = portalProgress[i];
+            Enemy[] bosses = portals[i]?.bosses;
+            if (!p.started || p.captured || bosses == null) continue;
+
+            bool counted = false;
+            for (int b = 0; b < bosses.Length && b < p.killed.Length; b++)
+            {
+                if (p.killed[b] || !IsSameEnemy(enemy, bosses[b])) continue;
+                p.killed[b] = true;
+                counted = true;
+                break;
+            }
+            if (!counted) continue;
+            dirty = true;
+            if (Array.TrueForAll(p.killed, k => k)) CapturePortal(i);
+            return;   // 한 번 죽은 적은 한 포탈에만 인정
+        }
+    }
+
+    // 이 보스가 지키는, 진행 중인 포탈 (없으면 null). StoryDirector가 포탈 보스 등장 대사에 사용
+    public PortalQuest ActivePortalFor(Enemy boss)
+    {
+        if (boss == null) return null;
+        EnsurePortalProgress();
+        for (int n = 0; n < portals.Length; n++)
+        {
+            int i = lastPortalIndex >= 0 ? (lastPortalIndex - n + portals.Length) % portals.Length : n;   // 최근에 들어간 구역 우선
+            PortalQuest portal = portals[i];
+            if (portal?.bosses == null || !portalProgress[i].started || portalProgress[i].captured) continue;
+            foreach (Enemy b in portal.bosses)
+                if (IsSameEnemy(boss, b)) return portal;
         }
         return null;
     }
 
-    private static string RewardName(Wave wave)
+    public static bool IsSameEnemy(Enemy killed, Enemy prefab)
     {
-        ItemData item = wave?.bossDropPrefab != null ? wave.bossDropPrefab.GetComponent<ItemPickup>()?.itemData : null;
-        return item != null ? ItemLabel(item) : null;   // 2밤 거인 → 버프 타워 설계도, 4밤 네크로맨서 → 폭탄 타워 설계도
+        if (killed == null || prefab == null) return false;
+        if (killed == prefab || killed.QuestSourcePrefab == prefab.gameObject) return true;
+        return !string.IsNullOrWhiteSpace(prefab.DisplayName) && killed.DisplayName == prefab.DisplayName;
+    }
+
+    private static string BossName(Enemy boss) =>
+        boss == null ? "보스" : string.IsNullOrWhiteSpace(boss.DisplayName) ? boss.name : boss.DisplayName;
+
+    // LateUpdate에서 호출: 진행 중 / 방금 안정화한 포탈을 긴급 퀘스트 칸에 표시
+    private void UpdateUrgentQuest()
+    {
+        EnsurePortalProgress();
+        var body = new StringBuilder();
+        bool anyActive = false;
+
+        for (int i = 0; i < portals.Length; i++)
+        {
+            PortalQuest portal = portals[i];
+            PortalProgress p = portalProgress[i];
+            if (portal == null || !p.started) continue;
+            bool active = !p.captured;
+            if (!active && Time.unscaledTime >= p.doneUntil) continue;
+            anyActive |= active;
+
+            if (body.Length > 0) body.Append("\n\n");
+            if (!active)
+            {
+                body.Append($"{portal.zoneName} 포탈 안정화 완료  ({p.order}/{StabilizeTotal})");
+                string sealedEffect = StabilizeEffect(p.order);
+                if (sealedEffect != null) body.Append($"\n<color=#7fdcff>마왕 약화: {sealedEffect}!</color>");
+                string reward = PortalRewardText(portal);
+                if (reward != null) body.Append($"\n<color=#ffd166>+ {reward}</color>");
+                continue;
+            }
+
+            body.Append($"{portal.zoneName} 포탈 안정화");
+            Enemy[] bosses = portal.bosses ?? Array.Empty<Enemy>();
+            if (bosses.Length == 0) body.Append("\n포탈을 지키는 적을 물리치세요");
+            for (int b = 0; b < bosses.Length; b++)
+            {
+                bool dead = b < p.killed.Length && p.killed[b];
+                body.Append($"\n{BossName(bosses[b])} 처치  {(dead ? 1 : 0)}/1");
+            }
+            // 이번에 안정화하면 생길 마왕 약화 (몇 개째인지로 정해짐)
+            int nextOrder = StabilizedCount + 1;
+            string nextEffect = StabilizeEffect(nextOrder);
+            if (nextEffect != null) body.Append($"\n<color=#7fdcff>안정화 보상: 마왕 {nextEffect} ({nextOrder}/{StabilizeTotal})</color>");
+            string rewardLine = PortalRewardText(portal);
+            if (rewardLine != null) body.Append($"\n<color=#ffd166>보상: {rewardLine}</color>");
+        }
+
+        string title = body.Length == 0 ? null : anyActive ? "긴급 퀘스트" : "긴급 퀘스트 완료!";
+        string key = title == null ? null : title + "\n" + body;
+        if (key == urgentShown) return;
+        urgentShown = key;
+        tracker.ShowUrgent(title, title == null ? null : body.ToString());
+    }
+
+    private static string PortalRewardText(PortalQuest portal)
+    {
+        if (portal?.rewards == null) return null;
+        var parts = new List<string>();
+        foreach (QuestReward r in portal.rewards)
+            if (r?.item != null && r.amount > 0) parts.Add(ItemLabel(r.item) + (r.item.itemType == ItemType.Tower ? "" : $" {r.amount}"));
+        return parts.Count > 0 ? string.Join(", ", parts) : null;
     }
 
     // ───── 순서와 상관없이 '이미 한 것'도 인정하기 위한 기록 ─────
@@ -825,6 +917,7 @@ public sealed class QuestManager : MonoBehaviour
         // 보스는 한 번만 나오므로 처치 기록을 남겨 둠 (그 퀘스트 차례가 되기 전에 잡아도 인정)
         if (enemy != null && (enemy.IsMidBoss || enemy.IsFinalBoss) && enemy.QuestSourcePrefab != null)
             defeatedBosses.Add(enemy.QuestSourcePrefab);
+        RecordPortalBossDefeat(enemy);
 
         var quest = Current;
         if (isActiveAndEnabled && quest?.type == QuestType.DefeatEnemy && quest.enemyPrefab != null && enemy != null &&
@@ -1097,8 +1190,6 @@ public sealed class QuestManager : MonoBehaviour
                 return quest.item != null ? $"{quest.item.itemName} 얻기  0/1" : missingTarget;
             case QuestType.ReachZone:
                 return !string.IsNullOrWhiteSpace(quest.zoneName) ? $"{quest.zoneName}에 도착" : missingTarget;
-            case QuestType.ReadJournal:
-                return "연구소 안쪽의 연구 일지 읽기 [F]";
             default:
                 return missingTarget;
         }

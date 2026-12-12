@@ -56,6 +56,15 @@ public class StoryBook : ScriptableObject
         public Scene onDefeated = new Scene();
     }
 
+    [Serializable]
+    public class PortalLines
+    {
+        [Tooltip("포탈 구역 이름 (QuestManager '포탈 목록'의 구역 이름과 같아야 함)")]
+        public string zoneName;
+        [Tooltip("그 구역 포탈의 보스가 모두 나타났을 때 (자동 자막). 비우면 각 보스의 '등장' 대사를 차례로 보여 줌")]
+        public Scene onAllAppear = new Scene();
+    }
+
     static Line L(string speaker, string text, float seconds = 0f) => new Line(speaker, text, Effect.None, seconds);
     static Line L(string speaker, string text, Effect effect) => new Line(speaker, text, effect);
     const string Radio = "긴급 재난 방송";
@@ -162,28 +171,6 @@ public class StoryBook : ScriptableObject
     public Scene tutorialTracked = new Scene(
         L(Me, "단말기에 신호가 잡힌다... 이 근처인가."));
 
-    [Header("연구소 - 연구 일지 (F로 읽기, 스페이스/클릭으로 넘김)")]
-    public string journalTitle = "연구 일지";
-    [Tooltip("한 칸 = 한 장. <color=#hex>글자</color> 로 색을 바꿀 수 있음")]
-    [TextArea(3, 8)]
-    public string[] journalPages =
-    {
-        "<color=#7a3b1c>3월 12일</color>\n" +
-        "코코로의 검사 결과가 나왔다. 길어야 1년.\n" +
-        "의사는 더 이상 방법이 없다고 했다.\n" +
-        "…방법이 없다면, 만들면 된다.",
-
-        "<color=#7a3b1c>7월 3일</color>\n" +
-        "신이라면 어떤 병이든 고칠 수 있다.\n" +
-        "그래서 신을 만들기로 했다. 탑의 설계를 마쳤다.\n" +
-        "코코로는 아무것도 모른다. 그걸로 됐다.",
-
-        "<color=#7a3b1c>날짜 없음</color>\n" +
-        "하늘에 균열이 열렸다. 그 너머의 무언가가 탑을 노린다.\n" +
-        "신은 하나뿐이어야 한다고… 그들은 그렇게 말했다.\n" +
-        "멈출 수 없다. 거의 다 왔다, 코코로.",
-    };
-
     [Header("웨이브 시작 TIP (TIP 상자에 잠깐 표시)")]
     [Tooltip("웨이브 목표 TIP이 떠 있는 시간(초). 그동안은 퀘스트 TIP 대신 보여 줌")]
     [Min(1f)] public float waveTipSeconds = 9f;
@@ -232,6 +219,39 @@ public class StoryBook : ScriptableObject
                 L(Me, "...딸?")),
         },
     };
+
+    [Header("포탈 보스 등장 대사 (그 구역 보스가 모두 나타났을 때, 자동 자막)")]
+    [Tooltip("경찰서(거인)·공장(네크로맨서)처럼 보스가 하나면 비워 두면 위 '보스 대사'의 등장 대사가 나옴")]
+    public PortalLines[] portalLines =
+    {
+        new PortalLines { zoneName = "경찰서" },
+        new PortalLines { zoneName = "공장" },
+        new PortalLines
+        {
+            zoneName = "연구소",
+            onAllAppear = new Scene(
+                L("외눈박이 거인", "왔다... 그분이 말한 자가..."),
+                L("네크로맨서", "기다렸다, 신을 빚던 자여. 네 연구소가 네 무덤이 될 것이다."),
+                L("외눈박이 거인", "탑도... 너도... 여기서 전부 부순다!"),
+                L(Me, "둘이 한꺼번에...?")),
+        },
+    };
+
+    [Header("포탈 안정화 방송 (n개째 안정화했을 때, 자동 자막)")]
+    [Tooltip("위에서부터 1개째, 2개째, 3개째 안정화. QuestManager '안정화 효과 (마왕 약화)' 순서와 맞출 것")]
+    public Scene[] stabilizeRadio =
+    {
+        new Scene(L(Radio, "균열 반응 하나 소멸 확인. 마왕군의 증원 신호가 끊겼습니다.")),
+        new Scene(L(Radio, "두 번째 균열 안정화. 마왕의 생명 흡수 반응이 사라지고 있습니다.")),
+        new Scene(L(Radio, "모든 균열 안정화 완료! 마왕을 감싸던 방어막이 무너졌습니다.")),
+    };
+
+    public PortalLines FindPortal(string zoneName)
+    {
+        if (portalLines == null || string.IsNullOrEmpty(zoneName)) return null;
+        foreach (var p in portalLines) if (p != null && p.zoneName == zoneName) return p;
+        return null;
+    }
 
     // ───────────────────────── 엔딩 (클릭으로 넘김) ─────────────────────────
 

@@ -15,9 +15,16 @@ public sealed class StoryDirector : MonoBehaviour
     private int startTowerCount = -1;
     private float nextTowerCheck;
 
-    private sealed class TrackedBoss { public Enemy enemy; public bool appeared, final; public StoryBook.BossLines lines; }
+    private sealed class TrackedBoss
+    {
+        public Enemy enemy;
+        public bool appeared, final;
+        public StoryBook.BossLines lines;
+        public QuestManager.PortalQuest portal;   // 포탈을 지키는 보스면 그 포탈 (구역 보스가 다 모이면 대사)
+    }
     private readonly List<TrackedBoss> bosses = new List<TrackedBoss>();
     private readonly HashSet<Enemy> seen = new HashSet<Enemy>();
+    private readonly HashSet<QuestManager.PortalQuest> portalLinesPlayed = new HashSet<QuestManager.PortalQuest>();
 
     private void Start()
     {
@@ -25,9 +32,38 @@ public sealed class StoryDirector : MonoBehaviour
         book = StoryBook.Get();
     }
 
+    // ───── 포탈 안정화 방송 ─────
+    // 안정화는 보스가 죽는 순간 일어나고, 같은 때 보스 처치 대사가 앞 자막을 끊고 나오므로
+    // 방송은 잠깐 뒤에 '이어서' 나오게 함 (보스 처치 대사 → 방송)
+    private StoryBook.Scene pendingRadio;
+    private float pendingRadioAt;
+
+    private void OnEnable() => QuestManager.PortalCaptured += OnPortalStabilized;
+    private void OnDisable() => QuestManager.PortalCaptured -= OnPortalStabilized;
+
+    private void OnPortalStabilized(QuestManager.PortalQuest portal)
+    {
+        if (book == null) book = StoryBook.Get();
+        int order = QuestManager.Instance != null ? QuestManager.Instance.StabilizeOrder(portal.zoneName) : 0;
+        if (book?.stabilizeRadio == null || order < 1 || order > book.stabilizeRadio.Length) return;
+        pendingRadio = book.stabilizeRadio[order - 1];
+        pendingRadioAt = Time.unscaledTime + 0.4f;
+    }
+
+    private void PlayPendingRadio()
+    {
+        if (pendingRadio == null || Time.unscaledTime < pendingRadioAt || BossEntranceSequence.IsPlaying) return;
+        if (!pendingRadio.IsEmpty) StorySubtitles.Play(pendingRadio);
+        pendingRadio = null;
+    }
+
     private void Update()
     {
-        if (waves == null || book == null || waves.IsCleared || waves.IsGameOver) return;
+        if (book == null) return;
+        PlayPendingRadio();
+        // 보스 대사는 웨이브 시스템과 상관없이 (어디서 소환된 보스든) 동작
+        if (waves == null || (!waves.IsCleared && !waves.IsGameOver)) CheckBosses();
+        if (waves == null || waves.IsCleared || waves.IsGameOver) return;
 
         // 밤 시작: 웨이브 알림 연출이 끝나고 전투가 시작된 뒤
         if (waves.Phase == WaveSystem.WavePhase.Wave && waves.CurrentWave != lastNight && !BossEntranceSequence.IsPlaying)
@@ -38,7 +74,6 @@ public sealed class StoryDirector : MonoBehaviour
         }
 
         CheckFirstTower();
-        CheckBosses();
     }
 
     private void CheckFirstTower()
@@ -94,7 +129,13 @@ public sealed class StoryDirector : MonoBehaviour
         foreach (Enemy e in Enemy.ActiveEnemies)
         {
             if (e == null || (!e.IsMidBoss && !e.IsFinalBoss) || !seen.Add(e)) continue;
-            bosses.Add(new TrackedBoss { enemy = e, final = e.IsFinalBoss, lines = book.FindBoss(e.DisplayName) });
+            bosses.Add(new TrackedBoss
+            {
+                enemy = e,
+                final = e.IsFinalBoss,
+                lines = book.FindBoss(e.DisplayName),
+                portal = QuestManager.Instance != null ? QuestManager.Instance.ActivePortalFor(e) : null,
+            });
         }
 
         for (int i = bosses.Count - 1; i >= 0; i--)
@@ -104,7 +145,8 @@ public sealed class StoryDirector : MonoBehaviour
             if (!b.appeared && !dead && !BossEntranceSequence.IsPlaying)
             {
                 b.appeared = true;
-                if (b.lines == null) { }
+                if (b.portal != null) { }                                                    // 포탈 보스: 아래 CheckPortalAppear에서 구역 보스가 다 모이면
+                else if (b.lines == null) { }
                 else if (b.final) StartCoroutine(FinalBossDialogue(b.lines.onAppear));   // 마왕: 멈추고 대화창
                 else StorySubtitles.Play(b.lines.onAppear, true);
             }
@@ -113,5 +155,53 @@ public sealed class StoryDirector : MonoBehaviour
             if (!b.final && b.lines != null) StorySubtitles.Play(b.lines.onDefeated, true);
             bosses.RemoveAt(i);
         }
+
+        CheckPortalAppear();
+    }
+
+    // ───── 포탈 보스 등장 대사 ─────
+    // 경찰서(거인) / 공장(네크로맨서)은 그 보스가 나타나면, 연구소(거인 + 네크로맨서)는 둘 다 나타나면 대사가 나옴.
+    // 대사는 StoryBook '포탈 보스 등장 대사' (비어 있으면 각 보스의 등장 대사를 이어서). 포탈마다 한 번만.
+    // 보스를 누가 소환하든 (지금 WaveSystem / 나중의 새 웨이브 시스템) Enemy.ActiveEnemies에 들어오면 동작함.
+    private void CheckPortalAppear()
+    {
+        if (BossEntranceSequence.IsPlaying) return;
+        foreach (var b in bosses)
+        {
+            QuestManager.PortalQuest portal = b.portal;
+            if (portal == null || !b.appeared || portalLinesPlayed.Contains(portal) || !AllPortalBossesAppeared(portal)) continue;
+            portalLinesPlayed.Add(portal);
+
+            StoryBook.Scene scene = book.FindPortal(portal.zoneName)?.onAllAppear;
+            if (scene == null || scene.IsEmpty) scene = JoinBossAppearLines(portal);
+            if (scene != null && !scene.IsEmpty) StorySubtitles.Play(scene, true);
+        }
+    }
+
+    // 포탈의 보스 칸마다, 나타난(살아 있는) 보스가 하나씩 있는지 (같은 보스가 2칸이면 2마리 필요)
+    private bool AllPortalBossesAppeared(QuestManager.PortalQuest portal)
+    {
+        if (portal.bosses == null || portal.bosses.Length == 0) return false;
+        var used = new HashSet<TrackedBoss>();
+        foreach (Enemy slot in portal.bosses)
+        {
+            if (slot == null) continue;
+            TrackedBoss match = bosses.Find(t => t.appeared && !used.Contains(t) && t.portal == portal &&
+                                                 t.enemy != null && QuestManager.IsSameEnemy(t.enemy, slot));
+            if (match == null) return false;
+            used.Add(match);
+        }
+        return true;
+    }
+
+    private StoryBook.Scene JoinBossAppearLines(QuestManager.PortalQuest portal)
+    {
+        var lines = new List<StoryBook.Line>();
+        foreach (Enemy slot in portal.bosses)
+        {
+            StoryBook.BossLines bl = slot != null ? book.FindBoss(slot.DisplayName) : null;
+            if (bl?.onAppear?.lines != null) lines.AddRange(bl.onAppear.lines);
+        }
+        return new StoryBook.Scene(lines.ToArray());
     }
 }

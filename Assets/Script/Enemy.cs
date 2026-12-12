@@ -190,6 +190,7 @@ public class Enemy : MonoBehaviour
     private readonly List<Enemy> livingSummons = new List<Enemy>();
     public string DisplayName => displayName;
     public GameObject QuestSourcePrefab { get; set; }
+    public bool SummonedByFinalBoss { get; set; }
     public string TraitDescription => traitMemo;
 
 
@@ -389,6 +390,8 @@ public class Enemy : MonoBehaviour
         if (combatEnded || BossEntranceSequence.IsPlaying || damage <= 0 || health <= 0 ||
             (IsPortal && !isActiveAndEnabled))
             return;
+        if (this is DemonKingBoss demonKing)
+            damage = demonKing.ReduceDamageWithShield(damage);
         if (traitSettings.hitsPerHealthLoss > 0)
         {
             receivedHits++;

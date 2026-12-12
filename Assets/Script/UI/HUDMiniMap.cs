@@ -589,6 +589,10 @@ public class HUDMiniMap : MonoBehaviour
         cameraView.sizeDelta = new Vector2(hw * 2f / view.width * mapSizePx.x, hh * 2f / view.height * mapSizePx.y);
     }
 
+    // 다른 스크립트(MapWaypoint 등)가 미니맵 위에 표시를 올릴 때 사용
+    public RectTransform DotLayer => dotLayer;
+    public Vector2 WorldToMiniMap(Vector3 world, bool clamp = false) => WorldToMap(world, clamp);
+
     // 월드 좌표 → 미니맵 좌표 (보이는 영역 중심 기준). 범위 밖은 미니맵 테두리에서 잘려 안 보임
     private Vector2 WorldToMap(Vector3 world, bool clamp = false)
     {

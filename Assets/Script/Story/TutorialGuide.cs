@@ -64,7 +64,9 @@ public sealed class TutorialGuide : MonoBehaviour
 
         // 웨이브가 시작되면 잠깐 그 웨이브의 목표(버티기 / 보스 처치)를 TIP으로 보여 줌
         if (!subtitle) CheckWaveStart();
-        string tip = Time.unscaledTime < waveTipUntil ? waveTip : quest?.tip;
+        // 포탈 탈환 중이면 그 안내가 퀘스트 TIP보다 먼저
+        string portalTip = quests != null ? quests.CurrentPortalTip : null;
+        string tip = Time.unscaledTime < waveTipUntil ? waveTip : portalTip ?? quest?.tip;
 
         // TIP 상자: 일시정지 화면(프롤로그 등)이 끝난 뒤에만
         bool show = book != null && book.tutorialEnabled && !string.IsNullOrWhiteSpace(tip);
