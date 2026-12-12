@@ -154,11 +154,15 @@ public sealed class PortalSiegeManager : MonoBehaviour
         area.edge = edge;
     }
 
+    private bool CanStartSiege => current == null &&
+        !(SurvivalTimeManager.Instance && SurvivalTimeManager.Instance.IsFinished) &&
+        !(waves && waves.FinalBossSpawned);
+
     public bool TryGetBoundary(Vector2 p, out string zone)
     {
         zone = null;
         nearby = null;
-        if (current != null) return false;
+        if (!CanStartSiege) return false;
         foreach (Area area in areas)
         {
             if (area.cleared || Vector2.Distance(p, area.Clamp(p, 0)) > 1.5f) continue;
@@ -171,7 +175,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
 
     public bool Enter(PlayerMovement player)
     {
-        if (current != null || nearby == null || nearby.cleared) return false;
+        if (!CanStartSiege || nearby == null || nearby.cleared) return false;
         Vector2 point = nearby.Clamp(player.transform.position, 1);
         if (!player.TryEnterPortalArea(point)) return false;
         current = nearby;

@@ -198,13 +198,24 @@ public class Enemy : MonoBehaviour
     public static event Action<Enemy, float> PlayerHit;
 
     public void SetWaveSystem(WaveSystem wave) { owningWave = wave; }
-    public void SetChaseTarget(Transform target) { chaseTarget = target; }
+    private Collider2D chaseCollider;
+
+    public void SetChaseTarget(Transform target)
+    {
+        chaseTarget = target;
+        chaseCollider = target ? target.GetComponent<Collider2D>() : null;
+    }
+
+    // 벽에 붙으면 몸 중심은 벽에 걸릴 수 있으므로 이동 판정과 같은 발 중심을 사용한다.
+    private Vector3 TargetPoint(Transform target) =>
+        target == chaseTarget && chaseCollider && chaseCollider.isActiveAndEnabled
+            ? chaseCollider.bounds.center : target.position;
 
     // 소환 몹이 소환사의 웨이브와 플레이어 대상을 이어받음.
     public void InitializeSummoned(Enemy summoner)
     {
         owningWave = summoner.owningWave;
-        chaseTarget = summoner.chaseTarget;
+        SetChaseTarget(summoner.chaseTarget);
         TrackSummon = summoner.TrackSummon;
         TrackSummon?.Invoke(this);
     }
@@ -294,7 +305,8 @@ public class Enemy : MonoBehaviour
         if (combatEnded || BossEntranceSequence.IsPlaying) return;
         if (chaseTarget != null && health > 0)
         {
-            bool near = Vector2.Distance(transform.position, chaseTarget.position) <= playerAttackRange && HasLineOfSight(chaseTarget.position);
+            Vector3 point = TargetPoint(chaseTarget);
+            bool near = Vector2.Distance(transform.position, point) <= playerAttackRange && HasLineOfSight(point);
             if (near && !playerWasNear) ApplyAttackToPlayer(chaseTarget.GetComponent<PlayerHealth>());
             playerWasNear = near;
         }
@@ -651,9 +663,10 @@ public class Enemy : MonoBehaviour
             if (BossEntranceSequence.IsPlaying) { yield return null; continue; }
             if (SummonIsDue) yield return SummonMonsters();
             TowerStat towerTarget = FindNearestTower();
+            Vector3 playerPoint = TargetPoint(chaseTarget);
             bool towerIsCloser = !IsMidBoss && !IsFinalBoss && towerTarget != null &&
                 ((Vector2)(TowerPosition(towerTarget) - transform.position)).sqrMagnitude <
-                ((Vector2)(chaseTarget.position - transform.position)).sqrMagnitude;
+                ((Vector2)(playerPoint - transform.position)).sqrMagnitude;
             float attackRange = traitSettings.rangedAttackRange > 0f
                 ? traitSettings.rangedAttackRange
                 : playerAttackRange;
@@ -666,7 +679,7 @@ public class Enemy : MonoBehaviour
                 yield return PlayAttackAndDamageTower(towerTarget);
                 continue;
             }
-            Vector3 target = towerIsCloser ? TowerPosition(towerTarget) : chaseTarget.position;
+            Vector3 target = towerIsCloser ? TowerPosition(towerTarget) : playerPoint;
             if (RallyPoint && Vector2.Distance(transform.position, RallyPoint.position) <= 2.5f)
                 RallyPoint = null;
             if (!towerIsCloser && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange &&
@@ -805,7 +818,7 @@ public class Enemy : MonoBehaviour
         }
         if (BuildingLayout.IsInsideAnyWallEnclosedSpace(pos)) return false;
         if (WallMask != 0 && Physics2D.OverlapCircle(pos, Mathf.Max(0.4f, wallCheckRadius), WallMask) != null) return false;
-        return EnemyNavigator.CanReach(pos, chaseTarget.position);
+        return EnemyNavigator.CanReach(pos, TargetPoint(chaseTarget));
     }
 
     // 공격 애니메이션의 지정 프레임에 플레이어에게 피해를 줌.
@@ -845,7 +858,7 @@ public class Enemy : MonoBehaviour
             SetFrame(attackRightFrames, i);
 
             if (i == hitFrame && target != null &&
-                HasLineOfSight(target.transform.position))
+                HasLineOfSight(TargetPoint(target.transform)))
             {
                 // 공격 프레임에 맞춰 효과음 재생
                 enemyActionSound?.PlayAttackSound(chaseTarget);
@@ -972,11 +985,13 @@ public class Enemy : MonoBehaviour
         renderer.sprite = rangedProjectileSprite;
         renderer.sortingOrder = 1;
 
-        while (target != null && Vector2.Distance(arrow.transform.position, target.position) > 0.05f)
+        while (target != null)
         {
-            Vector2 direction = target.position - arrow.transform.position;
+            Vector3 point = TargetPoint(target);
+            Vector2 direction = point - arrow.transform.position;
+            if (direction.sqrMagnitude <= 0.05f * 0.05f) break;
             arrow.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
-            Vector2 next = Vector2.MoveTowards(arrow.transform.position, target.position, 12f * Time.deltaTime);
+            Vector2 next = Vector2.MoveTowards(arrow.transform.position, point, 12f * Time.deltaTime);
             if (Physics2D.Linecast(arrow.transform.position, next, WallMask).collider != null)
             {
                 Destroy(arrow);
@@ -985,7 +1000,7 @@ public class Enemy : MonoBehaviour
             arrow.transform.position = next;
             yield return null;
         }
-        if (target != null && Physics2D.Linecast(arrow.transform.position, target.position, WallMask).collider == null)
+        if (target != null && Physics2D.Linecast(arrow.transform.position, TargetPoint(target), WallMask).collider == null)
             hit();
         if (Time.time < visibleUntil) yield return new WaitForSeconds(visibleUntil - Time.time);
         Destroy(arrow);
@@ -996,9 +1011,10 @@ public class Enemy : MonoBehaviour
     {
         if (combatEnded || BossEntranceSequence.IsPlaying || health <= 0 || target == null || attackDamage <= 0f) return;
         // 근접 공격: 피격 순간에 다시 확인. 공격 동작 중에 사거리 밖으로 피했거나 벽 뒤로 숨었으면 빗나감
-        if (!HasLineOfSight(target.transform.position)) return;
+        Vector3 point = TargetPoint(target.transform);
+        if (!HasLineOfSight(point)) return;
         if (traitSettings.rangedAttackRange <= 0f &&
-            Vector2.Distance(transform.position, target.transform.position) > playerAttackRange + 0.4f) return;
+            Vector2.Distance(transform.position, point) > playerAttackRange + 0.4f) return;
         if (!target.TakeDamage(attackDamage)) return;
         PlayerHit?.Invoke(this, attackDamage);
         if (traitType == EnemyTraitType.TowerStun)
