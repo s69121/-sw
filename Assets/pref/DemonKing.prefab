@@ -200,6 +200,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfcfaf488bc745a08159065233886575, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DemonKingBoss
+  midBossPrefabs:
+  - {fileID: 3410448888782345619, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+  - {fileID: 7464529381025017919, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
+  midBossSummonInterval: 30
+  lifeStealRatio: 0.2
+  shieldDamageReduction: 0.5
   displayName: "\uB9C8\uC655"
   role: 2
   traitType: 0

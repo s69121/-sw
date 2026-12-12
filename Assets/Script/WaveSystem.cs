@@ -63,6 +63,8 @@ public class WaveSystem : MonoBehaviour
     public WavePhase Phase { get; private set; } = WavePhase.NotStarted;
     public bool IsWaveActive => isActiveAndEnabled && Phase == WavePhase.Wave && !IsCleared && !IsGameOver;
     public bool FinalBossSpawned { get; private set; }
+    private bool finalBossSpawnRequested;
+    private Coroutine waveRoutine;
     public bool BossSpawnedThisWave { get; private set; }
     private float phaseEndTime;
 
@@ -196,7 +198,7 @@ public class WaveSystem : MonoBehaviour
         int enemy = LayerMask.NameToLayer(CityMap.EnemyLayer);
         if (playerLayer >= 0 && enemy >= 0) Physics2D.IgnoreLayerCollision(playerLayer, enemy, true);
         Enemy.SeparationEnabled = true;
-        StartCoroutine(WaveRoutine());
+        waveRoutine = StartCoroutine(WaveRoutine());
     }
 
     private bool MapReady => playerTarget != null;
@@ -377,6 +379,10 @@ public class WaveSystem : MonoBehaviour
     {
         while (!MapReady) yield return null;
         Monster m = wave.monster[index];
+        Enemy profile = m.enemyPrefab != null ? m.enemyPrefab.GetComponent<Enemy>() : null;
+        if (profile != null && profile.IsFinalBoss && FinalBossSpawned) yield break;
+        if (profile != null && profile.IsFinalBoss && !finalBossSpawnRequested &&
+            SurvivalTimeManager.Instance != null && SurvivalTimeManager.Instance.IsFinalBossPreparing) yield break;
         Vector3 spawnPosition = m.enemyPrefab.TryGetComponent<DemonKingBoss>(out _)
             ? GetMapCenterSpawnPosition()
             : GetScreenEdgePosition();
@@ -390,7 +396,34 @@ public class WaveSystem : MonoBehaviour
         MidBossEffects effects = boss != null ? boss.GetComponent<MidBossEffects>() : null;
         if (boss == null || effects == null || !effects.showEntrance) yield break;
         if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
-        if (entranceSequence.Prepare()) yield return entranceSequence.Play(boss, effects);
+        yield return entranceSequence.Play(boss, effects);
+    }
+
+    // 구역 점거 등 외부 조건에서 기존 마왕 등장 연출과 처치 처리를 재사용한다.
+    public bool RequestFinalBossSpawn()
+    {
+        if (FinalBossSpawned || finalBossSpawnRequested || IsGameOver || IsCleared) return false;
+        if (waves == null || playerTarget == null || !isActiveAndEnabled) return false;
+        for (int i = waves.Length - 1; i >= 0; i--)
+        {
+            Wave wave = waves[i];
+            if (wave == null || wave.monster == null) continue;
+            for (int j = 0; j < wave.monster.Length; j++)
+            {
+                Monster monster = wave.monster[j];
+                if (monster == null || monster.enemyPrefab == null) continue;
+                Enemy enemy = monster.enemyPrefab.GetComponent<Enemy>();
+                if (enemy == null || !enemy.IsFinalBoss) continue;
+                finalBossSpawnRequested = true;
+                if (waveRoutine != null) StopCoroutine(waveRoutine);
+                w = i;
+                InBreak = false;
+                Phase = WavePhase.Wave;
+                StartCoroutine(SpawnBoss(wave, j));
+                return true;
+            }
+        }
+        return false;
     }
 
     Enemy SpawnEnemy(Wave wave, Monster m, Vector3 spawnPosition)
@@ -572,6 +605,7 @@ public class WaveSystem : MonoBehaviour
         if (IsCleared || enemy == null || enemy.health > 0) return;
         if (enemy.IsMidBoss)
         {
+            if (enemy.SummonedByFinalBoss) return;
             defeatedBossPosition = enemy.transform.position;
             midBossDefeated = true;
             if (CurrentWaveData != null && CurrentWaveData.bossDropPrefab != null)

@@ -332,13 +332,16 @@ public class WaveTimerUI : MonoBehaviour
                 Mathf.Sin(Time.unscaledTime * 3f));
 
         // 전체 15분 카운트다운
-        ShowCountdown(
-            "마왕 출현까지",
-            timeManager.TotalRemaining,
-            pulse);
-
-        SetGaugeProgress(
-            timeManager.TotalProgress);
+        if (timeManager.IsFinalBossPreparing)
+        {
+            ShowCountdown("마왕 출현까지 · 준비", timeManager.FinalBossPreparationRemaining, pulse);
+            SetGaugeProgress(timeManager.FinalBossPreparationProgress);
+        }
+        else
+        {
+            ShowCountdown("마왕 출현까지", timeManager.TotalRemaining, pulse);
+            SetGaugeProgress(timeManager.TotalProgress);
+        }
 
         // 낮과 밤 스프라이트 변경
         if (dayNightIcon != null)
