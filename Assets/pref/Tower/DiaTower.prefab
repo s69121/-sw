@@ -78,7 +78,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 1639412335
-  m_SortingLayer: 12
+  m_SortingLayer: 11
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
@@ -178,7 +178,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -1388125917
-  m_SortingLayer: 13
+  m_SortingLayer: 12
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 38cc9d80b2b93a5097575cfd00ad6a3f, type: 3}
@@ -226,7 +226,7 @@ MonoBehaviour:
   attackDamage: 30
   attackInterval: 2
   rotateSpeed: 360
-  bulletEffectPrefab: {fileID: 1732803777161148701, guid: e9685e1c142b8744f8812c5895c8f0e3, type: 3}
+  bulletEffectPrefab: {fileID: 1732803777161148701, guid: 5a99a09d6d952864184ca99e44a3efc5, type: 3}
   bulletSize: 0.05
   firePoint: {fileID: 6164379109811897968}
   rangeCircle: {fileID: 178125579347695105}
@@ -268,8 +268,8 @@ BoxCollider2D:
   m_Offset: {x: -0.011920929, y: 0.20274627}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.50958467, y: 0.37004575}
-    oldSize: {x: 1.2437499, y: 1.5601363}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1.3925153, y: 1.3925153}
     newSize: {x: 3.4499998, y: 4.6022463}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -389,7 +389,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -587954297
-  m_SortingLayer: 15
+  m_SortingLayer: 14
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
@@ -558,7 +558,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -166464037
-  m_SortingLayer: 14
+  m_SortingLayer: 13
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
