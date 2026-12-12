@@ -52,6 +52,7 @@ public class SurvivalTimeManager : MonoBehaviour
 
     public bool IsFinalBossPreparing { get; private set; }
     public float FinalBossPreparationRemaining { get; private set; }
+    public float FinalBossPreparationDuration => finalBossPreparationDuration;   // 안내 문구용 (읽기 전용)
     public float FinalBossPreparationProgress => finalBossPreparationDuration > 0f
         ? Mathf.Clamp01(FinalBossPreparationRemaining / finalBossPreparationDuration) : 0f;
     private bool finalBossRequestPending;

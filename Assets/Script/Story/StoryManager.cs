@@ -24,7 +24,7 @@ public sealed class StoryManager : MonoBehaviour
     public static StoryManager Instance { get; private set; }
 
     private WaveSystem waves;
-    public WaveSystem Waves => waves != null ? waves : (waves = FindAnyObjectByType<WaveSystem>());
+    public WaveSystem Waves => waves != null ? waves : (waves = FindAnyObjectByType<WaveSystem>(FindObjectsInactive.Include));   // 씬에서 꺼져 있어도 클리어/게임 오버 상태는 읽음
 
     private void Awake()
     {

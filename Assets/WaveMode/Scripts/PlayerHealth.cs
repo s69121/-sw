@@ -71,7 +71,8 @@ public sealed class PlayerHealth : MonoBehaviour
         }
         if (currentHealth == 0f)
         {
-            WaveSystem[] waveSystems = FindObjectsByType<WaveSystem>();
+            // 씬에서 WaveSystem 오브젝트가 꺼져 있어도 게임 오버 처리
+            WaveSystem[] waveSystems = FindObjectsByType<WaveSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             if (waveSystems.Length > 0) waveSystems[0].GameOver();
         }
         return true;
