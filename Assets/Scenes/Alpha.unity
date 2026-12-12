@@ -39248,6 +39248,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalSiegeManager
   portals: {fileID: 659777091}
+  trackZoneProgress: 0
   police:
     bounds:
       serializedVersion: 2
@@ -39260,6 +39261,8 @@ MonoBehaviour:
       count: 8
     - prefab: {fileID: 2314729142928866623, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
       count: 8
+    - prefab: {fileID: 8506072568114845456, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+      count: 1
     interval: 1.5
     radius: 9
     materialRate: 3
@@ -39274,7 +39277,7 @@ MonoBehaviour:
     groups:
     - prefab: {fileID: 6950690841884966431, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
       count: 6
-    - prefab: {fileID: 8506072568114845456, guid: cd179ad0b1058ad4cbc914527cb6dee9, type: 3}
+    - prefab: {fileID: 6950690841884966431, guid: f0b9fffa3f1f45d492d5f3e0b3642501, type: 3}
       count: 1
     - prefab: {fileID: 2314729142928866623, guid: dcf5ddaf868c98043b06afc754171071, type: 3}
       count: 6
