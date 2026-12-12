@@ -36,6 +36,8 @@ public sealed class PortalSiegeManager : MonoBehaviour
     public static PortalSiegeManager Instance { get; private set; }
     public bool IsBoundaryLocked => current != null;
     public bool IsSecondStage => second;
+    // maybeFinal: 들어간 포탈은 파괴 전까지 웨이브와 상관없이 적을 내보냄 (PortalManager가 사용)
+    public bool IsDefending(Enemy portal) => current != null && !second && current.portal == portal;
 
     // ── 퀘스트(QuestManager 포탈 안정화)·대사 연결용 ──
     // 구역 진입(경계 잠김) / 포탈 파괴(2단계 시작) / 습격 종료(안정화 완료, 경계 해제). 인자 = 구역 이름
@@ -84,6 +86,10 @@ public sealed class PortalSiegeManager : MonoBehaviour
         return after < radius * radius && after < before;
     }
     public PortalManager portals;
+    // maybeFinal의 퀘스트 연결 스위치. 지금은 AreaEntered/AreaStabilized 이벤트로 QuestManager가 직접 처리하므로
+    // 값만 남겨 둠 (켜도 중복으로 세지 않음)
+    [SerializeField] private bool trackZoneProgress;
+    public bool TracksZone(string zone) => trackZoneProgress && current != null && current.zone == zone;
     [InspectorName("경찰서")] public Area police = new Area(34, -62);
     [InspectorName("공장")] public Area factory = new Area(-62, 2);
     [InspectorName("연구소")] public Area lab = new Area(34, 34);
