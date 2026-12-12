@@ -69,7 +69,8 @@ public class FinalBossPresentation : MonoBehaviour
         boss = target;
         CreateCanvas("Demon King Health");
         Image frame = Panel("Boss Frame", overlay.transform, new Vector2(0.5f, 1f),
-            new Vector2(850f, 96f), new Vector2(0f, -72f), new Color(0.04f, 0.02f, 0.03f, 0.9f));
+            new Vector2(850f, 96f), new Vector2(0f, -132f), new Color(0.04f, 0.02f, 0.03f, 0.9f));
+        frame.rectTransform.localScale = Vector3.one * (2f / 3f);
         Label("마왕", frame.transform, new Vector2(780f, 32f), new Vector2(0f, 26f), 25);
         Image border = Panel("Gold Border", frame.transform, new Vector2(0.5f, 0.5f),
             new Vector2(800f, 26f), new Vector2(0f, -7f), new Color(0.6f, 0.44f, 0.22f));
@@ -92,7 +93,12 @@ public class FinalBossPresentation : MonoBehaviour
     private void Update()
     {
         if (boss == null) return;
-        float ratio = Mathf.Clamp01(boss.health / boss.maxHealth);
+        if (boss.health <= 0f || boss.CombatEnded)
+        {
+            HideBossBar();
+            return;
+        }
+        float ratio = boss.maxHealth > 0f ? Mathf.Clamp01(boss.health / boss.maxHealth) : 0f;
         damageTrail.Set(ratio);
         if (!BossEntranceSequence.IsPlaying) damageTrail.Step(Time.deltaTime, boss.damageTrailHold, boss.damageTrailDuration);
         healthFill.rectTransform.sizeDelta = new Vector2(792f * ratio, 18f);

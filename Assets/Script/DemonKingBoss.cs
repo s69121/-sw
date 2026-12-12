@@ -83,6 +83,10 @@ public sealed class DemonKingBoss : Enemy
 
         while (BossEntranceSequence.IsPlaying) yield return null;
 
+        FinalBossPresentation presentation = GetComponent<FinalBossPresentation>();
+        if (presentation == null) presentation = gameObject.AddComponent<FinalBossPresentation>();
+        presentation.ShowBoss(this);
+
         float nextSword = Time.time + 0.5f;
         float nextShockwave = Time.time + shockwaveInterval;
         float nextSummon = Time.time + midBossSummonInterval;
