@@ -267,6 +267,13 @@ public sealed class PortalSiegeManager : MonoBehaviour
             unit.TrackSummon = attackers.Add;
             attackers.Add(unit);
             nextSpawn = Time.time + current.interval;
+
+            if (unit.IsMidBoss && unit.TryGetComponent(out MidBossEffects effects) && effects.showEntrance)
+            {
+                BossEntranceSequence sequence = GetComponent<BossEntranceSequence>();
+                if (sequence == null) sequence = gameObject.AddComponent<BossEntranceSequence>();
+                StartCoroutine(sequence.Play(unit, effects));
+            }
         }
         else if (attackers.Count == 0)
         {
