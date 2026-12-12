@@ -37,6 +37,7 @@ public class MaterialSpawner : MonoBehaviour
         [Min(0)] public int maxAlive = 0;
 
         [System.NonSerialized] public float timer;
+        [System.NonSerialized] public float bonusTimer;
         [System.NonSerialized] public readonly List<GameObject> alive = new List<GameObject>();
     }
 
@@ -93,6 +94,17 @@ public class MaterialSpawner : MonoBehaviour
         {
             rule.timer += dt;
             float interval = GetInterval(rule);
+            var siege = PortalSiegeManager.Instance;
+            if (siege && siege.TryGetBonus(rule.zoneName, out Vector2 center, out float radius, out float rate))
+            {
+                rule.bonusTimer += dt * (rate - 1f);
+                if (rule.bonusTimer >= interval)
+                {
+                    rule.bonusTimer -= interval;
+                    SpawnBatch(rule, center, radius);
+                }
+            }
+            else rule.bonusTimer = 0f;
             if (rule.timer >= interval)
             {
                 rule.timer -= interval;
@@ -151,7 +163,7 @@ public class MaterialSpawner : MonoBehaviour
     }
 
     // ----- 스폰 -----
-    private void SpawnBatch(SpawnRule rule)
+    private void SpawnBatch(SpawnRule rule, Vector2? center = null, float radius = 0f)
     {
         if (rule.prefab == null) return;
         rule.alive.RemoveAll(go => go == null);
@@ -163,13 +175,34 @@ public class MaterialSpawner : MonoBehaviour
             if (maxTotalMaterials > 0 && TotalAlive() >= maxTotalMaterials) return;
 
             Vector2 pos;
-            bool found = rule.dangerousOnly && rule.zoneIndex == 0 && !string.IsNullOrEmpty(rule.zoneName)
+            bool found = center.HasValue ? TryNearPortal(rule, center.Value, radius, out pos)
+                : rule.dangerousOnly && rule.zoneIndex == 0 && !string.IsNullOrEmpty(rule.zoneName)
                 ? TryFindDangerousPosition(rule.zoneName, out pos) || TryFindPosition(rule, out pos)
                 : TryFindPosition(rule, out pos);
             if (!found) continue;
             GameObject go = Instantiate(rule.prefab, new Vector3(pos.x, pos.y, 0f), Quaternion.identity);
             rule.alive.Add(go);
         }
+    }
+
+    public void SpawnPortalBonus(string zone, Vector2 center, float radius)
+    {
+        foreach (SpawnRule rule in rules)
+            if (rule.zoneName == zone) SpawnBatch(rule, center, radius);
+    }
+
+    private bool TryNearPortal(SpawnRule rule, Vector2 center, float radius, out Vector2 pos)
+    {
+        var map = CityMap.Instance;
+        Rect? area = GetArea(map, rule.zoneName, rule.zoneIndex);
+        pos = center;
+        for (int i = 0; i < maxPositionTries; i++)
+        {
+            pos = center + Random.insideUnitCircle * radius;
+            if (area.HasValue && area.Value.Contains(pos) && IsValidPosition(map, pos) &&
+                EnemyNavigator.CanReach(pos, center)) return true;
+        }
+        return false;
     }
 
     private int TotalAlive()

@@ -98,11 +98,8 @@ public sealed class PlayerVignette : MonoBehaviour
         if (waveSystem == null)
             waveSystem = FindAnyObjectByType<WaveSystem>();
 
-        SurvivalTimeManager timeManager =    SurvivalTimeManager.Instance;
-
-        // 밤에만 시야 감소 효과 적용
-        canvas.enabled = timeManager != null && timeManager.HasStarted && timeManager.IsNight && !timeManager.IsFinished &&
-            (waveSystem == null ||  (!waveSystem.FinalBossSpawned &&  !waveSystem.IsGameOver &&   !waveSystem.IsCleared));
+        canvas.enabled = SurvivalTimeManager.NightEffectsActive &&
+            (waveSystem == null || (!waveSystem.FinalBossSpawned && !waveSystem.IsGameOver && !waveSystem.IsCleared));
 
         if (!canvas.enabled)
             return;
