@@ -39420,7 +39420,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a05b8db10ff4fe47af10af282c41352, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalTimeManager
-  totalDuration: 1
+  totalDuration: 900
   phaseDuration: 5
   waitForTutorial: 1
   capturedZoneCount: 0
