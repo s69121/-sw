@@ -39256,6 +39256,7 @@ MonoBehaviour:
       y: -62
       width: 28
       height: 28
+    blueprintDrop: {fileID: 6231930529490725857, guid: 3466bd395a4f492aab30a190a025d60a, type: 3}
     groups:
     - prefab: {fileID: 6950690841884966431, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
       count: 8
@@ -39274,6 +39275,7 @@ MonoBehaviour:
       y: 2
       width: 28
       height: 28
+    blueprintDrop: {fileID: 6231930529490725857, guid: 280caea1f4294bde836573e7580dc731, type: 3}
     groups:
     - prefab: {fileID: 6950690841884966431, guid: fcf9edd959da8824f9a3eb246e895fe2, type: 3}
       count: 6
@@ -39296,6 +39298,7 @@ MonoBehaviour:
       y: 34
       width: 28
       height: 28
+    blueprintDrop: {fileID: 0}
     groups:
     - prefab: {fileID: 2314729142928866623, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
       count: 6

@@ -14,6 +14,8 @@ public sealed class PortalSiegeManager : MonoBehaviour
     public class Area
     {
         [InspectorName("경계 범위")] public Rect bounds;
+        [InspectorName("클리어 보상 설계도"), Tooltip("경계 해제 시 포탈 위치에 떨어질 청사진 프리팹입니다. 비워 두면 드롭하지 않습니다.")]
+        public ItemPickup blueprintDrop;
         [InspectorName("2단계 출현 순서")] public Group[] groups = new Group[0];
         [InspectorName("출현 간격 (초)"), Min(0.1f)] public float interval = 1.5f;
         [InspectorName("출현 반경"), Min(3)] public float radius = 9;
@@ -263,6 +265,8 @@ public sealed class PortalSiegeManager : MonoBehaviour
             second = false;
             current.cleared = true;
             current.edge.enabled = false;
+            if (current.blueprintDrop)
+                Instantiate(current.blueprintDrop, current.portal.transform.position, Quaternion.identity);
             string zone = current.zone;
             current = null;
             siegePlayer = null;
