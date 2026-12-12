@@ -21,7 +21,8 @@ public sealed class PortalSiegeManager : MonoBehaviour
         [InspectorName("재료 생성 반경"), Min(1)] public float materialRadius = 6;
 
         [System.NonSerialized] public string zone;
-        [System.NonSerialized] public Enemy portal;
+        [System.NonSerialized] public PortalManager.Portal spawner;
+        public Enemy portal => spawner?.Target;
         [System.NonSerialized] public LineRenderer edge;
         [System.NonSerialized] public bool cleared;
 
@@ -95,6 +96,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
     private float nextSpawn, messageUntil;
     private bool second;
     private WaveSystem waves;
+    private Transform siegePlayer;
 
     public string Status => current == null
         ? (Time.time < messageUntil ? "전투 완료 · 경계 해제" : null)
@@ -107,9 +109,9 @@ public sealed class PortalSiegeManager : MonoBehaviour
         waves = FindFirstObjectByType<WaveSystem>(FindObjectsInactive.Include);
         lineMaterial = new Material(Shader.Find("Sprites/Default"));
         areas = new[] { police, factory, lab };
-        Setup(police, "경찰서", portals.police.Target);
-        Setup(factory, "공장", portals.factory.Target);
-        Setup(lab, "연구소", portals.lab.Target);
+        Setup(police, "경찰서", portals.police);
+        Setup(factory, "공장", portals.factory);
+        Setup(lab, "연구소", portals.lab);
         Instance = this;
     }
 
@@ -122,10 +124,11 @@ public sealed class PortalSiegeManager : MonoBehaviour
         if (lineMaterial) Destroy(lineMaterial);
     }
 
-    private void Setup(Area area, string zone, Enemy portal)
+    private void Setup(Area area, string zone, PortalManager.Portal spawner)
     {
         area.zone = zone;
-        area.portal = portal;
+        area.spawner = spawner;
+        Enemy portal = area.portal;
         if (!portal) { area.cleared = true; return; }
         portal.enabled = false;
         portal.GetComponent<Collider2D>().enabled = false;
@@ -164,6 +167,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
         Vector2 point = nearby.Clamp(player.transform.position, 1);
         if (!player.TryEnterPortalArea(point)) return false;
         current = nearby;
+        siegePlayer = player.transform;
         current.portal.enabled = true;
         current.portal.GetComponent<Collider2D>().enabled = true;
         current.edge.startColor = current.edge.endColor = Color.red;
@@ -227,8 +231,13 @@ public sealed class PortalSiegeManager : MonoBehaviour
 
     private void Update()
     {
-        if (!second || Time.deltaTime <= 0 || BossEntranceSequence.IsPlaying ||
-            !waves || !waves.playerTarget || waves.IsGameOver || waves.IsCleared) return;
+        if (current == null || !siegePlayer || Time.deltaTime <= 0 || BossEntranceSequence.IsPlaying ||
+            (waves && (waves.IsGameOver || waves.IsCleared))) return;
+        if (!second)
+        {
+            current.spawner.Tick(siegePlayer);
+            return;
+        }
         attackers.RemoveAll(e => !e || e.health <= 0);
         if (upcoming.Count > 0)
         {
@@ -236,7 +245,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
             Enemy prefab = upcoming.Dequeue();
             Enemy unit = Instantiate(prefab, SpawnPoint(), Quaternion.identity);
             unit.QuestSourcePrefab = prefab.gameObject;
-            unit.SetChaseTarget(waves.playerTarget);
+            unit.SetChaseTarget(siegePlayer);
             unit.RallyPoint = current.portal.transform;
             // Keep this force independent of the normal wave's end-of-night cleanup.
             unit.TrackSummon = attackers.Add;
@@ -250,6 +259,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
             current.edge.enabled = false;
             string zone = current.zone;
             current = null;
+            siegePlayer = null;
             messageUntil = Time.time + 3;
             AreaStabilized?.Invoke(zone);
         }

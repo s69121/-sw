@@ -35,16 +35,16 @@ public class PortalManager : MonoBehaviour
             remaining = delay;
         }
 
-        public void Tick(WaveSystem waves)
+        public void Tick(Transform player)
         {
             if (!target || !target.gameObject.activeInHierarchy || target.health <= 0 || target.CombatEnded ||
                 enemies == null || enemies.Length == 0) return;
             remaining -= Time.deltaTime;
             if (remaining > 0) return;
             living.RemoveAll(e => !e || e.CombatEnded || e.health <= 0);
-            if (living.Count >= limit || !waves.CanSpawnRegular) return;
+            if (living.Count >= limit) return;
             remaining = interval;
-            for (int i = 0; i < count && living.Count < limit && waves.CanSpawnRegular; i++)
+            for (int i = 0; i < count && living.Count < limit; i++)
             {
                 Enemy prefab = null;
                 int valid = 0;
@@ -58,8 +58,7 @@ public class PortalManager : MonoBehaviour
                 Vector3 offset = Random.insideUnitCircle * 0.6f;
                 Enemy unit = Object.Instantiate(prefab, anchor.position + offset, Quaternion.identity);
                 unit.QuestSourcePrefab = prefab.gameObject;
-                unit.SetChaseTarget(waves.playerTarget);
-                waves.RegisterEnemy(unit);
+                unit.SetChaseTarget(player);
                 living.Add(unit);
             }
         }
@@ -68,22 +67,12 @@ public class PortalManager : MonoBehaviour
     [InspectorName("경찰서")] public Portal police = new Portal();
     [InspectorName("공장")] public Portal factory = new Portal();
     [InspectorName("연구소")] public Portal lab = new Portal();
-    private WaveSystem waves;
 
     private void Awake()
     {
-        waves = FindFirstObjectByType<WaveSystem>(FindObjectsInactive.Include);
         police.Initialize();
         factory.Initialize();
         lab.Initialize();
     }
 
-    private void Update()
-    {
-        if (!waves || !waves.IsWaveActive || !waves.playerTarget ||
-            BossEntranceSequence.IsPlaying || Time.deltaTime <= 0) return;
-        police.Tick(waves);
-        factory.Tick(waves);
-        lab.Tick(waves);
-    }
 }
