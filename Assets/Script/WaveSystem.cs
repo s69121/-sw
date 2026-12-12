@@ -198,7 +198,8 @@ public class WaveSystem : MonoBehaviour
         int enemy = LayerMask.NameToLayer(CityMap.EnemyLayer);
         if (playerLayer >= 0 && enemy >= 0) Physics2D.IgnoreLayerCollision(playerLayer, enemy, true);
         Enemy.SeparationEnabled = true;
-        waveRoutine = StartCoroutine(WaveRoutine());
+        if (!finalBossSpawnRequested && !FinalBossSpawned)
+            waveRoutine = StartCoroutine(WaveRoutine());
     }
 
     private bool MapReady => playerTarget != null;
@@ -375,21 +376,22 @@ public class WaveSystem : MonoBehaviour
         return FindFallbackSpawn(preferred);
     }
 
-    private IEnumerator SpawnBoss(Wave wave, int index)
+    private IEnumerator SpawnBoss(Wave wave, int index, BossEntranceSequence externalEntrance = null)
     {
         while (!MapReady) yield return null;
         Monster m = wave.monster[index];
         Enemy profile = m.enemyPrefab != null ? m.enemyPrefab.GetComponent<Enemy>() : null;
         if (profile != null && profile.IsFinalBoss && FinalBossSpawned) yield break;
         if (profile != null && profile.IsFinalBoss && !finalBossSpawnRequested &&
-            SurvivalTimeManager.Instance != null && SurvivalTimeManager.Instance.IsFinalBossPreparing) yield break;
+            SurvivalTimeManager.Instance != null) yield break;
         Vector3 spawnPosition = m.enemyPrefab.TryGetComponent<DemonKingBoss>(out _)
             ? GetMapCenterSpawnPosition()
             : GetScreenEdgePosition();
         Enemy boss = SpawnEnemy(wave, m, spawnPosition);
         if (boss is DemonKingBoss demonKing)
         {
-            if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
+            if (externalEntrance != null) entranceSequence = externalEntrance;
+            else if (entranceSequence == null) entranceSequence = gameObject.AddComponent<BossEntranceSequence>();
             yield return entranceSequence.Play(demonKing);
             yield break;
         }
@@ -400,10 +402,17 @@ public class WaveSystem : MonoBehaviour
     }
 
     // 구역 점거 등 외부 조건에서 기존 마왕 등장 연출과 처치 처리를 재사용한다.
-    public bool RequestFinalBossSpawn()
+    public bool RequestFinalBossSpawn(MonoBehaviour coroutineHost = null)
     {
         if (FinalBossSpawned || finalBossSpawnRequested || IsGameOver || IsCleared) return false;
-        if (waves == null || playerTarget == null || !isActiveAndEnabled) return false;
+        if (playerTarget == null)
+        {
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if (player != null) playerTarget = player.transform;
+        }
+        if (waves == null || playerTarget == null) return false;
+        MonoBehaviour host = isActiveAndEnabled ? this : coroutineHost;
+        if (host == null || !host.isActiveAndEnabled) return false;
         for (int i = waves.Length - 1; i >= 0; i--)
         {
             Wave wave = waves[i];
@@ -415,11 +424,17 @@ public class WaveSystem : MonoBehaviour
                 Enemy enemy = monster.enemyPrefab.GetComponent<Enemy>();
                 if (enemy == null || !enemy.IsFinalBoss) continue;
                 finalBossSpawnRequested = true;
-                if (waveRoutine != null) StopCoroutine(waveRoutine);
+                if (waveRoutine != null && isActiveAndEnabled) StopCoroutine(waveRoutine);
                 w = i;
                 InBreak = false;
                 Phase = WavePhase.Wave;
-                StartCoroutine(SpawnBoss(wave, j));
+                BossEntranceSequence sequence = null;
+                if (host != this)
+                {
+                    sequence = host.GetComponent<BossEntranceSequence>();
+                    if (sequence == null) sequence = host.gameObject.AddComponent<BossEntranceSequence>();
+                }
+                host.StartCoroutine(SpawnBoss(wave, j, sequence));
                 return true;
             }
         }

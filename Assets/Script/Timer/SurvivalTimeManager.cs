@@ -54,6 +54,8 @@ public class SurvivalTimeManager : MonoBehaviour
     public float FinalBossPreparationRemaining { get; private set; }
     public float FinalBossPreparationProgress => finalBossPreparationDuration > 0f
         ? Mathf.Clamp01(FinalBossPreparationRemaining / finalBossPreparationDuration) : 0f;
+    private bool finalBossRequestPending;
+    private float nextFinalBossWarningTime;
 
     private static bool InPortalBattle =>
         PortalSiegeManager.Instance && PortalSiegeManager.Instance.IsBoundaryLocked;
@@ -104,8 +106,11 @@ public class SurvivalTimeManager : MonoBehaviour
 
     private void Update()
     {
-        if (IsFinished && !IsFinalBossPreparing)
+        if (IsFinished)
+        {
+            TryRequestFinalBoss();
             return;
+        }
 
         if (waveSystem != null &&
             (waveSystem.IsGameOver ||
@@ -144,16 +149,7 @@ public class SurvivalTimeManager : MonoBehaviour
             FinalBossPreparationRemaining = Mathf.Max(0f, FinalBossPreparationRemaining - Time.deltaTime);
             if (FinalBossPreparationRemaining <= 0f)
             {
-                if (waveSystem == null || !waveSystem.RequestFinalBossSpawn())
-                {
-                    Debug.LogError("마왕 등장 실패: WaveSystem 또는 마왕 프리팹 설정을 확인하세요.");
-                    IsFinalBossPreparing = false;
-                    return;
-                }
-                IsFinalBossPreparing = false;
-                IsFinished = true;
-                IsNight = false;
-                OnDayNightChanged?.Invoke(false);
+                BeginFinalBoss();
                 return;
             }
         }
@@ -196,26 +192,52 @@ public class SurvivalTimeManager : MonoBehaviour
         if (IsFinished)
             return;
 
-        IsFinished = true;
-
         TotalRemaining = 0f;
         PhaseRemaining = 0f;
-
-        // 최종 보스전에서는 야간 디버프 해제
-        IsNight = false;
-
-        OnDayNightChanged?.Invoke(false);
-
-        Debug.Log("15분 종료 - 최종 보스 등장 요청");
+        BeginFinalBoss();
 
         OnTimeExpired?.Invoke();
 
         onFinalBossRequested?.Invoke();
 
-        // 인스펙터에 연결된 처리가 없으면 기존 마왕 등장 연출을 바로 사용
-        if ((onFinalBossRequested == null || onFinalBossRequested.GetPersistentEventCount() == 0) &&
-            waveSystem != null && !waveSystem.FinalBossSpawned)
-            waveSystem.RequestFinalBossSpawn();
+    }
+
+    private void BeginFinalBoss()
+    {
+        if (IsFinished) return;
+        IsFinished = true;
+        IsFinalBossPreparing = false;
+        FinalBossPreparationRemaining = 0f;
+        IsNight = false;
+        OnDayNightChanged?.Invoke(false);
+        finalBossRequestPending = true;
+        TryRequestFinalBoss();
+    }
+
+    private void TryRequestFinalBoss()
+    {
+        if (!finalBossRequestPending) return;
+        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>(FindObjectsInactive.Include);
+        if (waveSystem == null)
+        {
+            WarnFinalBossPending("씬에서 WaveSystem을 찾지 못했습니다.");
+            return;
+        }
+        if (waveSystem.FinalBossSpawned || waveSystem.IsGameOver || waveSystem.IsCleared)
+        {
+            finalBossRequestPending = false;
+            return;
+        }
+        if (IsPaused || BossEntranceSequence.IsPlaying) return;
+        if (waveSystem.RequestFinalBossSpawn(this)) finalBossRequestPending = false;
+        else WarnFinalBossPending("플레이어 또는 마왕 프리팹 설정을 확인하세요.");
+    }
+
+    private void WarnFinalBossPending(string reason)
+    {
+        if (Time.unscaledTime < nextFinalBossWarningTime) return;
+        nextFinalBossWarningTime = Time.unscaledTime + 5f;
+        Debug.LogWarning("마왕 등장 대기 중: " + reason, this);
     }
 
     // ==========================
