@@ -21,6 +21,11 @@ public sealed class PlayerMovement : MonoBehaviour
 
     // 적에게 둘러싸여 밀릴 때 벽을 통과해 튕겨 나가는 것 방지
     private int wallMask;
+    private const float WallGap = 0.05f;
+    private const float WallTolerance = 0.001f;
+    private Collider2D playerCollider;
+    private readonly Collider2D[] nearbyWalls = new Collider2D[16];
+    private ContactFilter2D wallFilter;
     private Vector2 lastSafePosition;
     private const float ExternalRepositionDistance = 0.2f;
 
@@ -42,6 +47,9 @@ public sealed class PlayerMovement : MonoBehaviour
         if (playerHealth == null)
             playerHealth = gameObject.AddComponent<PlayerHealth>();
         wallMask = LayerMask.GetMask("BuildingWall", "MapBounds");
+        playerCollider = GetComponent<Collider2D>();
+        wallFilter.SetLayerMask(wallMask);
+        wallFilter.useTriggers = false;
         lastSafePosition = body.position;
         RefreshEnemyTowerCollisions();
     }
@@ -51,7 +59,7 @@ public sealed class PlayerMovement : MonoBehaviour
     {
         get
         {
-            Collider2D col = GetComponent<Collider2D>();
+            Collider2D col = playerCollider;
             if (col == null) return Vector2.zero;
             Vector3 s = transform.lossyScale;
             return new Vector2(col.offset.x * s.x, col.offset.y * s.y);
@@ -173,10 +181,54 @@ public sealed class PlayerMovement : MonoBehaviour
         }
     }
 
+    private Vector2 PaddedSize => (Vector2)playerCollider.bounds.size + Vector2.one * (2f * WallGap);
+
+    // 외부 이동이나 물리 충돌로 이미 벽에 밀착한 경우에도 간격을 복구한다.
+    private void RestoreWallGap()
+    {
+        int count = Physics2D.OverlapBox(body.position + FeetOffset, PaddedSize, 0f, wallFilter, nearbyWalls);
+        for (int i = 0; i < count; i++)
+        {
+            ColliderDistance2D gap = playerCollider.Distance(nearbyWalls[i]);
+            if (gap.isValid && gap.distance <= WallGap)
+                body.position -= gap.normal * (WallGap - gap.distance + WallTolerance);
+        }
+        lastSafePosition = body.position;
+    }
+
+    private float LimitAxis(Vector2 center, Vector2 axis, float delta)
+    {
+        if (delta == 0f) return 0f;
+        Vector2 size = PaddedSize;
+        if (Physics2D.OverlapBox(center + axis * delta, size, 0f, wallFilter, nearbyWalls) == 0)
+            return delta;
+
+        float safe = 0f, blocked = delta;
+        for (int i = 0; i < 8 && Mathf.Abs(blocked - safe) > WallTolerance; i++)
+        {
+            float mid = (safe + blocked) * 0.5f;
+            if (Physics2D.OverlapBox(center + axis * mid, size, 0f, wallFilter, nearbyWalls) == 0)
+                safe = mid;
+            else
+                blocked = mid;
+        }
+        return safe;
+    }
+
+    private Vector2 LimitWallMovement(Vector2 destination)
+    {
+        Vector2 feet = body.position + FeetOffset;
+        Vector2 step = destination - body.position;
+        step.x = LimitAxis(feet, Vector2.right, step.x);
+        step.y = LimitAxis(feet + Vector2.right * step.x, Vector2.up, step.y);
+        return body.position + step;
+    }
+
     // 입력 방향과 속도로 플레이어를 이동함.
     private void FixedUpdate()
     {
         KeepInsideWalls();
+        RestoreWallGap();
         body.linearVelocity = Vector2.zero; // 적에게 밀린 반동 속도가 쌓이지 않게
 
         if (Time.time < stunnedUntil || (waveSystem != null && (waveSystem.IsGameOver || waveSystem.IsCleared)))
@@ -188,7 +240,6 @@ public sealed class PlayerMovement : MonoBehaviour
         if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
         float speedMultiplier = SurvivalTimeManager.NightEffectsActive ? Mathf.Clamp01(waveSpeedMultiplier) : 1f;
         Vector2 step = moveInput * moveSpeed * speedMultiplier * playerHealth.HitSpeedMultiplier * Time.fixedDeltaTime;
-        Collider2D playerCollider = GetComponent<Collider2D>();
         foreach (Enemy enemy in Enemy.ActiveEnemies)
         {
             if (enemy == null || enemy.health <= 0) continue;
@@ -209,12 +260,13 @@ public sealed class PlayerMovement : MonoBehaviour
         Vector2 destination = body.position + step;
         if (PortalSiegeManager.Instance)
             destination = PortalSiegeManager.Instance.Restrict(body.position, destination);
-        body.MovePosition(destination);
+        body.MovePosition(LimitWallMovement(destination));
     }
 
     public bool TryEnterPortalArea(Vector2 point)
     {
         if (Physics2D.OverlapCircle(point + FeetOffset, 0.5f, wallMask)) return false;
+        if (Physics2D.OverlapBox(point + FeetOffset, PaddedSize, 0f, wallMask)) return false;
         body.linearVelocity = Vector2.zero;
         lastSafePosition = body.position = point;
         transform.position = new Vector3(point.x, point.y, transform.position.z);
