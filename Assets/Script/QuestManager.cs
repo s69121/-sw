@@ -84,10 +84,9 @@ public sealed class QuestManager : MonoBehaviour
         if (!enabled || !holdWavesForTutorial) return;   // 퀘스트가 꺼져 있으면 풀어 줄 수 없으니 막지 않음
         int gate = WaveGateQuestIndex;
         if (gate < 0 || questIndex > gate) return;
-        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
-        if (waveSystem == null) return;
-        waveSystem.enabled = false;
-        HoldingWaves = true;
+        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>(FindObjectsInactive.Include);
+        if (waveSystem != null) waveSystem.enabled = false;   // 있으면 멈추고
+        HoldingWaves = true;                                  // WaveSystem이 없거나 꺼져 있어도 튜토리얼은 진행
     }
 
     // ───── 튜토리얼 건너뛰기 (TutorialSkipButton) ─────
@@ -646,6 +645,13 @@ public sealed class QuestManager : MonoBehaviour
     }
 
     private int lastPortalIndex = -1;
+
+    // maybeFinal 호환: 포탈 전투 시작 (AreaEntered 이벤트와 같음, 이미 시작했으면 무시)
+    public void BeginPortalSiege(string zoneName)
+    {
+        int i = PortalIndex(zoneName);
+        if (i >= 0 && !portalProgress[i].started) StartPortal(i);
+    }
 
     // 보스 처치와 상관없이 포탈을 안정화 처리 (아직 시작 안 한 포탈이면 시작부터 함)
     public void CapturePortal(string zoneName)
