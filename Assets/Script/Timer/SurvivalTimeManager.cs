@@ -91,14 +91,23 @@ public class SurvivalTimeManager : MonoBehaviour
         IsFinished = false;
     }
 
+
     private void Start()
     {
         if (waveSystem == null)
         {
             waveSystem =
-                FindAnyObjectByType<WaveSystem>();
+                FindAnyObjectByType<WaveSystem>(
+                    FindObjectsInactive.Include);
+        }
+
+        if (waveSystem == null)
+        {
+            Debug.LogError(
+                "WaveSystem을 찾을 수 없습니다.");
         }
     }
+
 
     private void Update()
     {
@@ -188,15 +197,18 @@ public class SurvivalTimeManager : MonoBehaviour
         onFinalBossRequested?.Invoke();
     }
 
+
     private void TryRequestFinalBoss()
     {
         if (!finalBossRequestPending)
             return;
 
+        // 비활성화된 WaveSystem까지 검색
         if (waveSystem == null)
         {
             waveSystem =
-                FindAnyObjectByType<WaveSystem>();
+                FindAnyObjectByType<WaveSystem>(
+                    FindObjectsInactive.Include);
         }
 
         if (waveSystem == null)
@@ -209,7 +221,6 @@ public class SurvivalTimeManager : MonoBehaviour
             return;
         }
 
-        // 이미 마왕이 등장했다면 종료
         if (waveSystem.FinalBossSpawned)
         {
             finalBossRequestPending = false;
@@ -220,7 +231,24 @@ public class SurvivalTimeManager : MonoBehaviour
             BossEntranceSequence.IsPlaying)
             return;
 
-        // 기존 WaveSystem의 마왕 소환 기능 사용
+        // 기존 웨이브 자동 실행 방지
+        waveSystem.useLegacyWaveSystem = false;
+
+        // 마왕 등장 시에만 WaveSystem 활성화
+        if (!waveSystem.gameObject.activeSelf)
+        {
+            waveSystem.gameObject.SetActive(true);
+
+            Debug.Log("WaveSystem 활성화 완료");
+        }
+
+        // 컴포넌트가 꺼져 있는 경우도 대비
+        if (!waveSystem.enabled)
+        {
+            waveSystem.enabled = true;
+        }
+
+        // 기존 마왕 소환 및 등장 연출 실행
         if (waveSystem.RequestFinalBossSpawn())
         {
             finalBossRequestPending = false;
@@ -228,6 +256,7 @@ public class SurvivalTimeManager : MonoBehaviour
             Debug.Log("마왕 소환 요청 성공");
         }
     }
+
 
 
     // ==========================

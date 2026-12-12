@@ -189,19 +189,42 @@ public class WaveSystem : MonoBehaviour
         StopAllCoroutines();
     }
 
+
     void Start()
     {
         if (playerTarget == null)
         {
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            if (player != null) playerTarget = player.transform;
+            GameObject player =
+                GameObject.FindGameObjectWithTag("Player");
+
+            if (player != null)
+                playerTarget = player.transform;
         }
-        int playerLayer = LayerMask.NameToLayer(CityMap.PlayerLayer);
-        int enemy = LayerMask.NameToLayer(CityMap.EnemyLayer);
-        if (playerLayer >= 0 && enemy >= 0) Physics2D.IgnoreLayerCollision(playerLayer, enemy, true);
+
+        int playerLayer =
+            LayerMask.NameToLayer(CityMap.PlayerLayer);
+
+        int enemy =
+            LayerMask.NameToLayer(CityMap.EnemyLayer);
+
+        if (playerLayer >= 0 && enemy >= 0)
+        {
+            Physics2D.IgnoreLayerCollision(
+                playerLayer, enemy, true);
+        }
+
         Enemy.SeparationEnabled = true;
-        waveRoutine = StartCoroutine(WaveRoutine());
+
+        // 기존 웨이브는 설정된 경우에만 실행
+        if (useLegacyWaveSystem &&
+            !finalBossSpawnRequested &&
+            !FinalBossSpawned)
+        {
+            waveRoutine =
+                StartCoroutine(WaveRoutine());
+        }
     }
+
 
     private bool MapReady => playerTarget != null;
 
@@ -402,31 +425,94 @@ public class WaveSystem : MonoBehaviour
     }
 
     // 구역 점거 등 외부 조건에서 기존 마왕 등장 연출과 처치 처리를 재사용한다.
+
     public bool RequestFinalBossSpawn()
     {
-        if (FinalBossSpawned || finalBossSpawnRequested || IsGameOver || IsCleared) return false;
-        if (waves == null || playerTarget == null || !isActiveAndEnabled) return false;
+        if (FinalBossSpawned ||
+            finalBossSpawnRequested ||
+            IsGameOver ||
+            IsCleared)
+            return false;
+
+        // 비활성화 상태에서 호출될 경우 대비
+        if (!isActiveAndEnabled)
+        {
+            Debug.LogWarning(
+                "WaveSystem이 비활성화 상태입니다.");
+            return false;
+        }
+
+        // Start 실행 이전에 호출될 경우 대비
+        if (playerTarget == null)
+        {
+            GameObject player =
+                GameObject.FindGameObjectWithTag("Player");
+
+            if (player != null)
+                playerTarget = player.transform;
+        }
+
+        if (playerTarget == null)
+        {
+            Debug.LogError("플레이어를 찾을 수 없습니다.");
+            return false;
+        }
+
+        if (waves == null || waves.Length == 0)
+        {
+            Debug.LogError("Waves 배열이 비어 있습니다.");
+            return false;
+        }
+
         for (int i = waves.Length - 1; i >= 0; i--)
         {
             Wave wave = waves[i];
-            if (wave == null || wave.monster == null) continue;
+
+            if (wave == null || wave.monster == null)
+                continue;
+
             for (int j = 0; j < wave.monster.Length; j++)
             {
                 Monster monster = wave.monster[j];
-                if (monster == null || monster.enemyPrefab == null) continue;
-                Enemy enemy = monster.enemyPrefab.GetComponent<Enemy>();
-                if (enemy == null || !enemy.IsFinalBoss) continue;
+
+                if (monster == null ||
+                    monster.enemyPrefab == null)
+                    continue;
+
+                Enemy enemy =
+                    monster.enemyPrefab.GetComponent<Enemy>();
+
+                if (enemy == null || !enemy.IsFinalBoss)
+                    continue;
+
                 finalBossSpawnRequested = true;
-                if (waveRoutine != null) StopCoroutine(waveRoutine);
+
+                if (waveRoutine != null)
+                {
+                    StopCoroutine(waveRoutine);
+                    waveRoutine = null;
+                }
+
                 w = i;
+
                 InBreak = false;
                 Phase = WavePhase.Wave;
+                waveStartTime = Time.time;
+
+                Debug.Log("기존 마왕 소환 및 등장 연출 시작");
+
                 StartCoroutine(SpawnBoss(wave, j));
+
                 return true;
             }
         }
+
+        Debug.LogError(
+            "Waves 배열에서 최종 보스 프리팹을 찾지 못했습니다.");
+
         return false;
     }
+
 
     Enemy SpawnEnemy(Wave wave, Monster m, Vector3 spawnPosition)
     {
