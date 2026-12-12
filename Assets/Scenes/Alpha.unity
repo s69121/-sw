@@ -6433,6 +6433,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaveAudioController
   waveSystem: {fileID: 178689487}
+  portalSiegeManager: {fileID: 0}
 --- !u!1 &245495435
 GameObject:
   m_ObjectHideFlags: 0

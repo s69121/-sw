@@ -54,6 +54,10 @@ public sealed class DemonKingBoss : Enemy
     }
 
     private Transform player;
+    private Collider2D playerCollider;
+    // 벽에 붙으면 몸 중심이 벽 안에 들어갈 수 있어 발 충돌체를 기준으로 추적한다.
+    private Vector3 PlayerPoint => playerCollider && playerCollider.isActiveAndEnabled
+        ? playerCollider.bounds.center : player.position;
     private SpriteRenderer body;
     private EnemyActionSound bossActionSound;
     private Vector3 waypoint;
@@ -64,7 +68,12 @@ public sealed class DemonKingBoss : Enemy
     private int wallMask;
     private readonly List<SpriteRenderer> attackEffects = new List<SpriteRenderer>();
 
-    public void SetBossTarget(Transform target) => player = target;
+    public void SetBossTarget(Transform target)
+    {
+        player = target;
+        playerCollider = target ? target.GetComponent<Collider2D>() : null;
+        nextNavigationTime = 0f;
+    }
 
     public void ApplyBossSlow(float amount, float duration)
     {
@@ -79,7 +88,7 @@ public sealed class DemonKingBoss : Enemy
         body = GetComponent<SpriteRenderer>();
         wallMask = LayerMask.GetMask(CityMap.BuildingWallLayer, CityMap.MapBoundsLayer);
         if (player == null)
-            player = GameObject.FindGameObjectWithTag("Player")?.transform;
+            SetBossTarget(GameObject.FindGameObjectWithTag("Player")?.transform);
 
         while (BossEntranceSequence.IsPlaying) yield return null;
 
@@ -200,24 +209,26 @@ public sealed class DemonKingBoss : Enemy
 
     private bool CanReleaseSword()
     {
-        return Vector2.Distance(transform.position, player.position) <= swordRange &&
-            Physics2D.Linecast(transform.position, player.position, wallMask).collider == null;
+        Vector3 target = PlayerPoint;
+        return Vector2.Distance(transform.position, target) <= swordRange &&
+            Physics2D.Linecast(transform.position, target, wallMask).collider == null;
     }
 
     private void MoveTowardPlayer()
     {
+        Vector3 target = PlayerPoint;
         if (Time.time >= nextNavigationTime)
         {
             nextNavigationTime = Time.time + 0.12f;
-            waypoint = EnemyNavigator.NextWaypoint(transform.position, player.position, wallCheckRadius, strict: true);
+            waypoint = EnemyNavigator.NextWaypoint(transform.position, target, wallCheckRadius, strict: true);
             waypoint.z = transform.position.z;
         }
 
         float speed = moveSpeed * (Time.time < slowedUntil ? 1f - movementSlow : 1f);
         Vector3 step = Vector3.MoveTowards(transform.position, waypoint, speed * Time.deltaTime) - transform.position;
         if (step.sqrMagnitude < 0.000001f) return;
-        if (Vector2.Distance(transform.position, player.position) <= playerAttackRange &&
-            Physics2D.Linecast(transform.position, player.position, wallMask).collider == null) return;
+        if (Vector2.Distance(transform.position, target) <= playerAttackRange &&
+            Physics2D.Linecast(transform.position, target, wallMask).collider == null) return;
         Vector3 before = transform.position;
         Vector3 position = EnemyNavigator.MoveAlongWalls(before, before + step, wallCheckRadius, wallMask);
         if (position == before)
@@ -250,11 +261,11 @@ public sealed class DemonKingBoss : Enemy
         for (int frame = 0; frame < Mathf.Max(1, bossAttackFrames.Length); frame++)
         {
             if (frame <= release && player != null)
-                Face(player.position - transform.position);
+                Face(PlayerPoint - transform.position);
             if (frame < bossAttackFrames.Length) body.sprite = bossAttackFrames[frame];
             if (frame == release && player != null)
             {
-                Vector2 direction = (player.position - transform.position).normalized;
+                Vector2 direction = (PlayerPoint - transform.position).normalized;
                 if (direction == Vector2.zero) direction = body.flipX ? Vector2.left : Vector2.right;
                 bossActionSound?.PlayAttackSound(player);
                 StartCoroutine(FlySwordWave(direction));
