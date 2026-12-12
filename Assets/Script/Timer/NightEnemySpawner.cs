@@ -102,11 +102,11 @@ public class NightEnemySpawner : MonoBehaviour
             waveSystem == null)
             return;
 
-        if (timeManager.IsFinished ||
+        bool finalBossBattle = waveSystem.FinalBossSpawned;
+        if ((!finalBossBattle && timeManager.IsFinished) ||
             !timeManager.HasStarted ||
             waveSystem.IsGameOver ||
-            waveSystem.IsCleared ||
-            waveSystem.FinalBossSpawned)
+            waveSystem.IsCleared)
             return;
 
         if (PauseManager.IsPaused ||
@@ -114,7 +114,7 @@ public class NightEnemySpawner : MonoBehaviour
             return;
 
         // 낮에는 스폰하지 않음
-        if (!timeManager.IsNight)
+        if (!finalBossBattle && !timeManager.IsNight)
         {
             wasNight = false;
             spawnTimer = 0f;
@@ -141,7 +141,7 @@ public class NightEnemySpawner : MonoBehaviour
         if (!waveSystem.CanSpawnRegular)
             return;
 
-        SpawnNightEnemy();
+        SpawnNightEnemy(finalBossBattle);
     }
 
     private int CountLivingEnemies()
@@ -198,14 +198,14 @@ public class NightEnemySpawner : MonoBehaviour
         spawnPool.Add(prefab);
     }
 
-    private void SpawnNightEnemy()
+    private void SpawnNightEnemy(bool allDirections)
     {
         BuildSpawnPool();
 
         if (spawnPool.Count == 0)
             return;
 
-        if (!TryGetSpawnPosition(out Vector3 position))
+        if (!TryGetSpawnPosition(allDirections, out Vector3 position))
             return;
 
         GameObject prefab = spawnPool[
@@ -235,7 +235,7 @@ public class NightEnemySpawner : MonoBehaviour
     }
 
     private bool TryGetSpawnPosition(
-        out Vector3 position)
+        bool allDirections, out Vector3 position)
     {
         position = Vector3.zero;
 
@@ -262,9 +262,9 @@ public class NightEnemySpawner : MonoBehaviour
 
         for (int i = 0; i < spawnAttempts; i++)
         {
-            float angle = Random.Range(
-                -spawnAngle * 0.5f,
-                spawnAngle * 0.5f);
+            float angle = allDirections
+                ? Random.Range(-180f, 180f)
+                : Random.Range(-spawnAngle * 0.5f, spawnAngle * 0.5f);
 
             Vector2 direction =
                 Quaternion.Euler(0f, 0f, angle)
