@@ -70,6 +70,9 @@ public class WaveTimerUI : MonoBehaviour
 
     private RectTransform totalTimerPanel;
     private RectTransform dayNightPanel;
+    private RectTransform portalPanel;
+    private TextMeshProUGUI portalTitle, portalHint, portalCounts;
+    private int shownDestroyed = -1, shownRemaining = -1;
 
     private void Start()
     {
@@ -79,6 +82,41 @@ public class WaveTimerUI : MonoBehaviour
         if (font == null) font = Resources.Load<TMP_FontAsset>("Fonts/NotoSansKR-SemiBold SDF");
         BuildCanvas();
         BuildDayNightPanel();
+        BuildPortalPanel();
+    }
+
+    private void BuildPortalPanel()
+    {
+        portalPanel = NewRect("PortalObjective", canvasRoot.transform);
+        Place(portalPanel, Vector2.up, new Vector2(18f, -topMargin), new Vector2(336f, 114f), Vector2.up);
+        var background = portalPanel.gameObject.AddComponent<Image>();
+        background.color = holoPanel;
+        background.raycastTarget = false;
+        BuildFrame(portalPanel);
+        portalTitle = NewText("Objective", portalPanel, "", 25f, holoWarn, TextAlignmentOptions.Left);
+        portalHint = NewText("Hint", portalPanel, "포탈을 부술수록 마왕이 약해집니다.", 17f, holoText, TextAlignmentOptions.Left);
+        portalCounts = NewText("Counts", portalPanel, "", 21f, holoText, TextAlignmentOptions.Left);
+        Place(portalTitle.rectTransform, Vector2.up, new Vector2(18f, -9f), new Vector2(300f, 35f), Vector2.up);
+        Place(portalHint.rectTransform, Vector2.up, new Vector2(18f, -44f), new Vector2(300f, 24f), Vector2.up);
+        Place(portalCounts.rectTransform, Vector2.up, new Vector2(18f, -72f), new Vector2(300f, 30f), Vector2.up);
+        portalPanel.gameObject.SetActive(false);
+    }
+
+    private void UpdatePortalPanel(PortalSiegeManager siege)
+    {
+        bool visible = siege && siege.TotalPortals > 0 && !timeManager.IsFinished &&
+            !(waveSystem && waveSystem.FinalBossSpawned);
+        if (portalPanel.gameObject.activeSelf != visible)
+            portalPanel.gameObject.SetActive(visible);
+        if (!visible) return;
+
+        int destroyed = siege.DestroyedPortals;
+        int remaining = siege.TotalPortals - destroyed;
+        if (shownDestroyed == destroyed && shownRemaining == remaining) return;
+        shownDestroyed = destroyed;
+        shownRemaining = remaining;
+        portalTitle.text = remaining == 0 ? "모든 포탈 파괴 완료" : "포탈을 부수세요";
+        portalCounts.text = $"파괴 {destroyed}개  /  남은 포탈 {remaining}개";
     }
 
     // ===================== 화면 구성 =====================
@@ -300,6 +338,9 @@ public class WaveTimerUI : MonoBehaviour
             return;
         }
 
+        var siege = PortalSiegeManager.Instance;
+        UpdatePortalPanel(siege);
+
         // 전체 15분 종료
         if (timeManager.IsFinished)
         {
@@ -327,7 +368,6 @@ public class WaveTimerUI : MonoBehaviour
         // 낮과 밤에 따라 두 UI 상자의 색상 변경
         ApplyDayNightTheme(night);
 
-        var siege = PortalSiegeManager.Instance;
         if (siege && siege.IsBoundaryLocked)
         {
             headline.color = night ? nightText : holoText;
@@ -511,6 +551,14 @@ public class WaveTimerUI : MonoBehaviour
 
         Color trackColor =
             night ? nightTrack : holoFrame;
+
+        if (portalPanel.gameObject.activeSelf)
+        {
+            ApplyPanelTheme(portalPanel, panelColor, frameColor, cornerColor, trackColor);
+            portalTitle.color = night ? nightCorner : holoWarn;
+            portalHint.color = night ? nightDim : holoText;
+            portalCounts.color = night ? nightText : holoText;
+        }
 
         // 전체 15분 카운트다운 상자
         ApplyPanelTheme(

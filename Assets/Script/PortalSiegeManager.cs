@@ -46,6 +46,8 @@ public sealed class PortalSiegeManager : MonoBehaviour
     public static event System.Action<string> AreaEntered, PortalDestroyed, AreaStabilized;
     public string ActiveZone => current?.zone;
     public int RemainingAttackers => upcoming.Count + attackers.Count;
+    public int TotalPortals { get; private set; }
+    public int DestroyedPortals { get; private set; }
 
     private Area Find(string zone)
     {
@@ -138,6 +140,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
         area.spawner = spawner;
         Enemy portal = area.portal;
         if (!portal) { area.cleared = true; return; }
+        TotalPortals++;
         portal.enabled = false;
         portal.GetComponent<Collider2D>().enabled = false;
         portal.PortalBroken += BeginSiege;
@@ -216,6 +219,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
 
     private void BeginSiege()
     {
+        DestroyedPortals++;
         second = true;
         current.edge.startColor = current.edge.endColor = Color.cyan;
         foreach (Group group in current.groups)
