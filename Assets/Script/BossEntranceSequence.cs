@@ -217,6 +217,7 @@ public class BossEntranceSequence : MonoBehaviour
             float distance = wall.collider != null ? Mathf.Max(0f, wall.distance - 0.15f) : walkDistance;
             if (distance <= bestDistance) continue;
             Vector3 candidate = start + (Vector3)(direction * distance);
+            if (PortalSiegeManager.BlocksEnemyEntry(start, candidate, boss.wallCheckRadius)) continue;
             CityMap map = CityMap.Instance;
             if (map != null && (!map.Contains(candidate) || map.IsEnemyBlocked(candidate))) continue;
             bestExit = candidate;

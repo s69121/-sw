@@ -327,21 +327,20 @@ public class WaveTimerUI : MonoBehaviour
         // 낮과 밤에 따라 두 UI 상자의 색상 변경
         ApplyDayNightTheme(night);
 
-        float pulse = 0.65f +
-            0.35f * Mathf.Abs(
-                Mathf.Sin(Time.unscaledTime * 3f));
-
-        // 전체 15분 카운트다운
-        if (timeManager.IsFinalBossPreparing)
+        var siege = PortalSiegeManager.Instance;
+        if (siege && siege.IsBoundaryLocked)
         {
-            ShowCountdown("마왕 출현까지 · 준비", timeManager.FinalBossPreparationRemaining, pulse);
-            SetGaugeProgress(timeManager.FinalBossPreparationProgress);
+            headline.color = night ? nightText : holoText;
+            headline.text = siege.IsSecondStage ? "습격을 버텨내세요" : "포탈을 부수세요";
         }
         else
         {
+            float pulse = 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f));
             ShowCountdown("마왕 출현까지", timeManager.TotalRemaining, pulse);
-            SetGaugeProgress(timeManager.TotalProgress);
         }
+
+        SetGaugeProgress(
+            timeManager.TotalProgress);
 
         // 낮과 밤 스프라이트 변경
         if (dayNightIcon != null)

@@ -186,7 +186,7 @@ public sealed class PlayerMovement : MonoBehaviour
             return;
         }
         if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
-        float speedMultiplier = SurvivalTimeManager.Instance != null && SurvivalTimeManager.Instance.IsNight ? Mathf.Clamp01(waveSpeedMultiplier) : 1f;
+        float speedMultiplier = SurvivalTimeManager.NightEffectsActive ? Mathf.Clamp01(waveSpeedMultiplier) : 1f;
         Vector2 step = moveInput * moveSpeed * speedMultiplier * playerHealth.HitSpeedMultiplier * Time.fixedDeltaTime;
         Collider2D playerCollider = GetComponent<Collider2D>();
         foreach (Enemy enemy in Enemy.ActiveEnemies)
@@ -206,7 +206,19 @@ public sealed class PlayerMovement : MonoBehaviour
                 step -= normal * Mathf.Max(0f, push - moved);
             }
         }
-        body.MovePosition(body.position + step);
+        Vector2 destination = body.position + step;
+        if (PortalSiegeManager.Instance)
+            destination = PortalSiegeManager.Instance.Restrict(body.position, destination);
+        body.MovePosition(destination);
+    }
+
+    public bool TryEnterPortalArea(Vector2 point)
+    {
+        if (Physics2D.OverlapCircle(point + FeetOffset, 0.5f, wallMask)) return false;
+        body.linearVelocity = Vector2.zero;
+        lastSafePosition = body.position = point;
+        transform.position = new Vector3(point.x, point.y, transform.position.z);
+        return true;
     }
 
     // 기절 시간 동안 이동 입력을 멈춤.
