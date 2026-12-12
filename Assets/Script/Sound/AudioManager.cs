@@ -43,7 +43,6 @@ public class AudioManager : MonoBehaviour
 
     private void Awake()
     {
-        sfxSource.ignoreListenerPause = true;
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -66,6 +65,7 @@ public class AudioManager : MonoBehaviour
         {
             sfxSource.playOnAwake = false;
             sfxSource.spatialBlend = 0f;
+            sfxSource.ignoreListenerPause = true;
         }
     }
 
