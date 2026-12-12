@@ -59,12 +59,24 @@ public sealed class TutorialGuide : MonoBehaviour
         {
             // 웨이브 목표 안내가 자막에 가려졌으면 자막이 끝난 뒤 (남은 시간으로) 다시 보여 줌
             waveTipUntil = 0f;
-            lastWaveTip = 0;
-            lastTimePhase = -1;
+            if (waveTipIsGoal) { pendingGoalTip ??= goalTemplate; waveTipIsGoal = false; }
+            else { lastWaveTip = 0; lastTimePhase = -1; }
         }
 
+        // 15분 시간 제한 안내 (시작 방송 → 첫 목표 → 안정화마다 다음 목표 → 5분 / 1분 경고)
+        CheckGoals();
         // 웨이브가 시작되면 잠깐 그 웨이브의 목표(버티기 / 보스 처치)를 TIP으로 보여 줌
         if (!subtitle) CheckWaveStart();
+        // 다른 TIP이 다 지나간 뒤에 목표 TIP을 이어서 보여 줌
+        if (!subtitle && pendingGoalTip != null && Time.unscaledTime >= waveTipUntil && !PauseManager.IsPaused)
+        {
+            goalTemplate = pendingGoalTip;
+            pendingGoalTip = null;
+            float remaining = SurvivalTimeManager.Instance != null ? SurvivalTimeManager.Instance.TotalRemaining : 0f;
+            waveTip = goalTemplate.Replace(ClockMark, Clock(remaining));
+            waveTipIsGoal = true;
+            waveTipUntil = Time.unscaledTime + book.waveTipSeconds;
+        }
         // 포탈 안정화 중이면 그 안내가 퀘스트 TIP보다 먼저
         string portalTip = quests != null ? quests.CurrentPortalTip : null;
         string tip = Time.unscaledTime < waveTipUntil ? waveTip : portalTip ?? quest?.tip;
@@ -108,6 +120,87 @@ public sealed class TutorialGuide : MonoBehaviour
     private int lastTimePhase = -1;   // 0 = 낮, 1 = 밤, 2 = 마왕 준비, 3 = 마왕 등장
     private bool timeStarted;
 
+    // ───────── 15분 시간 제한 안내 ─────────
+    private bool goalStarted, warned5, warned1;
+    private int lastStabilized = -1;
+    private string pendingGoalTip, goalTemplate;
+    private bool waveTipIsGoal;
+
+    private void CheckGoals()
+    {
+        SurvivalTimeManager time = SurvivalTimeManager.Instance;
+        QuestManager quests = QuestManager.Instance;
+        if (book == null || time == null || quests == null || !time.HasStarted || QuestManager.HoldingWaves) return;
+        if (PauseManager.IsPaused || BossEntranceSequence.IsPlaying) return;
+        bool over = time.IsFinished || time.IsFinalBossPreparing;
+        int done = quests.StabilizedCount, total = quests.StabilizeTotal;
+
+        if (!goalStarted)
+        {
+            goalStarted = true;
+            lastStabilized = done;
+            if (over) return;
+            int minutes = Mathf.Max(1, Mathf.RoundToInt(time.TotalRemaining / 60f));
+            int prep = Mathf.CeilToInt(time.FinalBossPreparationDuration);
+            StorySubtitles.Play(Format(book.timerStartRadio, minutes, prep));
+            pendingGoalTip = book.firstGoalTip;
+            // 이미 5분 / 1분 아래에서 시작했으면 그 경고는 생략
+            warned5 = time.TotalRemaining <= 300f;
+            warned1 = time.TotalRemaining <= 60f;
+            return;
+        }
+
+        // 포탈을 하나 안정화할 때마다 다음 목표 (3곳을 다 하면 마왕 준비 TIP이 이어받음)
+        if (done != lastStabilized)
+        {
+            lastStabilized = done;
+            string next = NextZone(quests);
+            if (next != null && done < total && !over && !string.IsNullOrWhiteSpace(book.nextGoalTip))
+                pendingGoalTip = SafeFormat(book.nextGoalTip, next, ClockMark);   // 남은 시간은 실제로 보여 줄 때 채움
+        }
+
+        if (over) return;
+        int left = Mathf.Max(0, total - done);
+        if (!warned5 && time.TotalRemaining <= 300f) { warned5 = true; if (left > 0) StorySubtitles.Play(Format(book.fiveMinutesRadio, left)); }
+        if (!warned1 && time.TotalRemaining <= 60f) { warned1 = true; StorySubtitles.Play(Format(book.oneMinuteRadio, left)); }
+    }
+
+    // 아직 안정화하지 않은 구역 중 퀘스트 목록에서 가장 앞에 있는 곳 (경찰서 → 공장 → 연구소)
+    private static string NextZone(QuestManager quests)
+    {
+        if (quests.Portals == null) return null;
+        foreach (var p in quests.Portals)
+            if (p != null && !string.IsNullOrEmpty(p.zoneName) && !quests.IsPortalCaptured(p.zoneName)) return p.zoneName;
+        return null;
+    }
+
+    private const string ClockMark = "\u0001";
+
+    private static string Clock(float seconds)
+    {
+        int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
+        return $"{s / 60}:{s % 60:00}";
+    }
+
+    private static string SafeFormat(string format, params object[] args)
+    {
+        try { return string.Format(format, args); }
+        catch (System.FormatException) { return format; }
+    }
+
+    // 방송 대사의 {0}을 채운 복사본
+    private static StoryBook.Scene Format(StoryBook.Scene scene, params object[] args)
+    {
+        if (scene == null || scene.lines == null) return scene;
+        var lines = new StoryBook.Line[scene.lines.Length];
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var l = scene.lines[i];
+            lines[i] = l == null ? null : new StoryBook.Line(l.speaker, SafeFormat(l.text, args), l.effect, l.seconds);
+        }
+        return new StoryBook.Scene(lines);
+    }
+
     // 새 시간 진행(15분, 낮·밤 반복): 낮/밤이 바뀔 때, 마왕 준비·등장 때 TIP
     private bool CheckTimePhase()
     {
@@ -127,6 +220,10 @@ public sealed class TutorialGuide : MonoBehaviour
         if (first && phase == 0) return true;   // 시작하자마자 낮 TIP은 생략 (퀘스트 TIP이 먼저)
 
         string format = phase switch { 0 => book.dayTip, 1 => book.nightTip, 2 => book.finalBossPrepTip, _ => book.finalBossTip };
+        // 마왕이 나왔는데 안정화 못 한 포탈이 남아 있으면 "남은 구역에 들어갈 수 없음"을 덧붙임
+        var qm = QuestManager.Instance;
+        if (phase == 3 && qm != null && qm.StabilizedCount < qm.StabilizeTotal && !string.IsNullOrWhiteSpace(book.finalBossClosedTip))
+            format += book.finalBossClosedTip;
         if (string.IsNullOrWhiteSpace(format)) return true;
         int seconds = Mathf.CeilToInt(time.FinalBossPreparationRemaining);
         try { waveTip = string.Format(format, seconds); }

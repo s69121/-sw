@@ -377,6 +377,9 @@ public sealed class QuestManager : MonoBehaviour
         else tracker.Tick(Time.unscaledDeltaTime);
 
         if (UpdateQuestNotice()) return;
+        // 남은 시간 / 포탈 진행 줄이 바뀌면 (1초마다) 퀘스트창을 다시 그림
+        string goal = GoalLine();
+        if (goal != lastGoalLine) { lastGoalLine = goal; dirty = true; }
         if (!dirty) return;
         dirty = false;
 
@@ -388,12 +391,12 @@ public sealed class QuestManager : MonoBehaviour
         }
         if (questIndex >= quests.Length)
         {
-            tracker.Show("퀘스트", "모든 퀘스트 완료");
+            tracker.Show("퀘스트", lastGoalLine + "모든 퀘스트 완료");
             return;
         }
 
         string title = string.IsNullOrWhiteSpace(quest?.title) ? "퀘스트" : quest.title;
-        tracker.Show($"{questIndex + 1}/{quests.Length}  {title}", Describe(quest) + RewardLine(quest));
+        tracker.Show($"{questIndex + 1}/{quests.Length}  {title}", lastGoalLine + Describe(quest) + RewardLine(quest));
     }
 
     // ===================== 현상금 (반복 보상) =====================
@@ -932,6 +935,18 @@ public sealed class QuestManager : MonoBehaviour
                 : $"\n<color=#ff8a8a>○ {StabilizeEffects[i]} 안 됨</color>");
         }
         if (done < StabilizeTotal) body.Append("\n<color=#cccccc>안정화하지 못한 포탈만큼 마왕이 강합니다</color>");
+    }
+
+    // 퀘스트창 맨 위에 항상 보이는 시간 제한 줄: "마왕 출현까지 12:34 · 포탈 1/3"
+    // 튜토리얼 중이거나 시간이 흐르기 전, 마왕 준비·등장 뒤에는 비움 (그때는 최종 결전 칸이 대신 보여 줌)
+    private string lastGoalLine = "";
+    private string GoalLine()
+    {
+        SurvivalTimeManager time = SurvivalTimeManager.Instance;
+        if (time == null || !time.HasStarted || HoldingWaves || time.IsFinished || time.IsFinalBossPreparing) return "";
+        int s = Mathf.Max(0, Mathf.CeilToInt(time.TotalRemaining));
+        string color = s <= 60 ? "#ff6a6a" : s <= 300 ? "#ffb35a" : "#ffe0b0";
+        return $"<color={color}>마왕 출현까지 {s / 60}:{s % 60:00} · 포탈 {StabilizedCount}/{StabilizeTotal}</color>\n";
     }
 
     // 다음에 안정화하면 생길 마왕 약화 (진입 안내 등에서 사용). 다 했으면 null

@@ -29,7 +29,7 @@ public sealed class EndingWatcher : MonoBehaviour
     }
 
     private void Start() =>
-        waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>();
+        waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>(FindObjectsInactive.Include);
 
     private void Update()
     {

@@ -186,6 +186,26 @@ public class StoryBook : ScriptableObject
     [Tooltip("15분이 끝나 마왕이 나타날 때")]
     [TextArea(1, 3)] public string finalBossTip =
         "<color=#ff6a6a>마왕</color>이 나타났습니다! 안정화하지 못한 포탈만큼 마왕이 강합니다.";
+    [Tooltip("마왕이 나타났을 때 아직 안정화하지 못한 포탈이 있으면 위 TIP 뒤에 붙는 문장")]
+    [TextArea(1, 3)] public string finalBossClosedTip =
+        " 남은 포탈 구역에는 더 이상 들어갈 수 없습니다.";
+
+    [Header("시간 제한 안내 (15분 동안 순서대로 알려 줌)")]
+    [Tooltip("튜토리얼이 끝나 시간이 흐르기 시작할 때 방송. {0} = 남은 시간(분), {1} = 전 구역 점거 후 마왕 준비 시간(초, SurvivalTimeManager)")]
+    public Scene timerStartRadio = new Scene(
+        L(Radio, "마왕 출현까지 {0}분. 그 전에 자재를 모으고 포탈 세 곳을 제거하십시오. 세 곳을 모두 제거하면 {1}초 뒤 마왕이 나타납니다."));
+    [Tooltip("시작 방송 뒤 TIP")]
+    [TextArea(1, 3)] public string firstGoalTip =
+        "<color=#ffb35a>M</color> 지도에서 <color=#ff6a6a>포탈</color> 위치를 확인하세요. 자재를 모으며 가까운 구역부터 안정화하세요.";
+    [Tooltip("포탈을 하나 안정화할 때마다 TIP. {0} = 다음 구역, {1} = 남은 시간(분:초)")]
+    [TextArea(1, 3)] public string nextGoalTip =
+        "다음 목표: <color=#ff6a6a>{0}</color> 포탈 제거 · 마왕 출현까지 <color=#ffb35a>{1}</color>";
+    [Tooltip("남은 시간 5분 방송. {0} = 남은 포탈 수")]
+    public Scene fiveMinutesRadio = new Scene(
+        L(Radio, "마왕 출현까지 5분. 아직 남은 포탈 {0}곳. 마왕이 나타나면 포탈 구역에 들어갈 수 없습니다."));
+    [Tooltip("남은 시간 1분 방송. {0} = 남은 포탈 수")]
+    public Scene oneMinuteRadio = new Scene(
+        L(Radio, "마왕 출현까지 1분. 곧 포탈 구역이 닫힙니다. 타워를 지어 대비하십시오."));
 
     [Header("(예전) 웨이브 시작 TIP - 시간 진행(SurvivalTimeManager)이 없을 때만 사용")]
     [Tooltip("웨이브 목표 TIP이 떠 있는 시간(초). 그동안은 퀘스트 TIP 대신 보여 줌")]

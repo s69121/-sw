@@ -86,7 +86,10 @@ public sealed class CityAccessProgression : MonoBehaviour
         var siege = PortalSiegeManager.Instance;
         if (siege && siege.TryGetBoundary(position, out var zone))
         {
-            ShowPrompt("[F] " + zone + " 진입 · 포탈을 제거하고 안정화할 때까지 나갈 수 없음" + NextEffectLine());
+            // 마왕이 나온 뒤에는 문구만 바뀜 (진입 막기는 아직 없음: F를 누르면 그대로 들어감)
+            ShowPrompt(FinalBossOut()
+                ? "<color=#ff6a6a>[진입 불가]</color> 마왕 출현으로 " + zone + " 균열이 닫혔습니다"
+                : "[F] " + zone + " 진입 · 포탈을 제거하고 안정화할 때까지 나갈 수 없음" + NextEffectLine());
             if (interact)
             {
                 if (siege.Enter(player)) Notify(zone + " 진입 · 포탈을 파괴하세요" + NextEffectLine());
@@ -108,6 +111,13 @@ public sealed class CityAccessProgression : MonoBehaviour
     {
         notification = message;
         notificationUntil = Time.unscaledTime + 2.75f;
+    }
+
+    private WaveSystem waves;
+    private bool FinalBossOut()
+    {
+        if (waves == null) waves = FindAnyObjectByType<WaveSystem>(FindObjectsInactive.Include);
+        return waves != null && waves.FinalBossSpawned;
     }
 
     private void ShowPrompt(string message)

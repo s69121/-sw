@@ -28,7 +28,7 @@ public sealed class StoryDirector : MonoBehaviour
 
     private void Start()
     {
-        waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>();
+        waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>(FindObjectsInactive.Include);
         book = StoryBook.Get();
     }
 
@@ -181,66 +181,36 @@ public sealed class StoryDirector : MonoBehaviour
             if (!b.appeared && !dead && !BossEntranceSequence.IsPlaying)
             {
                 b.appeared = true;
-                if (b.portal != null)
-                {
-                    // 포탈 보스: 아래 CheckPortalAppear에서 구역 보스가 다 모이면. 이미 따로 말하기로 했으면 바로
-                    if (portalSplit.Contains(b.portal)) Speak(b);
-                    else if (!portalFirstSeen.ContainsKey(b.portal)) portalFirstSeen[b.portal] = Time.time;
-                }
+                if (b.portal != null) PortalBossAppeared(b);
                 else if (b.lines == null) { }
                 else if (b.final) StartCoroutine(FinalBossDialogue(b.lines.onAppear));   // 마왕: 멈추고 대화창
                 else Speak(b);
             }
             if (!dead) continue;
-            // 연구소처럼 보스가 여럿인 포탈에서 다 모이기 전에 하나가 쓰러지면, 남은 보스는 각자 등장 대사
-            if (b.portal != null && !portalLinesPlayed.Contains(b.portal)) Split(b.portal, b);
             // 최종 보스가 쓰러지면 엔딩(EndingWatcher)이 이어받음
             if (!b.final && b.lines != null) StorySubtitles.Play(b.lines.onDefeated, true);
             bosses.RemoveAt(i);
         }
-
-        CheckPortalAppear();
     }
 
     // ───── 포탈 보스 등장 대사 ─────
-    // 포탈 2단계 습격의 중간보스(PortalSiegeManager 설정: 지금은 공장 = 거인, 연구소 = 네크로맨서 + 거인, 경찰서 = 없음)가
-    // 모두 나타나면 대사가 나옴. 대사는 StoryBook '포탈 보스 등장 대사' (비어 있으면 각 보스의 등장 대사를 이어서). 포탈마다 한 번만.
-    // 보스가 여럿인데 다 모이기 전에 하나가 쓰러지거나 20초가 지나면, 각자 자기 등장 대사를 함.
-    private void CheckPortalAppear()
+    // 포탈 2단계 습격의 중간보스는 나타나는 즉시 자기 '등장' 대사를 함.
+    // 단, 연구소처럼 보스가 여럿인 포탈에서 마지막 보스가 나올 때 앞의 보스가 아직 살아 있으면
+    // 그 구역의 '포탈 보스 등장 대사'(함께 하는 대사)를 대신 보여 줌. 포탈마다 한 번만.
+    private void PortalBossAppeared(TrackedBoss b)
     {
-        if (BossEntranceSequence.IsPlaying) return;
-        foreach (var b in bosses.ToArray())
+        QuestManager.PortalQuest portal = b.portal;
+        StoryBook.Scene together = book.FindPortal(portal.zoneName)?.onAllAppear;
+        bool several = portal.bosses != null && portal.bosses.Length > 1;
+        if (several && together != null && !together.IsEmpty &&
+            !portalLinesPlayed.Contains(portal) && AllPortalBossesAppeared(portal))
         {
-            QuestManager.PortalQuest portal = b.portal;
-            if (portal == null || !b.appeared || portalLinesPlayed.Contains(portal)) continue;
-            if (!AllPortalBossesAppeared(portal))
-            {
-                // 습격은 한 마리씩 나오므로, 먼저 나온 보스가 너무 오래 기다리면 각자 등장 대사
-                if (portalFirstSeen.TryGetValue(portal, out float since) && Time.time - since > PortalWaitSeconds)
-                    Split(portal, null);
-                continue;
-            }
             portalLinesPlayed.Add(portal);
             foreach (var t in bosses) if (t.portal == portal) t.spoke = true;
-
-            StoryBook.Scene scene = book.FindPortal(portal.zoneName)?.onAllAppear;
-            if (scene == null || scene.IsEmpty) scene = JoinBossAppearLines(portal);
-            if (scene != null && !scene.IsEmpty) StorySubtitles.Play(scene, true);
+            StorySubtitles.Play(together, true);
+            return;
         }
-    }
-
-    private const float PortalWaitSeconds = 20f;
-    private readonly HashSet<QuestManager.PortalQuest> portalSplit = new HashSet<QuestManager.PortalQuest>();
-    private readonly Dictionary<QuestManager.PortalQuest, float> portalFirstSeen = new Dictionary<QuestManager.PortalQuest, float>();
-
-    // 이 포탈의 보스는 이제부터 각자 등장 대사 (함께 나오는 대사는 쓰지 않음)
-    private void Split(QuestManager.PortalQuest portal, TrackedBoss except)
-    {
-        portalLinesPlayed.Add(portal);
-        portalSplit.Add(portal);
-        foreach (var t in bosses)
-            if (t != except && t.portal == portal && t.appeared && !t.spoke && t.enemy != null && t.enemy.health > 0f)
-                Speak(t);
+        Speak(b);
     }
 
     private static void Speak(TrackedBoss b)
@@ -258,7 +228,8 @@ public sealed class StoryDirector : MonoBehaviour
         {
             if (slot == null) continue;
             TrackedBoss match = bosses.Find(t => t.appeared && !used.Contains(t) && t.portal == portal &&
-                                                 t.enemy != null && QuestManager.IsSameEnemy(t.enemy, slot));
+                                                 t.enemy != null && t.enemy.health > 0f &&
+                                                 QuestManager.IsSameEnemy(t.enemy, slot));
             if (match == null) return false;
             used.Add(match);
         }
