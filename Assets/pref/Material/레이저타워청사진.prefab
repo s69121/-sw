@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 6231930529490725857}
   - component: {fileID: -6245285652120252954}
   m_Layer: 0
-  m_Name: "\ub808\uc774\uc800\ud0c0\uc6cc\uccad\uc0ac\uc9c4"
+  m_Name: "\uB808\uC774\uC800\uD0C0\uC6CC\uCCAD\uC0AC\uC9C4"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -79,8 +79,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: 594309317
+  m_SortingLayer: 15
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -7412104607985652906, guid: 9a82e5a8f94bfc745a266bdff4a5421c, type: 3}
