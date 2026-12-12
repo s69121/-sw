@@ -36604,7 +36604,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2a17adf715584dddb70717f4a970a104, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  moveSpeed: 20
+  moveSpeed: 3.5
   waveSpeedMultiplier: 0.5
 --- !u!212 &465117682
 SpriteRenderer:
