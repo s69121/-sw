@@ -171,6 +171,28 @@ public class StoryBook : ScriptableObject
     public Scene tutorialTracked = new Scene(
         L(Me, "단말기에 신호가 잡힌다... 이 근처인가."));
 
+    [Header("연구소 - 연구 일지 (F로 읽기, 스페이스/클릭으로 넘김)")]
+    public string journalTitle = "연구 일지";
+    [Tooltip("한 칸 = 한 장. <color=#hex>글자</color> 로 색을 바꿀 수 있음")]
+    [TextArea(3, 8)]
+    public string[] journalPages =
+    {
+        "<color=#7a3b1c>3월 12일</color>\n" +
+        "코코로의 검사 결과가 나왔다. 길어야 1년.\n" +
+        "의사는 더 이상 방법이 없다고 했다.\n" +
+        "…방법이 없다면, 만들면 된다.",
+
+        "<color=#7a3b1c>7월 3일</color>\n" +
+        "신이라면 어떤 병이든 고칠 수 있다.\n" +
+        "그래서 신을 만들기로 했다. 탑의 설계를 마쳤다.\n" +
+        "코코로는 아무것도 모른다. 그걸로 됐다.",
+
+        "<color=#7a3b1c>날짜 없음</color>\n" +
+        "하늘에 균열이 열렸다. 그 너머의 무언가가 탑을 노린다.\n" +
+        "신은 하나뿐이어야 한다고… 그들은 그렇게 말했다.\n" +
+        "멈출 수 없다. 거의 다 왔다, 코코로.",
+    };
+
     [Header("웨이브 시작 TIP (TIP 상자에 잠깐 표시)")]
     [Tooltip("웨이브 목표 TIP이 떠 있는 시간(초). 그동안은 퀘스트 TIP 대신 보여 줌")]
     [Min(1f)] public float waveTipSeconds = 9f;

@@ -34,6 +34,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
 
     public static PortalSiegeManager Instance { get; private set; }
     public bool IsBoundaryLocked => current != null;
+    public bool IsDefending(Enemy portal) => current != null && !second && current.portal == portal;
     public bool IsSecondStage => second;
 
     // Only block approaches from outside the active boundary. Use the enemy's
@@ -49,6 +50,8 @@ public sealed class PortalSiegeManager : MonoBehaviour
         return after < radius * radius && after < before;
     }
     public PortalManager portals;
+    [SerializeField] private bool trackZoneProgress;
+    public bool TracksZone(string zone) => trackZoneProgress && current != null && current.zone == zone;
     [InspectorName("경찰서")] public Area police = new Area(34, -62);
     [InspectorName("공장")] public Area factory = new Area(-62, 2);
     [InspectorName("연구소")] public Area lab = new Area(34, 34);
@@ -130,6 +133,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
         current.portal.enabled = true;
         current.portal.GetComponent<Collider2D>().enabled = true;
         current.edge.startColor = current.edge.endColor = Color.red;
+        if (trackZoneProgress) QuestManager.Instance?.BeginPortalSiege(current.zone);
         return true;
     }
 
@@ -209,8 +213,14 @@ public sealed class PortalSiegeManager : MonoBehaviour
             second = false;
             current.cleared = true;
             current.edge.enabled = false;
+            string completedZone = current.zone;
             current = null;
             messageUntil = Time.time + 3;
+            if (trackZoneProgress)
+            {
+                SurvivalTimeManager.Instance?.AddCapturedZone();
+                QuestManager.Instance?.CapturePortal(completedZone);
+            }
         }
     }
 

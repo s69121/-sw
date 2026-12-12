@@ -642,6 +642,12 @@ public sealed class QuestManager : MonoBehaviour
     private int lastPortalIndex = -1;
 
     // 보스 처치와 상관없이 포탈을 안정화 처리 (아직 시작 안 한 포탈이면 시작부터 함)
+    public void BeginPortalSiege(string zoneName)
+    {
+        int i = PortalIndex(zoneName);
+        if (i >= 0 && !portalProgress[i].started) StartPortal(i);
+    }
+
     public void CapturePortal(string zoneName)
     {
         int i = PortalIndex(zoneName);
@@ -730,6 +736,7 @@ public sealed class QuestManager : MonoBehaviour
             PortalProgress p = portalProgress[i];
             Enemy[] bosses = portals[i]?.bosses;
             if (!p.started || p.captured || bosses == null) continue;
+            if (PortalSiegeManager.Instance?.TracksZone(portals[i].zoneName) == true) continue;
 
             bool counted = false;
             for (int b = 0; b < bosses.Length && b < p.killed.Length; b++)
@@ -800,7 +807,8 @@ public sealed class QuestManager : MonoBehaviour
             }
 
             body.Append($"{portal.zoneName} 포탈 안정화");
-            Enemy[] bosses = portal.bosses ?? Array.Empty<Enemy>();
+            Enemy[] bosses = PortalSiegeManager.Instance?.TracksZone(portal.zoneName) == true
+                ? Array.Empty<Enemy>() : portal.bosses ?? Array.Empty<Enemy>();
             if (bosses.Length == 0) body.Append("\n포탈을 지키는 적을 물리치세요");
             for (int b = 0; b < bosses.Length; b++)
             {

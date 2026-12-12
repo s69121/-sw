@@ -9,6 +9,9 @@ public class PortalManager : MonoBehaviour
         [InspectorName("포탈 위치")] public Transform anchor;
         [InspectorName("최대 체력"), Min(1)] public float health = 500;
         [InspectorName("출현할 적 (무작위 선택)")] public Enemy[] enemies;
+        [InspectorName("파괴 전 적 출현 반경"), Min(0f)]
+        [Tooltip("포탈 중심에서 적이 생성될 수 있는 최대 거리(월드 단위). 0이면 중심에서만 출현합니다.")]
+        public float spawnRadius = 0.6f;
         [InspectorName("첫 출현 대기 (초)"), Min(0)] public float delay = 5;
         [InspectorName("출현 간격 (초)"), Min(0.1f)] public float interval = 15;
         [InspectorName("한 번에 출현할 수"), Min(1)] public int count = 1;
@@ -39,13 +42,18 @@ public class PortalManager : MonoBehaviour
         {
             if (!target || !target.gameObject.activeInHierarchy || target.health <= 0 || target.CombatEnded ||
                 enemies == null || enemies.Length == 0) return;
+            // An entered portal runs independently of the regular wave and its cleanup.
+            var siege = PortalSiegeManager.Instance;
+            bool inSiege = siege && siege.IsDefending(target);
+            if (!inSiege && !waves.IsWaveActive) return;
             remaining -= Time.deltaTime;
             if (remaining > 0) return;
             living.RemoveAll(e => !e || e.CombatEnded || e.health <= 0);
-            if (living.Count >= limit || !waves.CanSpawnRegular) return;
+            if (living.Count >= limit) return;
             remaining = interval;
-            for (int i = 0; i < count && living.Count < limit && waves.CanSpawnRegular; i++)
+            for (int i = 0; i < count && living.Count < limit; i++)
             {
+                if (!inSiege && !waves.CanSpawnRegular) break;
                 Enemy prefab = null;
                 int valid = 0;
                 foreach (Enemy candidate in enemies)
@@ -55,11 +63,11 @@ public class PortalManager : MonoBehaviour
                     if (Random.Range(0, ++valid) == 0) prefab = candidate;
                 }
                 if (!prefab) return;
-                Vector3 offset = Random.insideUnitCircle * 0.6f;
+                Vector3 offset = Random.insideUnitCircle * Mathf.Max(0f, spawnRadius);
                 Enemy unit = Object.Instantiate(prefab, anchor.position + offset, Quaternion.identity);
                 unit.QuestSourcePrefab = prefab.gameObject;
                 unit.SetChaseTarget(waves.playerTarget);
-                waves.RegisterEnemy(unit);
+                if (!inSiege) waves.RegisterEnemy(unit);
                 living.Add(unit);
             }
         }
@@ -69,6 +77,24 @@ public class PortalManager : MonoBehaviour
     [InspectorName("공장")] public Portal factory = new Portal();
     [InspectorName("연구소")] public Portal lab = new Portal();
     private WaveSystem waves;
+
+#if UNITY_EDITOR
+    private void OnDrawGizmosSelected()
+    {
+        using (new UnityEditor.Handles.DrawingScope(Color.cyan))
+        {
+            DrawSpawnRadius(police);
+            DrawSpawnRadius(factory);
+            DrawSpawnRadius(lab);
+        }
+    }
+
+    private static void DrawSpawnRadius(Portal portal)
+    {
+        if (portal == null || !portal.anchor || portal.spawnRadius <= 0f) return;
+        UnityEditor.Handles.DrawWireDisc(portal.anchor.position, Vector3.forward, portal.spawnRadius);
+    }
+#endif
 
     private void Awake()
     {
@@ -80,7 +106,7 @@ public class PortalManager : MonoBehaviour
 
     private void Update()
     {
-        if (!waves || !waves.IsWaveActive || !waves.playerTarget ||
+        if (!waves || waves.IsGameOver || waves.IsCleared || !waves.playerTarget ||
             BossEntranceSequence.IsPlaying || Time.deltaTime <= 0) return;
         police.Tick(waves);
         factory.Tick(waves);
