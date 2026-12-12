@@ -241,12 +241,18 @@ public sealed class QuestManager : MonoBehaviour
     {
         tracker?.SetVisible(true);
         MaterialMapTracker.Tracked += OnItemTracked;
+        PortalSiegeManager.AreaEntered += OnSiegeEntered;
+        PortalSiegeManager.AreaStabilized += OnSiegeStabilized;
+        PortalSiegeManager.PortalDestroyed += OnSiegePortalDestroyed;
     }
 
     private void OnDisable()
     {
         tracker?.SetVisible(false);
         MaterialMapTracker.Tracked -= OnItemTracked;
+        PortalSiegeManager.AreaEntered -= OnSiegeEntered;
+        PortalSiegeManager.AreaStabilized -= OnSiegeStabilized;
+        PortalSiegeManager.PortalDestroyed -= OnSiegePortalDestroyed;
     }
 
     private void Update()
@@ -607,7 +613,7 @@ public sealed class QuestManager : MonoBehaviour
 
     private sealed class PortalProgress
     {
-        public bool started, captured;
+        public bool started, captured, portalBroken;
         public bool[] killed = Array.Empty<bool>();
         public float doneUntil;
         public int order;   // 몇 개째로 안정화했는지 (1부터)
@@ -677,7 +683,44 @@ public sealed class QuestManager : MonoBehaviour
         portalProgress = resized;
     }
 
-    // Update에서 호출: 플레이어가 아직 시작 안 한 포탈 구역에 들어왔는지
+    // ───── 포탈 전투(PortalSiegeManager) 연결 ─────
+    // 경계 앞에서 F로 진입 → 긴급 퀘스트 시작 / 포탈 파괴 → 2단계 습격 / 습격을 다 막으면 → 안정화 완료
+    // 그 구역이 PortalSiegeManager에 있으면 '지키는 보스'는 그쪽 2단계 습격의 중간보스로 자동으로 맞춤
+    private static PortalSiegeManager Siege => PortalSiegeManager.Instance;
+    private bool SiegeManages(PortalQuest portal) => portal != null && Siege != null && Siege.HasArea(portal.zoneName);
+
+    private void OnSiegeEntered(string zone)
+    {
+        int i = PortalIndex(zone);
+        if (i >= 0 && !portalProgress[i].started) StartPortal(i);
+        dirty = true;
+    }
+
+    private void OnSiegePortalDestroyed(string zone)
+    {
+        int i = PortalIndex(zone);
+        if (i >= 0) portalProgress[i].portalBroken = true;
+        AudioManager.Instance?.PlayItemPickup();
+    }
+
+    private void OnSiegeStabilized(string zone) => CapturePortal(zone);
+
+    // 그 구역 포탈이 아직 살아 있는지 (M 지도 포탈 표시용). 포탈 전투가 없으면 안정화 전까지 살아 있는 것으로 봄
+    public bool IsPortalStanding(string zoneName)
+    {
+        if (!TryGetPortal(zoneName, out PortalQuest portal, out PortalProgress p) || p.captured) return false;
+        return !SiegeManages(portal) || Siege.IsPortalAlive(zoneName);
+    }
+
+    // 포탈 위치 (QuestManager '포탈' 칸 → 없으면 PortalSiegeManager의 포탈)
+    public Transform PortalTransform(PortalQuest portal)
+    {
+        if (portal == null) return null;
+        if (portal.portal != null) return portal.portal;
+        return Siege != null ? Siege.PortalOf(portal.zoneName) : null;
+    }
+
+    // Update에서 호출: 플레이어가 아직 시작 안 한 포탈 구역에 들어왔는지 (포탈 전투가 맡은 구역은 F 진입 때 시작)
     private void UpdatePortalEntry()
     {
         EnsurePortalProgress();
@@ -688,7 +731,8 @@ public sealed class QuestManager : MonoBehaviour
         for (int i = 0; i < portals.Length; i++)
         {
             PortalQuest portal = portals[i];
-            if (portal == null || portalProgress[i].started || !TryGetZone(portal.zoneName, out Rect zone)) continue;
+            if (portal == null || portalProgress[i].started || SiegeManages(portal) ||
+                !TryGetZone(portal.zoneName, out Rect zone)) continue;
             if (DistanceToRect(player.position, zone) <= portal.radius) StartPortal(i);
         }
     }
@@ -696,8 +740,10 @@ public sealed class QuestManager : MonoBehaviour
     private void StartPortal(int i)
     {
         PortalProgress p = portalProgress[i];
+        if (SiegeManages(portals[i])) portals[i].bosses = Siege.BossesOf(portals[i].zoneName).ToArray();
         p.started = true;
         p.captured = false;
+        p.portalBroken = false;
         p.killed = new bool[portals[i].bosses?.Length ?? 0];
         lastPortalIndex = i;
         AudioManager.Instance?.PlayItemPickup();
@@ -717,13 +763,16 @@ public sealed class QuestManager : MonoBehaviour
                 if (r?.item != null && r.amount > 0) pendingRewards.Add(new InventorySlot(r.item, r.amount));
         nextRewardAttempt = 0f;
         AudioManager.Instance?.PlayItemPickup();
+        // 마왕 약화(DemonKingBoss)·야간 몬스터 종류(NightEnemySpawner)·마왕 등장 준비는 이 수를 봄
+        SurvivalTimeManager.Instance?.SetCapturedZoneCount(StabilizedCount);
+        dirty = true;
         PortalCaptured?.Invoke(portals[i]);
     }
 
     // RecordEnemyDefeat에서 호출: 진행 중인 포탈의 보스면 처치 표시 (같은 보스가 2마리면 1마리씩 따로 셈)
     private void RecordPortalBossDefeat(Enemy enemy)
     {
-        if (enemy == null) return;
+        if (enemy == null || enemy.SummonedByFinalBoss) return;   // 마왕이 부른 중간보스는 포탈과 상관없음
         EnsurePortalProgress();
         for (int i = 0; i < portals.Length; i++)
         {
@@ -741,7 +790,8 @@ public sealed class QuestManager : MonoBehaviour
             }
             if (!counted) continue;
             dirty = true;
-            if (Array.TrueForAll(p.killed, k => k)) CapturePortal(i);
+            // 포탈 전투가 맡은 구역은 습격을 다 막아야(AreaStabilized) 안정화
+            if (!SiegeManages(portals[i]) && Array.TrueForAll(p.killed, k => k)) CapturePortal(i);
             return;   // 한 번 죽은 적은 한 포탈에만 인정
         }
     }
@@ -801,11 +851,31 @@ public sealed class QuestManager : MonoBehaviour
 
             body.Append($"{portal.zoneName} 포탈 안정화");
             Enemy[] bosses = portal.bosses ?? Array.Empty<Enemy>();
-            if (bosses.Length == 0) body.Append("\n포탈을 지키는 적을 물리치세요");
-            for (int b = 0; b < bosses.Length; b++)
+            bool siege = SiegeManages(portal);
+            if (siege)
             {
-                bool dead = b < p.killed.Length && p.killed[b];
-                body.Append($"\n{BossName(bosses[b])} 처치  {(dead ? 1 : 0)}/1");
+                // 1단계: 포탈 파괴 → 2단계: 습격(중간보스 포함)을 모두 막기
+                body.Append($"\n1. 포탈 파괴  {(p.portalBroken ? 1 : 0)}/1");
+                for (int b = 0; b < bosses.Length; b++)
+                {
+                    bool dead = b < p.killed.Length && p.killed[b];
+                    body.Append($"\n2. {BossName(bosses[b])} 처치  {(dead ? 1 : 0)}/1");
+                }
+                if (p.portalBroken && Siege.ActiveZone == portal.zoneName)
+                    body.Append($"\n2. 습격 막기  남은 적 {Siege.RemainingAttackers}");
+                else if (!p.portalBroken)
+                    body.Append("\n2. 포탈을 부수면 습격이 시작됩니다");
+                if (Siege.ActiveZone == portal.zoneName)
+                    body.Append($"\n<color=#ff9a6a>안정화 전까지 {portal.zoneName} 밖으로 나갈 수 없음</color>");
+            }
+            else
+            {
+                if (bosses.Length == 0) body.Append("\n포탈을 지키는 적을 물리치세요");
+                for (int b = 0; b < bosses.Length; b++)
+                {
+                    bool dead = b < p.killed.Length && p.killed[b];
+                    body.Append($"\n{BossName(bosses[b])} 처치  {(dead ? 1 : 0)}/1");
+                }
             }
             // 이번에 안정화하면 생길 마왕 약화 (몇 개째인지로 정해짐)
             int nextOrder = StabilizedCount + 1;
@@ -816,11 +886,50 @@ public sealed class QuestManager : MonoBehaviour
         }
 
         string title = body.Length == 0 ? null : anyActive ? "긴급 퀘스트" : "긴급 퀘스트 완료!";
+
+        // 진행 중인 포탈이 없을 때: 마왕 등장 준비 중이거나 마왕전이면 '마왕 약화 현황'을 보여 줌
+        if (title == null && FinalBossInfoNeeded())
+        {
+            title = "최종 결전";
+            AppendDemonKingStatus(body);
+        }
+
         string key = title == null ? null : title + "\n" + body;
         if (key == urgentShown) return;
         urgentShown = key;
         tracker.ShowUrgent(title, title == null ? null : body.ToString());
     }
+
+    // ───── 마왕 약화 안내 ─────
+    private bool FinalBossInfoNeeded()
+    {
+        if (StabilizeEffects.Count == 0) return false;
+        SurvivalTimeManager time = SurvivalTimeManager.Instance;
+        if (time != null && time.IsFinalBossPreparing) return true;
+        if (waveSystem == null) waveSystem = FindAnyObjectByType<WaveSystem>();
+        return waveSystem != null && waveSystem.FinalBossSpawned && !waveSystem.IsCleared && !waveSystem.IsGameOver;
+    }
+
+    //   마왕 약화 2/3
+    //   ● 중간보스 소환 봉인
+    //   ● 흡혈 봉인
+    //   ○ 방어막 제거 안 됨
+    private void AppendDemonKingStatus(StringBuilder body)
+    {
+        int done = StabilizedCount;
+        body.Append($"마왕 약화  {done}/{StabilizeTotal}");
+        for (int i = 0; i < StabilizeEffects.Count; i++)
+        {
+            bool on = i < done;
+            body.Append(on
+                ? $"\n<color=#7dfc8a>● {StabilizeEffects[i]}</color>"
+                : $"\n<color=#ff8a8a>○ {StabilizeEffects[i]} 안 됨</color>");
+        }
+        if (done < StabilizeTotal) body.Append("\n<color=#cccccc>안정화하지 못한 포탈만큼 마왕이 강합니다</color>");
+    }
+
+    // 다음에 안정화하면 생길 마왕 약화 (진입 안내 등에서 사용). 다 했으면 null
+    public string NextStabilizeEffect => StabilizeEffect(StabilizedCount + 1);
 
     private static string PortalRewardText(PortalQuest portal)
     {

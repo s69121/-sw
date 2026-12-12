@@ -5,7 +5,6 @@ using UnityEngine;
 //   설계도             : 항상 (퀘스트·튜토리얼 설정과 상관없이 맵의 모든 설계도)
 //   재료 획득 퀘스트   : 아직 덜 모은 재료. 지도/제작창에서 위치 표시를 켠 재료가 그중 하나면 그 재료만
 //   아이템 획득 퀘스트 : 해당 아이템
-//   연구 일지 : 읽기 전까지 강조
 [DisallowMultipleComponent]
 public sealed class TutorialPickupGlow : MonoBehaviour
 {
@@ -46,10 +45,6 @@ public sealed class TutorialPickupGlow : MonoBehaviour
     {
         wanted.Clear();
         strong.Clear();
-
-        ResearchJournal journal = ResearchJournal.Instance;
-        if (journal != null && journal.isActiveAndEnabled && !journal.Read)
-            AddStrong(journal.GetComponent<SpriteRenderer>());
 
         // 설계도는 퀘스트·튜토리얼 설정과 상관없이 항상 빛나게 함
         foreach (ItemPickup p in Pickups())

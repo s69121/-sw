@@ -51,7 +51,81 @@ public sealed class MapDangerOverlay : MonoBehaviour
             badge.SetAsLastSibling();
         }
 
+        UpdatePortalMarkers(ui, qm);
         UpdateStabilizeList(ui, qm);
+    }
+
+    // ───── 포탈 위치: 보라·빨강 소용돌이 고리 (포탈이 부서지거나 안정화하면 사라짐) ─────
+    private const float PortalMarkerSize = 22f;
+    private static readonly Color PortalColor = new Color(0.86f, 0.36f, 1f, 1f);
+    private readonly Dictionary<QuestManager.PortalQuest, Image> portalMarkers = new Dictionary<QuestManager.PortalQuest, Image>();
+    private Sprite portalSprite;
+
+    private void UpdatePortalMarkers(MapUIManager ui, QuestManager qm)
+    {
+        float beat = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
+        foreach (QuestManager.PortalQuest portal in qm.Portals)
+        {
+            if (portal == null) continue;
+            Transform target = qm.PortalTransform(portal);
+            bool show = target != null && qm.IsPortalStanding(portal.zoneName);
+            portalMarkers.TryGetValue(portal, out Image marker);
+            if (!show)
+            {
+                if (marker != null && marker.gameObject.activeSelf) marker.gameObject.SetActive(false);
+                continue;
+            }
+            if (marker == null)
+            {
+                marker = new GameObject("Portal Marker " + portal.zoneName, typeof(RectTransform)).AddComponent<Image>();
+                marker.rectTransform.SetParent(ui.mapPanel.transform, false);
+                marker.rectTransform.anchorMin = marker.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                marker.sprite = PortalSprite();
+                marker.raycastTarget = false;
+                var outline = marker.gameObject.AddComponent<Outline>();   // 설계도 핀·건물 위에서도 잘 보이게
+                outline.effectColor = new Color(0.08f, 0f, 0.1f, 0.95f);
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+                portalMarkers[portal] = marker;
+            }
+            if (!marker.gameObject.activeSelf) marker.gameObject.SetActive(true);
+            marker.rectTransform.anchoredPosition = ui.WorldToMapUI(target.position);
+            marker.rectTransform.sizeDelta = Vector2.one * PortalMarkerSize * Mathf.Lerp(0.92f, 1.12f, beat);
+            marker.rectTransform.localEulerAngles = new Vector3(0f, 0f, -Time.unscaledTime * 60f);
+            marker.color = Color.Lerp(PortalColor, new Color(1f, 0.35f, 0.3f, 1f), beat * 0.6f);
+            marker.rectTransform.SetAsLastSibling();
+        }
+    }
+
+    // 11 x 11 픽셀 소용돌이 고리 (흰색, Image 색으로 칠함)
+    private Sprite PortalSprite()
+    {
+        if (portalSprite != null) return portalSprite;
+        string[] rows =
+        {
+            "...XXXXX...",
+            "..XX...XXX.",
+            ".XX......XX",
+            "XX..XXX...X",
+            "X..XX.XX..X",
+            "X..X...X..X",
+            "X..XX..X..X",
+            "X...XXX..XX",
+            "XX......XX.",
+            ".XXX...XX..",
+            "...XXXXX...",
+        };
+        int size = rows.Length;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp,
+        };
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                tex.SetPixel(x, size - 1 - y, rows[y][x] == 'X' ? Color.white : Color.clear);
+        tex.Apply();
+        portalSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        return portalSprite;
     }
 
     // ───── 포탈 안정화 목록: 오른쪽 '안내' 칸 바로 아래 ─────

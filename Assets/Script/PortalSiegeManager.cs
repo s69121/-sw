@@ -36,6 +36,40 @@ public sealed class PortalSiegeManager : MonoBehaviour
     public bool IsBoundaryLocked => current != null;
     public bool IsSecondStage => second;
 
+    // ── 퀘스트(QuestManager 포탈 안정화)·대사 연결용 ──
+    // 구역 진입(경계 잠김) / 포탈 파괴(2단계 시작) / 습격 종료(안정화 완료, 경계 해제). 인자 = 구역 이름
+    public static event System.Action<string> AreaEntered, PortalDestroyed, AreaStabilized;
+    public string ActiveZone => current?.zone;
+    public int RemainingAttackers => upcoming.Count + attackers.Count;
+
+    private Area Find(string zone)
+    {
+        if (areas == null) return null;
+        foreach (Area area in areas) if (area.zone == zone) return area;
+        return null;
+    }
+
+    public bool HasArea(string zone) => Find(zone) != null;
+    public bool IsAreaCleared(string zone) => Find(zone)?.cleared ?? false;
+    public Transform PortalOf(string zone) => Find(zone)?.portal ? Find(zone).portal.transform : null;
+    public bool IsPortalAlive(string zone)
+    {
+        Enemy portal = Find(zone)?.portal;
+        return portal && portal.health > 0 && !portal.CombatEnded;
+    }
+
+    // 2단계 습격에 나오는 중간보스 (설정 순서대로, 같은 보스가 여러 마리면 그만큼)
+    public List<Enemy> BossesOf(string zone)
+    {
+        var list = new List<Enemy>();
+        Area area = Find(zone);
+        if (area?.groups == null) return list;
+        foreach (Group group in area.groups)
+            if (group != null && group.prefab && group.prefab.IsMidBoss)
+                for (int i = 0; i < group.count; i++) list.Add(group.prefab);
+        return list;
+    }
+
     // Only block approaches from outside the active boundary. Use the enemy's
     // existing clearance if the boundary closes while it is already touching it.
     public static bool BlocksEnemyEntry(Vector2 from, Vector2 to, float radius)
@@ -78,6 +112,9 @@ public sealed class PortalSiegeManager : MonoBehaviour
         Setup(lab, "연구소", portals.lab.Target);
         Instance = this;
     }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetEvents() => AreaEntered = PortalDestroyed = AreaStabilized = null;
 
     private void OnDestroy()
     {
@@ -130,6 +167,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
         current.portal.enabled = true;
         current.portal.GetComponent<Collider2D>().enabled = true;
         current.edge.startColor = current.edge.endColor = Color.red;
+        AreaEntered?.Invoke(current.zone);
         return true;
     }
 
@@ -173,6 +211,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
         nextSpawn = Time.time;
         if (current.materialRate > 1 && upcoming.Count > 0 && MaterialSpawner.Instance)
             MaterialSpawner.Instance.SpawnPortalBonus(current.zone, current.portal.transform.position, current.materialRadius);
+        PortalDestroyed?.Invoke(current.zone);
     }
 
     public bool TryGetBonus(string zone, out Vector2 center, out float radius, out float rate)
@@ -209,8 +248,10 @@ public sealed class PortalSiegeManager : MonoBehaviour
             second = false;
             current.cleared = true;
             current.edge.enabled = false;
+            string zone = current.zone;
             current = null;
             messageUntil = Time.time + 3;
+            AreaStabilized?.Invoke(zone);
         }
     }
 

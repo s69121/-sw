@@ -18,7 +18,7 @@ public sealed class StoryDirector : MonoBehaviour
     private sealed class TrackedBoss
     {
         public Enemy enemy;
-        public bool appeared, final;
+        public bool appeared, final, spoke;
         public StoryBook.BossLines lines;
         public QuestManager.PortalQuest portal;   // 포탈을 지키는 보스면 그 포탈 (구역 보스가 다 모이면 대사)
     }
@@ -38,8 +38,42 @@ public sealed class StoryDirector : MonoBehaviour
     private StoryBook.Scene pendingRadio;
     private float pendingRadioAt;
 
-    private void OnEnable() => QuestManager.PortalCaptured += OnPortalStabilized;
-    private void OnDisable() => QuestManager.PortalCaptured -= OnPortalStabilized;
+    private void OnEnable()
+    {
+        QuestManager.PortalCaptured += OnPortalStabilized;
+        PortalSiegeManager.AreaEntered += OnPortalEntered;
+    }
+
+    private void OnDisable()
+    {
+        QuestManager.PortalCaptured -= OnPortalStabilized;
+        PortalSiegeManager.AreaEntered -= OnPortalEntered;
+    }
+
+    // 경계 앞에서 F로 포탈 구역에 들어갔을 때
+    private void OnPortalEntered(string zone)
+    {
+        if (book == null) book = StoryBook.Get();
+        StoryBook.Scene scene = book?.FindPortal(zone)?.onEnter;
+        if (scene != null && !scene.IsEmpty) StorySubtitles.Play(scene, true);
+    }
+
+    // ───── 밤 시작 대사 (새 시간 진행: SurvivalTimeManager의 낮·밤) ─────
+    private int nightCount;
+    private bool wasNight;
+
+    private void CheckNightStart()
+    {
+        SurvivalTimeManager time = SurvivalTimeManager.Instance;
+        bool night = time.HasStarted && time.IsNight && !time.IsFinished;
+        if (night && !wasNight && !BossEntranceSequence.IsPlaying)
+        {
+            nightCount++;
+            int i = nightCount - 1;
+            if (book.nightStart != null && i < book.nightStart.Length) StorySubtitles.Play(book.nightStart[i]);
+        }
+        if (!BossEntranceSequence.IsPlaying) wasNight = night;
+    }
 
     private void OnPortalStabilized(QuestManager.PortalQuest portal)
     {
@@ -65,8 +99,9 @@ public sealed class StoryDirector : MonoBehaviour
         if (waves == null || (!waves.IsCleared && !waves.IsGameOver)) CheckBosses();
         if (waves == null || waves.IsCleared || waves.IsGameOver) return;
 
-        // 밤 시작: 웨이브 알림 연출이 끝나고 전투가 시작된 뒤
-        if (waves.Phase == WaveSystem.WavePhase.Wave && waves.CurrentWave != lastNight && !BossEntranceSequence.IsPlaying)
+        // 밤 시작: 시간 진행(SurvivalTimeManager)이 있으면 그 낮·밤을, 없으면 예전 웨이브 번호를 따름
+        if (SurvivalTimeManager.Instance != null) CheckNightStart();
+        else if (waves.Phase == WaveSystem.WavePhase.Wave && waves.CurrentWave != lastNight && !BossEntranceSequence.IsPlaying)
         {
             lastNight = waves.CurrentWave;
             int i = lastNight - 1;
@@ -133,8 +168,9 @@ public sealed class StoryDirector : MonoBehaviour
             {
                 enemy = e,
                 final = e.IsFinalBoss,
-                lines = book.FindBoss(e.DisplayName),
-                portal = QuestManager.Instance != null ? QuestManager.Instance.ActivePortalFor(e) : null,
+                // 마왕이 불러낸 중간보스는 대사 없음 (30초마다 같은 대사가 반복되지 않게)
+                lines = e.SummonedByFinalBoss ? null : book.FindBoss(e.DisplayName),
+                portal = QuestManager.Instance != null && !e.SummonedByFinalBoss ? QuestManager.Instance.ActivePortalFor(e) : null,
             });
         }
 
@@ -145,12 +181,19 @@ public sealed class StoryDirector : MonoBehaviour
             if (!b.appeared && !dead && !BossEntranceSequence.IsPlaying)
             {
                 b.appeared = true;
-                if (b.portal != null) { }                                                    // 포탈 보스: 아래 CheckPortalAppear에서 구역 보스가 다 모이면
+                if (b.portal != null)
+                {
+                    // 포탈 보스: 아래 CheckPortalAppear에서 구역 보스가 다 모이면. 이미 따로 말하기로 했으면 바로
+                    if (portalSplit.Contains(b.portal)) Speak(b);
+                    else if (!portalFirstSeen.ContainsKey(b.portal)) portalFirstSeen[b.portal] = Time.time;
+                }
                 else if (b.lines == null) { }
                 else if (b.final) StartCoroutine(FinalBossDialogue(b.lines.onAppear));   // 마왕: 멈추고 대화창
-                else StorySubtitles.Play(b.lines.onAppear, true);
+                else Speak(b);
             }
             if (!dead) continue;
+            // 연구소처럼 보스가 여럿인 포탈에서 다 모이기 전에 하나가 쓰러지면, 남은 보스는 각자 등장 대사
+            if (b.portal != null && !portalLinesPlayed.Contains(b.portal)) Split(b.portal, b);
             // 최종 보스가 쓰러지면 엔딩(EndingWatcher)이 이어받음
             if (!b.final && b.lines != null) StorySubtitles.Play(b.lines.onDefeated, true);
             bosses.RemoveAt(i);
@@ -160,22 +203,50 @@ public sealed class StoryDirector : MonoBehaviour
     }
 
     // ───── 포탈 보스 등장 대사 ─────
-    // 경찰서(거인) / 공장(네크로맨서)은 그 보스가 나타나면, 연구소(거인 + 네크로맨서)는 둘 다 나타나면 대사가 나옴.
-    // 대사는 StoryBook '포탈 보스 등장 대사' (비어 있으면 각 보스의 등장 대사를 이어서). 포탈마다 한 번만.
-    // 보스를 누가 소환하든 (지금 WaveSystem / 나중의 새 웨이브 시스템) Enemy.ActiveEnemies에 들어오면 동작함.
+    // 포탈 2단계 습격의 중간보스(PortalSiegeManager 설정: 지금은 공장 = 거인, 연구소 = 네크로맨서 + 거인, 경찰서 = 없음)가
+    // 모두 나타나면 대사가 나옴. 대사는 StoryBook '포탈 보스 등장 대사' (비어 있으면 각 보스의 등장 대사를 이어서). 포탈마다 한 번만.
+    // 보스가 여럿인데 다 모이기 전에 하나가 쓰러지거나 20초가 지나면, 각자 자기 등장 대사를 함.
     private void CheckPortalAppear()
     {
         if (BossEntranceSequence.IsPlaying) return;
-        foreach (var b in bosses)
+        foreach (var b in bosses.ToArray())
         {
             QuestManager.PortalQuest portal = b.portal;
-            if (portal == null || !b.appeared || portalLinesPlayed.Contains(portal) || !AllPortalBossesAppeared(portal)) continue;
+            if (portal == null || !b.appeared || portalLinesPlayed.Contains(portal)) continue;
+            if (!AllPortalBossesAppeared(portal))
+            {
+                // 습격은 한 마리씩 나오므로, 먼저 나온 보스가 너무 오래 기다리면 각자 등장 대사
+                if (portalFirstSeen.TryGetValue(portal, out float since) && Time.time - since > PortalWaitSeconds)
+                    Split(portal, null);
+                continue;
+            }
             portalLinesPlayed.Add(portal);
+            foreach (var t in bosses) if (t.portal == portal) t.spoke = true;
 
             StoryBook.Scene scene = book.FindPortal(portal.zoneName)?.onAllAppear;
             if (scene == null || scene.IsEmpty) scene = JoinBossAppearLines(portal);
             if (scene != null && !scene.IsEmpty) StorySubtitles.Play(scene, true);
         }
+    }
+
+    private const float PortalWaitSeconds = 20f;
+    private readonly HashSet<QuestManager.PortalQuest> portalSplit = new HashSet<QuestManager.PortalQuest>();
+    private readonly Dictionary<QuestManager.PortalQuest, float> portalFirstSeen = new Dictionary<QuestManager.PortalQuest, float>();
+
+    // 이 포탈의 보스는 이제부터 각자 등장 대사 (함께 나오는 대사는 쓰지 않음)
+    private void Split(QuestManager.PortalQuest portal, TrackedBoss except)
+    {
+        portalLinesPlayed.Add(portal);
+        portalSplit.Add(portal);
+        foreach (var t in bosses)
+            if (t != except && t.portal == portal && t.appeared && !t.spoke && t.enemy != null && t.enemy.health > 0f)
+                Speak(t);
+    }
+
+    private static void Speak(TrackedBoss b)
+    {
+        b.spoke = true;
+        if (b.lines?.onAppear != null && !b.lines.onAppear.IsEmpty) StorySubtitles.Play(b.lines.onAppear, true);
     }
 
     // 포탈의 보스 칸마다, 나타난(살아 있는) 보스가 하나씩 있는지 (같은 보스가 2칸이면 2마리 필요)

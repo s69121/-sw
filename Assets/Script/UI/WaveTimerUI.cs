@@ -333,14 +333,20 @@ public class WaveTimerUI : MonoBehaviour
             headline.color = night ? nightText : holoText;
             headline.text = siege.IsSecondStage ? "습격을 버텨내세요" : "포탈을 부수세요";
         }
+        else if (timeManager.IsFinalBossPreparing)
+        {
+            float pulse = 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f));
+            ShowCountdown("마왕 출현까지 · 준비", timeManager.FinalBossPreparationRemaining, pulse);
+        }
         else
         {
             float pulse = 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f));
             ShowCountdown("마왕 출현까지", timeManager.TotalRemaining, pulse);
         }
 
-        SetGaugeProgress(
-            timeManager.TotalProgress);
+        SetGaugeProgress(timeManager.IsFinalBossPreparing
+            ? timeManager.FinalBossPreparationProgress
+            : timeManager.TotalProgress);
 
         // 낮과 밤 스프라이트 변경
         if (dayNightIcon != null)

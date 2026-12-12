@@ -63,6 +63,8 @@ public class StoryBook : ScriptableObject
         public string zoneName;
         [Tooltip("그 구역 포탈의 보스가 모두 나타났을 때 (자동 자막). 비우면 각 보스의 '등장' 대사를 차례로 보여 줌")]
         public Scene onAllAppear = new Scene();
+        [Tooltip("경계 앞에서 F로 그 구역에 들어갔을 때 (자동 자막). 비우면 없음")]
+        public Scene onEnter = new Scene();
     }
 
     static Line L(string speaker, string text, float seconds = 0f) => new Line(speaker, text, Effect.None, seconds);
@@ -171,7 +173,21 @@ public class StoryBook : ScriptableObject
     public Scene tutorialTracked = new Scene(
         L(Me, "단말기에 신호가 잡힌다... 이 근처인가."));
 
-    [Header("웨이브 시작 TIP (TIP 상자에 잠깐 표시)")]
+    [Header("낮·밤 TIP (SurvivalTimeManager 시간 진행, TIP 상자에 잠깐 표시)")]
+    [Tooltip("밤이 시작될 때")]
+    [TextArea(1, 3)] public string nightTip =
+        "<color=#ff6a6a>밤</color>에는 괴물이 몰려오고 이동이 느려집니다. 타워 곁에서 버티세요!";
+    [Tooltip("낮이 시작될 때")]
+    [TextArea(1, 3)] public string dayTip =
+        "<color=#ffb35a>낮</color>입니다. 포탈 구역(경찰서·공장·연구소)에 들어가 <color=#ffb35a>안정화</color>하면 마왕이 약해집니다.";
+    [Tooltip("포탈 3곳을 모두 안정화해 마왕 등장 준비가 시작될 때. {0} = 남은 시간(초)")]
+    [TextArea(1, 3)] public string finalBossPrepTip =
+        "모든 포탈을 안정화했습니다! <color=#ff6a6a>마왕</color>이 {0}초 뒤에 나타납니다. 타워를 지어 두세요.";
+    [Tooltip("15분이 끝나 마왕이 나타날 때")]
+    [TextArea(1, 3)] public string finalBossTip =
+        "<color=#ff6a6a>마왕</color>이 나타났습니다! 안정화하지 못한 포탈만큼 마왕이 강합니다.";
+
+    [Header("(예전) 웨이브 시작 TIP - 시간 진행(SurvivalTimeManager)이 없을 때만 사용")]
     [Tooltip("웨이브 목표 TIP이 떠 있는 시간(초). 그동안은 퀘스트 TIP 대신 보여 줌")]
     [Min(1f)] public float waveTipSeconds = 9f;
     [Tooltip("보스가 없는 웨이브. {0} = 남은 시간(초)")]

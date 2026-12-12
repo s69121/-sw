@@ -86,15 +86,22 @@ public sealed class CityAccessProgression : MonoBehaviour
         var siege = PortalSiegeManager.Instance;
         if (siege && siege.TryGetBoundary(position, out var zone))
         {
-            ShowPrompt("[F] " + zone + " 진입 · 전투 완료까지 퇴장 불가");
+            ShowPrompt("[F] " + zone + " 진입 · 포탈을 제거하고 안정화할 때까지 나갈 수 없음" + NextEffectLine());
             if (interact)
             {
-                if (siege.Enter(player)) Notify(zone + " 진입 · 포탈을 파괴하세요");
+                if (siege.Enter(player)) Notify(zone + " 진입 · 포탈을 파괴하세요" + NextEffectLine());
                 else Notify("다른 위치에서 진입하세요");
             }
             return;
         }
         ShowPrompt(Time.unscaledTime < notificationUntil ? notification : siege?.Status);
+    }
+
+    // 이번에 안정화하면 마왕에게 생기는 약화 (QuestManager '안정화 효과' 순서)
+    private static string NextEffectLine()
+    {
+        string effect = QuestManager.Instance != null ? QuestManager.Instance.NextStabilizeEffect : null;
+        return effect == null ? "" : "\n<color=#7fdcff>안정화하면 마왕 약화: " + effect + "</color>";
     }
 
     private void Notify(string message)
@@ -123,7 +130,7 @@ public sealed class CityAccessProgression : MonoBehaviour
         var panel = new GameObject("Prompt background", typeof(Image)).GetComponent<Image>();
         panel.transform.SetParent(root.transform, false);
         panel.rectTransform.anchorMin = panel.rectTransform.anchorMax = new Vector2(0.5f, 0.14f);
-        panel.rectTransform.sizeDelta = new Vector2(680f, 52f);
+        panel.rectTransform.sizeDelta = new Vector2(760f, 84f);
         panel.color = new Color(0.03f, 0.07f, 0.12f, 0.92f);
         panel.raycastTarget = false;
 

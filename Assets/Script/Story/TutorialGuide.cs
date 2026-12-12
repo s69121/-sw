@@ -60,11 +60,12 @@ public sealed class TutorialGuide : MonoBehaviour
             // 웨이브 목표 안내가 자막에 가려졌으면 자막이 끝난 뒤 (남은 시간으로) 다시 보여 줌
             waveTipUntil = 0f;
             lastWaveTip = 0;
+            lastTimePhase = -1;
         }
 
         // 웨이브가 시작되면 잠깐 그 웨이브의 목표(버티기 / 보스 처치)를 TIP으로 보여 줌
         if (!subtitle) CheckWaveStart();
-        // 포탈 탈환 중이면 그 안내가 퀘스트 TIP보다 먼저
+        // 포탈 안정화 중이면 그 안내가 퀘스트 TIP보다 먼저
         string portalTip = quests != null ? quests.CurrentPortalTip : null;
         string tip = Time.unscaledTime < waveTipUntil ? waveTip : portalTip ?? quest?.tip;
 
@@ -104,9 +105,40 @@ public sealed class TutorialGuide : MonoBehaviour
     private string waveTip;
     private float waveTipUntil;
 
+    private int lastTimePhase = -1;   // 0 = 낮, 1 = 밤, 2 = 마왕 준비, 3 = 마왕 등장
+    private bool timeStarted;
+
+    // 새 시간 진행(15분, 낮·밤 반복): 낮/밤이 바뀔 때, 마왕 준비·등장 때 TIP
+    private bool CheckTimePhase()
+    {
+        SurvivalTimeManager time = SurvivalTimeManager.Instance;
+        if (time == null) return false;
+        if (!time.HasStarted || BossEntranceSequence.IsPlaying) return true;
+        if (waves == null) waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>();
+
+        int phase = waves != null && waves.FinalBossSpawned ? 3
+                  : time.IsFinalBossPreparing ? 2
+                  : time.IsFinished ? 3
+                  : time.IsNight ? 1 : 0;
+        if (phase == lastTimePhase) return true;
+        bool first = !timeStarted;
+        timeStarted = true;
+        lastTimePhase = phase;
+        if (first && phase == 0) return true;   // 시작하자마자 낮 TIP은 생략 (퀘스트 TIP이 먼저)
+
+        string format = phase switch { 0 => book.dayTip, 1 => book.nightTip, 2 => book.finalBossPrepTip, _ => book.finalBossTip };
+        if (string.IsNullOrWhiteSpace(format)) return true;
+        int seconds = Mathf.CeilToInt(time.FinalBossPreparationRemaining);
+        try { waveTip = string.Format(format, seconds); }
+        catch (System.FormatException) { waveTip = format; }
+        waveTipUntil = Time.unscaledTime + book.waveTipSeconds;
+        return true;
+    }
+
     private void CheckWaveStart()
     {
         if (book == null) return;
+        if (CheckTimePhase()) return;
         if (waves == null) waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>();
         if (waves == null || waves.Phase != WaveSystem.WavePhase.Wave || waves.CurrentWave == lastWaveTip ||
             BossEntranceSequence.IsPlaying) return;
