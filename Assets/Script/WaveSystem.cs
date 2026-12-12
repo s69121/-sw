@@ -35,6 +35,8 @@ public class Wave
 public class WaveSystem : MonoBehaviour
 {
     public Wave[] waves;
+    [Header("기존 웨이브 자동 실행 여부")]
+    public bool useLegacyWaveSystem = false;
     [Tooltip("게임 시작 후 첫 웨이브까지 대기 시간(초)")]
     [Min(0f)] public float firstWaveDelay = 30f;
     public Transform playerTarget;
