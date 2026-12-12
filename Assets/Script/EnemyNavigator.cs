@@ -132,6 +132,12 @@ public static class EnemyNavigator
 
     public static Vector3 MoveAlongWalls(Vector3 from, Vector3 to, float radius, int mask)
     {
+        Vector3 step = ResolveWallMovement(from, to, radius, mask);
+        return PortalSiegeManager.BlocksEnemyEntry(from, step, radius) ? from : step;
+    }
+
+    private static Vector3 ResolveWallMovement(Vector3 from, Vector3 to, float radius, int mask)
+    {
         Vector2 delta = to - from;
         float distance = delta.magnitude;
         if (distance <= 0f || mask == 0) return to;

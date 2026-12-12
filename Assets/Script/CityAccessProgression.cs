@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,36 +12,10 @@ public sealed class CityAccessProgression : MonoBehaviour
     private const string PoliceZone = "경찰서";
     private const string FactoryZone = "공장";
     private const string LabZone = "연구소";
-    private const float InteractionRange = 1.65f;
-
-    private sealed class LockedEntrance
-    {
-        public Vector3Int cell;
-        public BoxCollider2D blocker;
-    }
-
-    private readonly List<LockedEntrance> factoryDoors = new List<LockedEntrance>();
-    private readonly List<LockedEntrance> labDoors = new List<LockedEntrance>();
-    private Tilemap walls;
-    private ItemData factoryKey;
-    private ItemData labKeycard;
-    private SpriteRenderer keyMarker;
-    private SpriteRenderer generatorMarker;
-    private Vector2 keyPosition;
-    private Vector2 generatorPosition;
     private PlayerMovement player;
     private TMP_Text prompt;
     private string notification;
     private float notificationUntil;
-    private bool keyCollected;
-    private bool generatorPowered;
-    private bool factoryUnlocked;
-    private bool labUnlocked;
-
-    // 다른 스크립트(TutorialPickupGlow 등)가 진행 상황을 읽기만 하도록 공개
-    public bool FactoryUnlocked => factoryUnlocked;
-    public bool GeneratorPowered => generatorPowered;
-    public bool LabUnlocked => labUnlocked;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Register()
@@ -68,79 +41,28 @@ public sealed class CityAccessProgression : MonoBehaviour
 
     private void Start()
     {
-        Tilemap decor = null;
-        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-        {
-            foreach (Tilemap tilemap in root.GetComponentsInChildren<Tilemap>())
-            {
-                if (tilemap.name == "BuildingWalls") walls = tilemap;
-                else if (tilemap.name == "Decor") decor = tilemap;
-            }
-        }
-
-        factoryKey = Resources.Load<ItemData>("CityAccess/FactoryKey");
-        labKeycard = Resources.Load<ItemData>("CityAccess/LabKeycard");
-        if (walls == null || decor == null || factoryKey == null || labKeycard == null ||
-            !TryFindStation(decor, PoliceZone, "police_desk", out keyPosition) ||
-            !TryFindStation(decor, FactoryZone, "machine", out generatorPosition))
-        {
-            Debug.LogError("City access progression requires its item assets and reachable police and factory stations.", this);
-            enabled = false;
-            return;
-        }
-
-        CityMap map = GetComponent<CityMap>();
-        LockDoors(map.zones.Find(zone => zone.name == FactoryZone).rect, factoryDoors, "door_shutter", "door_steel");
-        LockDoors(map.zones.Find(zone => zone.name == LabZone).rect, labDoors, "door_lab");
-        keyMarker = CreateMarker("Factory key", keyPosition, factoryKey.icon, 0.56f);
-        generatorMarker = CreateMarker("Generator indicator", generatorPosition + Vector2.up * 0.33f, labKeycard.icon, 0.42f);
         BuildPrompt();
-    }
-
-    private static bool TryFindStation(Tilemap decor, string zone, string prop, out Vector2 position)
-    {
-        position = default;
-        BuildingLayout.Building building = BuildingLayout.Get(zone);
-        if (building == null) return false;
-
-        // Prefer a clear, reachable floor cell next to the existing prop.
-        foreach (Vector2Int cell in building.cellsByDepth)
+        foreach (var root in gameObject.scene.GetRootGameObjects())
+        foreach (var walls in root.GetComponentsInChildren<Tilemap>())
         {
-            Vector2 center = BuildingLayout.CenterOf(cell);
-            Vector3Int tile = decor.WorldToCell(center);
-            if (decor.HasTile(tile)) continue;
-
-            if (decor.GetTile(tile + Vector3Int.up)?.name == prop ||
-                decor.GetTile(tile + Vector3Int.down)?.name == prop ||
-                decor.GetTile(tile + Vector3Int.left)?.name == prop ||
-                decor.GetTile(tile + Vector3Int.right)?.name == prop)
+            if (walls.name != "BuildingWalls") continue;
+            // Preserve the door tiles for building layout detection. They have no colliders.
+            foreach (var zone in GetComponent<CityMap>().zones)
             {
-                position = center;
-                return true;
+                if (zone.name != FactoryZone && zone.name != LabZone) continue;
+                var min = walls.WorldToCell(zone.rect.min + Vector2.one * 0.01f);
+                var max = walls.WorldToCell(zone.rect.max - Vector2.one * 0.01f);
+                for (int y = min.y; y <= max.y; y++)
+                for (int x = min.x; x <= max.x; x++)
+                {
+                    if (x != min.x && x != max.x && y != min.y && y != max.y) continue;
+                    var cell = new Vector3Int(x, y, min.z);
+                    string tile = walls.GetTile(cell)?.name;
+                    if (tile != "door_shutter" && tile != "door_steel" && tile != "door_lab") continue;
+                    walls.RemoveTileFlags(cell, TileFlags.LockColor);
+                    walls.SetColor(cell, Color.clear);
+                }
             }
-        }
-        return false;
-    }
-
-    private void LockDoors(Rect zone, List<LockedEntrance> doors, params string[] tileNames)
-    {
-        Vector3Int min = walls.WorldToCell(zone.min + Vector2.one * 0.01f);
-        Vector3Int max = walls.WorldToCell(zone.max - Vector2.one * 0.01f);
-        for (int y = min.y; y <= max.y; y++)
-        for (int x = min.x; x <= max.x; x++)
-        {
-            if (x != min.x && x != max.x && y != min.y && y != max.y) continue;
-            var cell = new Vector3Int(x, y, min.z);
-            TileBase tile = walls.GetTile(cell);
-            if (tile == null || System.Array.IndexOf(tileNames, tile.name) < 0) continue;
-
-            var door = new GameObject("Locked " + tile.name);
-            door.layer = walls.gameObject.layer;
-            door.transform.SetParent(transform, false);
-            door.transform.position = walls.GetCellCenterWorld(cell);
-            BoxCollider2D blocker = door.AddComponent<BoxCollider2D>();
-            blocker.size = walls.layoutGrid.cellSize;
-            doors.Add(new LockedEntrance { cell = cell, blocker = blocker });
         }
     }
 
@@ -161,95 +83,18 @@ public sealed class CityAccessProgression : MonoBehaviour
 
         Vector2 position = player.transform.position;
         bool interact = Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame;
-        string hint = null;
-        if (!keyCollected && IsNear(position, keyPosition))
+        var siege = PortalSiegeManager.Instance;
+        if (siege && siege.TryGetBoundary(position, out var zone))
         {
-            hint = "[F] 공장 열쇠 줍기";
-            if (interact && TryCollect(factoryKey, "공장 열쇠를 얻었습니다."))
+            ShowPrompt("[F] " + zone + " 진입 · 전투 완료까지 퇴장 불가");
+            if (interact)
             {
-                keyCollected = true;
-                keyMarker.enabled = false;
+                if (siege.Enter(player)) Notify(zone + " 진입 · 포탈을 파괴하세요");
+                else Notify("다른 위치에서 진입하세요");
             }
+            return;
         }
-        else if (!factoryUnlocked && IsNearDoor(position, factoryDoors))
-        {
-            hint = "[F] 공장 출입문 열기";
-            if (interact) factoryUnlocked = TryUnlock(factoryDoors, factoryKey, "공장 문을 열었습니다.");
-        }
-        else if (factoryUnlocked && !generatorPowered && IsNear(position, generatorPosition))
-        {
-            hint = "[F] 발전기 가동";
-            if (interact && TryCollect(labKeycard, "발전기가 가동됐습니다. 연구소 키카드를 얻었습니다."))
-            {
-                generatorPowered = true;
-                generatorMarker.color = new Color(0.4f, 1f, 0.55f);
-            }
-        }
-        else if (!labUnlocked && IsNearDoor(position, labDoors))
-        {
-            hint = "[F] 연구소 출입문 열기";
-            if (interact) labUnlocked = TryUnlock(labDoors, labKeycard, "연구소 문을 열었습니다.");
-        }
-
-        ShowPrompt(Time.unscaledTime < notificationUntil ? notification : hint);
-    }
-
-    private bool TryCollect(ItemData item, string success)
-    {
-        InventoryManager inventory = InventoryManager.Instance;
-        if (inventory == null) return false;
-        if (inventory.GetItemCount(item) == 0 && inventory.AddItem(item, 1) == 0)
-        {
-            Notify("인벤토리가 가득 찼습니다.");
-            return false;
-        }
-        Notify(success);
-        return true;
-    }
-
-    private bool TryUnlock(List<LockedEntrance> doors, ItemData credential, string success)
-    {
-        InventoryManager inventory = InventoryManager.Instance;
-        if (inventory == null || inventory.GetItemCount(credential) == 0)
-        {
-            Notify(credential.itemName + "가 필요합니다.");
-            return false;
-        }
-
-        foreach (LockedEntrance door in doors)
-        {
-            door.blocker.enabled = false;
-            // Keep the door tile in the layout data while hiding its closed sprite.
-            walls.RemoveTileFlags(door.cell, TileFlags.LockColor);
-            walls.SetColor(door.cell, Color.clear);
-        }
-        EnemyNavigator.Invalidate();   // 열린 문을 적 길찾기 격자에 반영
-        Notify(success);
-        return true;
-    }
-
-    private static bool IsNear(Vector2 playerPosition, Vector2 targetPosition)
-    {
-        return (playerPosition - targetPosition).sqrMagnitude <= InteractionRange * InteractionRange;
-    }
-
-    private static bool IsNearDoor(Vector2 position, List<LockedEntrance> doors)
-    {
-        foreach (LockedEntrance door in doors)
-            if (IsNear(position, door.blocker.ClosestPoint(position))) return true;
-        return false;
-    }
-
-    private SpriteRenderer CreateMarker(string label, Vector2 position, Sprite sprite, float size)
-    {
-        var marker = new GameObject(label, typeof(SpriteRenderer));
-        marker.transform.SetParent(transform, false);
-        marker.transform.position = position;
-        marker.transform.localScale = Vector3.one * (size / sprite.bounds.size.x);
-        SpriteRenderer renderer = marker.GetComponent<SpriteRenderer>();
-        renderer.sprite = sprite;
-        renderer.sortingOrder = 5;
-        return renderer;
+        ShowPrompt(Time.unscaledTime < notificationUntil ? notification : siege?.Status);
     }
 
     private void Notify(string message)

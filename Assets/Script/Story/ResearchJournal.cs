@@ -7,7 +7,6 @@ using UnityEngine.UI;
 //   가까이 가서 F → 게임이 멈추고 일지 창이 열림 (StoryBook.journalPages 를 한 장씩)
 //   스페이스 / 클릭 / Enter: 글자를 바로 다 보여 주고, 한 번 더 누르면 다음 장. 마지막 장에서 누르면 닫힘
 //   한 번 끝까지 읽으면 Read = true → 퀘스트 '연구 일지 읽기' 완료. 다시 F로 몇 번이든 읽을 수 있음
-// 공장 발전기(CityAccessProgression)의 F 상호작용과 같은 방식/모양을 따름.
 [DisallowMultipleComponent]
 [RequireComponent(typeof(SpriteRenderer))]
 public sealed class ResearchJournal : MonoBehaviour
@@ -195,7 +194,7 @@ public sealed class ResearchJournal : MonoBehaviour
         return text;
     }
 
-    // 공장 발전기 안내와 같은 모양의 "[F] 연구 일지 읽기" 상자
+    // "[F] 연구 일지 읽기" 안내
     private void BuildPrompt()
     {
         Canvas canvas = CreateCanvas("Research journal prompt", 402);

@@ -46,7 +46,13 @@ public class SurvivalTimeManager : MonoBehaviour
 
     public int CapturedZoneCount => capturedZoneCount;
 
-    public bool IsPaused => PauseManager.IsPaused;
+    private static bool InPortalBattle =>
+        PortalSiegeManager.Instance && PortalSiegeManager.Instance.IsBoundaryLocked;
+
+    public bool IsPaused => PauseManager.IsPaused || InPortalBattle;
+
+    public static bool NightEffectsActive => InPortalBattle ||
+        (Instance && Instance.HasStarted && Instance.IsNight && !Instance.IsFinished);
 
     public event Action<bool> OnDayNightChanged;
 
@@ -97,7 +103,7 @@ public class SurvivalTimeManager : MonoBehaviour
              waveSystem.IsCleared))
             return;
 
-        if (PauseManager.IsPaused ||
+        if (IsPaused ||
             BossEntranceSequence.IsPlaying)
             return;
 

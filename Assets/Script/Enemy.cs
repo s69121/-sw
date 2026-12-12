@@ -132,10 +132,14 @@ public class Enemy : MonoBehaviour
     private bool isInvisible;
     private bool isFlashing;
     private float nextVisibilityChange;
-    public bool HealthBarVisible => !isInvisible && !IsFinalBoss;
+    public bool HealthBarVisible => !isInvisible && !IsFinalBoss && (!IsPortal || isActiveAndEnabled);
     private bool combatEnded;
     public bool CombatEnded => combatEnded;
-    public bool IsTargetable => health > 0 && !isInvisible && !combatEnded;
+    public bool IsPortal { get; set; }
+    public event Action PortalBroken;
+    public Transform RallyPoint { get; set; }
+    public Action<Enemy> TrackSummon { get; set; }
+    public bool IsTargetable => health > 0 && !isInvisible && !combatEnded && (!IsPortal || isActiveAndEnabled);
     public bool IsFinalBoss => role == EnemyRole.FinalBoss;
     public bool IsMidBoss => role == EnemyRole.MidBoss;
     public Sprite PresentationSprite => spriteRenderer != null ? spriteRenderer.sprite : null;
@@ -200,6 +204,8 @@ public class Enemy : MonoBehaviour
     {
         owningWave = summoner.owningWave;
         chaseTarget = summoner.chaseTarget;
+        TrackSummon = summoner.TrackSummon;
+        TrackSummon?.Invoke(this);
     }
 
     private bool SummonIsDue => traitType == EnemyTraitType.Summon && health > 0 &&
@@ -283,6 +289,7 @@ public class Enemy : MonoBehaviour
     // 투명화 능력을 시간에 맞춰 전환함.
     private void Update()
     {
+        if (IsPortal) return;
         if (combatEnded || BossEntranceSequence.IsPlaying) return;
         if (chaseTarget != null && health > 0)
         {
@@ -379,7 +386,8 @@ public class Enemy : MonoBehaviour
     // 피격 횟수 특성을 반영하고 체력·체력바·사망을 처리함.
     private void ApplyDamage(float damage)
     {
-        if (combatEnded || BossEntranceSequence.IsPlaying || damage <= 0 || health <= 0)
+        if (combatEnded || BossEntranceSequence.IsPlaying || damage <= 0 || health <= 0 ||
+            (IsPortal && !isActiveAndEnabled))
             return;
         if (traitSettings.hitsPerHealthLoss > 0)
         {
@@ -393,6 +401,16 @@ public class Enemy : MonoBehaviour
 
         if (health == 0)
         {
+            if (IsPortal)
+            {
+                StopAllCoroutines();
+                combatEnded = true;
+                enemyCollider.enabled = false;
+                spriteRenderer.color = new Color(0.08f, 0.55f, 1f);
+                enabled = false;
+                PortalBroken?.Invoke();
+                return;
+            }
             QuestManager.Instance?.RecordEnemyDefeat(this);
             if (owningWave != null) owningWave.NotifyEnemyDefeated(this);
             {
@@ -516,7 +534,7 @@ public class Enemy : MonoBehaviour
     // 벽(BuildingWall/MapBounds)에 가리지 않고 목표가 보이는지. 벽 너머로는 공격/기절을 하지 않음
     public float PushByPlayer(Vector2 step)
     {
-        if (IsMidBoss || IsFinalBoss) return 0f;
+        if (IsPortal || IsMidBoss || IsFinalBoss) return 0f;
         Vector3 before = transform.position;
         transform.position = StepBlockedByWalls(before, before + (Vector3)step);
         return Vector2.Dot((Vector2)(transform.position - before), step.normalized);
@@ -614,6 +632,7 @@ public class Enemy : MonoBehaviour
     // 플레이어·타워 추적, 공격, 특수 능력과 걷기 애니메이션을 처리함.
     private IEnumerator Start()
     {
+        if (IsPortal) yield break;
         while (chaseTarget == null) yield return null;
         PlayerHealth playerHealth = chaseTarget.GetComponent<PlayerHealth>();
         PlayerMovement playerMovement = chaseTarget.GetComponent<PlayerMovement>();
@@ -645,6 +664,8 @@ public class Enemy : MonoBehaviour
                 continue;
             }
             Vector3 target = towerIsCloser ? TowerPosition(towerTarget) : chaseTarget.position;
+            if (RallyPoint && Vector2.Distance(transform.position, RallyPoint.position) <= 2.5f)
+                RallyPoint = null;
             if (!towerIsCloser && playerHealth != null && Vector2.Distance(transform.position, target) <= attackRange &&
                 HasLineOfSight(target))
             {
@@ -658,9 +679,13 @@ public class Enemy : MonoBehaviour
             else if (TryRelocateAhead(playerMovement)) { yield return null; continue; }
             // 안전장치: 맵 밖에 있으면(경계벽 바깥) 길을 못 찾으므로 맵 안 가장 가까운 칸으로 옮김
             if (CityMap.Instance != null && !CityMap.Instance.Contains(transform.position))
-                transform.position = EnemyNavigator.NearestWalkable(transform.position);
+            {
+                Vector3 nearest = EnemyNavigator.NearestWalkable(transform.position);
+                if (!PortalSiegeManager.BlocksEnemyEntry(transform.position, nearest, wallCheckRadius))
+                    transform.position = nearest;
+            }
             Vector3 previousPosition = transform.position;
-            Vector3 moveTarget = ChaseWaypoint(target);
+            Vector3 moveTarget = ChaseWaypoint(RallyPoint ? RallyPoint.position : target);
             if (spriteRenderer != null && Mathf.Abs(moveTarget.x - transform.position.x) > 0.001f)
                 spriteRenderer.flipX = moveTarget.x < transform.position.x;
             transform.position = StepBlockedByWalls(transform.position, Vector3.MoveTowards(transform.position, moveTarget, EffectiveMoveSpeed * Time.deltaTime));
@@ -767,6 +792,7 @@ public class Enemy : MonoBehaviour
 
     private bool IsValidRelocation(Vector2 pos)
     {
+        if (PortalSiegeManager.BlocksEnemyEntry(transform.position, pos, wallCheckRadius)) return false;
         CityMap map = CityMap.Instance;
         if (map != null)
         {

@@ -13,7 +13,7 @@ public enum QuestType
     [InspectorName("제작창 열기")] OpenCraft,
     [InspectorName("아이템 위치 표시")] TrackItem,
     [InspectorName("지도에서 아이템 확인")] OpenMap,
-    [InspectorName("아이템 획득 (열쇠 등)")] ObtainItem,
+    [InspectorName("아이템 획득")] ObtainItem,
     [InspectorName("구역 도착 (공장·연구소 등)")] ReachZone,
     [InspectorName("연구 일지 읽기")] ReadJournal,
     [InspectorName("빠른 제작으로 설치 (Z/X/R)")] QuickPlaceTower,
