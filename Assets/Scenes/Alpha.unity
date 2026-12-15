@@ -36605,7 +36605,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   moveSpeed: 3.5
-  waveSpeedMultiplier: 0.5
+  waveSpeedMultiplier: 0.75
 --- !u!212 &465117682
 SpriteRenderer:
   serializedVersion: 3
@@ -37013,72 +37013,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &611428133
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 761670809}
-    m_Modifications:
-    - target: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 1170.4097
-      objectReference: {fileID: 0}
-    - target: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -586.20526
-      objectReference: {fileID: 0}
-    - target: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5924120925114385901, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: m_Name
-      value: "\uAC24\uB7ED\uC2DC\uD0C0\uC6CC\uCCAD\uC0AC\uC9C4"
-      objectReference: {fileID: 0}
-    - target: {fileID: 6231930529490725857, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-      propertyPath: itemData
-      value: 
-      objectReference: {fileID: 11400000, guid: 8129e6ff9754eb440aa63660c5f68d2b, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
---- !u!4 &611428134 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4640987080238053181, guid: 97a6fa1606b629642b0ecdcce4494c20, type: 3}
-  m_PrefabInstance: {fileID: 611428133}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &615734980
 GameObject:
   m_ObjectHideFlags: 0
@@ -37705,7 +37639,6 @@ Transform:
   m_Children:
   - {fileID: 1403055835}
   - {fileID: 1386972765}
-  - {fileID: 611428134}
   - {fileID: 750403655}
   - {fileID: 2089791676}
   - {fileID: 1298626943}
@@ -39219,7 +39152,7 @@ MonoBehaviour:
       y: 34
       width: 28
       height: 28
-    blueprintDrop: {fileID: 0}
+    blueprintDrop: {fileID: 6231930529490725857, guid: 9f81b8bca123b1b43824be3b22ff9072, type: 3}
     groups:
     - prefab: {fileID: 2314729142928866623, guid: 88ae8e5766c349c29af2c63a3f48f2f9, type: 3}
       count: 6
@@ -39421,7 +39354,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalTimeManager
   totalDuration: 900
-  phaseDuration: 5
+  phaseDuration: 60
   waitForTutorial: 1
   capturedZoneCount: 0
   finalBossPreparationDuration: 30
@@ -39809,8 +39742,8 @@ MonoBehaviour:
     zoneIndex: 0
     dangerousOnly: 1
     overrideSettings: 1
-    interval: 60
-    count: 2
+    interval: 20
+    count: 5
     maxAlive: 10
   - label: "\uBC30\uD130\uB9AC (\uACF5\uC7A5)"
     prefab: {fileID: 5560186317210774494, guid: 12c9f35ede0e63c49ba2ba572f23b84a, type: 3}
@@ -39818,8 +39751,8 @@ MonoBehaviour:
     zoneIndex: 0
     dangerousOnly: 1
     overrideSettings: 1
-    interval: 30
-    count: 3
+    interval: 20
+    count: 5
     maxAlive: 10
   - label: "\uD3ED\uC57D (\uACF5\uC7A5)"
     prefab: {fileID: 7971623460618092769, guid: 7e1b76c47a904774799e99632e359591, type: 3}
@@ -39827,9 +39760,9 @@ MonoBehaviour:
     zoneIndex: 0
     dangerousOnly: 1
     overrideSettings: 1
-    interval: 30
-    count: 3
-    maxAlive: 8
+    interval: 20
+    count: 5
+    maxAlive: 10
   - label: "\uB098\uBB34 (\uACF5\uC6D0)"
     prefab: {fileID: 3982415732814822808, guid: 333fa50bf8ecd1b49836fa46753e20a5, type: 3}
     zoneName: "\uACF5\uC6D0"
@@ -39883,34 +39816,34 @@ MonoBehaviour:
     overrideSettings: 1
     interval: 30
     count: 2
-    maxAlive: 10
+    maxAlive: 8
   - label: "\uAE30\uC5B4 (\uACF5\uD1B5)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: 
     zoneIndex: 0
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 20
-    count: 3
-    maxAlive: 20
+    interval: 10
+    count: 5
+    maxAlive: 50
   - label: "\uB179\uC2A8\uBD80\uD488 (\uACF5\uD1B5)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: 
     zoneIndex: 0
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 20
-    count: 3
-    maxAlive: 20
+    interval: 10
+    count: 5
+    maxAlive: 50
   - label: "\uCCA0\uAD11\uC11D (\uACF5\uD1B5)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: 
     zoneIndex: 0
     dangerousOnly: 0
     overrideSettings: 1
-    interval: 20
-    count: 3
-    maxAlive: 20
+    interval: 10
+    count: 5
+    maxAlive: 50
   - label: "\uAE30\uC5B4 (\uACBD\uCC30\uC11C)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: "\uACBD\uCC30\uC11C"
@@ -39918,8 +39851,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 10
   - label: "\uB179\uC2A8\uBD80\uD488 (\uACBD\uCC30\uC11C)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: "\uACBD\uCC30\uC11C"
@@ -39927,8 +39860,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 10
   - label: "\uCCA0\uAD11\uC11D (\uACBD\uCC30\uC11C)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: "\uACBD\uCC30\uC11C"
@@ -39936,8 +39869,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 10
   - label: "\uAE30\uC5B4 (\uACF5\uC7A5)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: "\uACF5\uC7A5"
@@ -39945,8 +39878,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 10
   - label: "\uB179\uC2A8\uBD80\uD488 (\uACF5\uC7A5)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: "\uACF5\uC7A5"
@@ -39954,8 +39887,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 10
   - label: "\uCCA0\uAD11\uC11D (\uACF5\uC7A5)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: "\uACF5\uC7A5"
@@ -39963,8 +39896,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 10
   - label: "\uAE30\uC5B4 (\uACF5\uC6D0)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: "\uACF5\uC6D0"
@@ -39972,8 +39905,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 7
   - label: "\uB179\uC2A8\uBD80\uD488 (\uACF5\uC6D0)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: "\uACF5\uC6D0"
@@ -39981,8 +39914,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 7
   - label: "\uCCA0\uAD11\uC11D (\uACF5\uC6D0)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: "\uACF5\uC6D0"
@@ -39990,8 +39923,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 7
   - label: "\uAE30\uC5B4 (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 5283543053361491447, guid: f16e69c17761ddf45a7478bddd213dcb, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
@@ -39999,8 +39932,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 5
   - label: "\uB179\uC2A8\uBD80\uD488 (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 6581724687513063368, guid: f73693281b84d1440be756a4b7424ed7, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
@@ -40008,8 +39941,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 5
   - label: "\uCCA0\uAD11\uC11D (\uC5F0\uAD6C\uC18C)"
     prefab: {fileID: 2948009889412728805, guid: e318bf7d499a549409088cec4ef7e1e6, type: 3}
     zoneName: "\uC5F0\uAD6C\uC18C"
@@ -40017,8 +39950,8 @@ MonoBehaviour:
     dangerousOnly: 0
     overrideSettings: 1
     interval: 20
-    count: 3
-    maxAlive: 20
+    count: 2
+    maxAlive: 5
   - label: "\uBC30\uD130\uB9AC (\uC8FC\uCC28\uC7A5 1)"
     prefab: {fileID: 5560186317210774494, guid: 12c9f35ede0e63c49ba2ba572f23b84a, type: 3}
     zoneName: "\uC8FC\uCC28\uC7A5"

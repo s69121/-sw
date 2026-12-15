@@ -19,8 +19,8 @@ MonoBehaviour:
   description: "\uC9C1\uC120 \uB808\uC774\uC800\uB85C \uACBD\uB85C\uC758 \uC801\uB4E4\uC744 \uACF5\uACA9\uD569\uB2C8\uB2E4.\n\uACF5\uC18D\uC774 \uAE30\uBCF8 \uD0C0\uC6CC\uBCF4\uB2E4 \uB290\uB9BD\uB2C8\uB2E4."
   requiredMaterials:
   - item: {fileID: 11400000, guid: e13f8613b0f66a040b3d7a31c55fa66a, type: 2}
-    amount: 6
+    amount: 4
   - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
-    amount: 6
+    amount: 4
   towerPrefab: {fileID: 3779017822643770734, guid: ec3d745b6a44470fb3bfa7075ddf473b, type: 3}
   previewPrefab: {fileID: 2261650989560093107, guid: 6ac3992b578641f099946fa9081a8e5e, type: 3}
