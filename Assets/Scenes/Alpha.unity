@@ -39421,7 +39421,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalTimeManager
   totalDuration: 900
-  phaseDuration: 5
+  phaseDuration: 90
   waitForTutorial: 1
   capturedZoneCount: 0
   finalBossPreparationDuration: 30

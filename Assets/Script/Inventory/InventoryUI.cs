@@ -20,8 +20,6 @@ public class InventoryUI : MonoBehaviour
     private InventorySlotUI[] slotUIs;
     private TMP_Text selectedMaterialName;
     private TMP_Text selectedDescription;
-    private Button detailToggle;
-    private TMP_Text detailArrow;
 
     [Header("¼±ÅÃÇÑ ¾ÆÀÌÅÛ ÀÌ¹ÌÁö")]
     public Image selectedItemImage;
@@ -52,58 +50,46 @@ public class InventoryUI : MonoBehaviour
         gameObject.AddComponent<TowerQuickCraftHUD>().Initialize(inventoryPanel);
     }
 
+
     private void CreateItemDetails()
     {
-        RectTransform listRect = (RectTransform)towerCraftUI.materialListParent;
-        RectTransform craftButtonRect = (RectTransform)towerCraftUI.craftButton.transform;
+        RectTransform listRect =
+            (RectTransform)towerCraftUI.materialListParent;
 
-        selectedDescription = Instantiate(selectedMaterialName, inventoryPanel.transform, false);
-        selectedDescription.gameObject.name = "SelectedItemDescription";
-        RectTransform descriptionRect = selectedDescription.rectTransform;
-        descriptionRect.anchoredPosition = new Vector2(craftButtonRect.anchoredPosition.x, listRect.anchoredPosition.y + 10f);
-        descriptionRect.sizeDelta = new Vector2(craftButtonRect.rect.width, 80f);
-        selectedDescription.alignment = TextAlignmentOptions.TopLeft;
+        RectTransform craftButtonRect =
+            (RectTransform)towerCraftUI.craftButton.transform;
+
+        selectedDescription = Instantiate(
+            selectedMaterialName,
+            inventoryPanel.transform,
+            false);
+
+        selectedDescription.gameObject.name =
+            "SelectedItemDescription";
+
+        RectTransform descriptionRect =
+            selectedDescription.rectTransform;
+
+        descriptionRect.anchoredPosition = new Vector2(
+            craftButtonRect.anchoredPosition.x,
+            listRect.anchoredPosition.y + 10f);
+
+        descriptionRect.sizeDelta = new Vector2(
+            craftButtonRect.rect.width, 80f);
+
+        selectedDescription.alignment =
+            TextAlignmentOptions.TopLeft;
+
         selectedDescription.enableAutoSizing = true;
         selectedDescription.fontSizeMin = 10f;
         selectedDescription.fontSizeMax = 18f;
         selectedDescription.richText = false;
-        selectedDescription.overflowMode = TextOverflowModes.Ellipsis;
 
-        GameObject toggleObject = new GameObject("ItemDetailToggle", typeof(RectTransform), typeof(Image), typeof(Button));
-        RectTransform toggleRect = (RectTransform)toggleObject.transform;
-        toggleRect.SetParent(descriptionRect.parent, false);
-        toggleRect.anchorMin = descriptionRect.anchorMin;
-        toggleRect.anchorMax = descriptionRect.anchorMax;
-        toggleRect.anchoredPosition = descriptionRect.anchoredPosition + new Vector2(descriptionRect.sizeDelta.x / 2f + 15f, 0f);
-        toggleRect.sizeDelta = new Vector2(26f, 36f);
+        selectedDescription.overflowMode =
+            TextOverflowModes.Ellipsis;
 
-        Image toggleImage = toggleObject.GetComponent<Image>();
-        toggleImage.color = new Color(0.16f, 0.18f, 0.21f, 0.9f);
-        detailToggle = toggleObject.GetComponent<Button>();
-        detailToggle.targetGraphic = toggleImage;
-        detailToggle.onClick.AddListener(() => SetTowerDetailView(!selectedDescription.gameObject.activeSelf));
-
-        detailArrow = Instantiate(selectedMaterialName, toggleRect, false);
-        detailArrow.gameObject.name = "Arrow";
-        RectTransform arrowRect = detailArrow.rectTransform;
-        arrowRect.anchorMin = Vector2.zero;
-        arrowRect.anchorMax = Vector2.one;
-        arrowRect.offsetMin = Vector2.zero;
-        arrowRect.offsetMax = Vector2.zero;
-        detailArrow.alignment = TextAlignmentOptions.Center;
-        detailArrow.enableAutoSizing = false;
-        detailArrow.fontSize = 22f;
-        detailArrow.gameObject.SetActive(true);
-        detailToggle.gameObject.SetActive(false);
+        selectedDescription.gameObject.SetActive(false);
     }
-
-    private void SetTowerDetailView(bool showDescription)
-    {
-        towerCraftUI.materialListParent.gameObject.SetActive(!showDescription);
-        selectedDescription.gameObject.SetActive(showDescription);
-        detailArrow.text = showDescription ? "\u2039" : "\u203A";
-    }
-
     public void PanelOn()
     {
         SetOpen(true);
@@ -113,6 +99,7 @@ public class InventoryUI : MonoBehaviour
     {
         SetOpen(false);
     }
+
     void OnSlotClicked(ItemData item)
     {
         if (item == null)
@@ -121,27 +108,39 @@ public class InventoryUI : MonoBehaviour
         // ¼±ÅÃÇÑ ¾ÆÀÌÅÛ ÀÌ¹ÌÁö Ç¥½Ã
         selectedItemImage.sprite = item.icon;
         selectedItemImage.enabled = item.icon != null;
-        selectedDescription.text = string.IsNullOrWhiteSpace(item.description)
-            ? "\uB4F1\uB85D\uB41C \uC124\uBA85\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
-            : item.description;
 
-        // Å¸¿ö ¼³°èµµ¶ó¸é Á¦ÀÛ Á¤º¸ Ç¥½Ã
+        // Å¸¿ö ¼³°èµµ¸¦ ¼±ÅÃÇßÀ» °æ¿ì
         if (item.itemType == ItemType.Tower)
         {
             selectedMaterialName.gameObject.SetActive(false);
-            SetTowerDetailView(false);
+
+            // ÆÀ¿øÀÌ Ãß°¡ÇÑ Áßº¹ ¼³¸í ¼û±â±â
+            selectedDescription.gameObject.SetActive(false);
+
+            // Á¦ÀÛ Àç·á ¸ñ·Ï Ç×»ó Ç¥½Ã
+            towerCraftUI.materialListParent.gameObject
+                .SetActive(true);
+
+            // ±âÁ¸ Å¸¿ö Á¦ÀÛ ¹× ¼³¸í ±â´É ½ÇÇà
             towerCraftUI.SelectBlueprint(item);
-            detailToggle.gameObject.SetActive(true);
         }
         else
         {
+            // ÀÏ¹Ý Àç·á ¾ÆÀÌÅÛ
             towerCraftUI.craftPanel.SetActive(false);
+
             selectedMaterialName.text = item.itemName;
             selectedMaterialName.gameObject.SetActive(true);
+
+            selectedDescription.text =
+                string.IsNullOrWhiteSpace(item.description)
+                    ? "µî·ÏµÈ ¼³¸íÀÌ ¾ø½À´Ï´Ù."
+                    : item.description;
+
             selectedDescription.gameObject.SetActive(true);
-            detailToggle.gameObject.SetActive(false);
         }
     }
+
     void OnDestroy()
     {
         if (InventoryManager.Instance != null)
@@ -170,9 +169,6 @@ public class InventoryUI : MonoBehaviour
     {
         SetOpen(false);
     }
-
-
-    // ?¸ë²¤? ë¦¬ê°€ ?´ë ¤ ?ˆëŠ” ?™ì•ˆ ê²Œìž„ ?¼ì‹œ?•ì?
 
     void SetOpen(bool open)
     {
@@ -213,10 +209,12 @@ public class InventoryUI : MonoBehaviour
     private void ClearSelection()
     {
         towerCraftUI.craftPanel.SetActive(false);
+
         selectedItemImage.enabled = false;
+
         selectedMaterialName.gameObject.SetActive(false);
+
         selectedDescription.gameObject.SetActive(false);
-        detailToggle.gameObject.SetActive(false);
     }
 
     public void RefreshUI()
