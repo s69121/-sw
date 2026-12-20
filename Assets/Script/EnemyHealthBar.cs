@@ -7,9 +7,11 @@ public class EnemyHealthBar : MonoBehaviour
     // 공유 캔버스와 대상별 체력 표시 상태를 보관함.
     private static RectTransform sharedCanvas;
     private Enemy source;
+    private bool portalProgress;
     private PlayerHealth playerSource;
     private Vector3 localAnchor;
     private RectTransform panel;
+    private RectTransform background;
     private Image fill;
     private Color normalFillColor;
     private Image purple;
@@ -82,7 +84,7 @@ public class EnemyHealthBar : MonoBehaviour
         // 첫 위치 계산 전 체력바를 숨김.
         bar.group.alpha = 0f;
         bar.group.blocksRaycasts = false;
-        bar.Layer("Background", new Color(0.03f, 0.02f, 0.05f, 0.9f), bar.size + new Vector2(4f, 4f), false);
+        bar.background = bar.Layer("Background", new Color(0.03f, 0.02f, 0.05f, 0.9f), bar.panel.sizeDelta, false).rectTransform;
         bar.purple = bar.Layer("Damage Trail", Color.yellow, bar.size, true);
         bar.fill = bar.Layer("Health", healthColor, bar.size, true);
         bar.normalFillColor = healthColor;
@@ -116,6 +118,19 @@ public class EnemyHealthBar : MonoBehaviour
         image.color = color;
         image.raycastTarget = false;
         return image;
+    }
+
+    public void BeginPortalProgress(Vector3 anchor)
+    {
+        portalProgress = true;
+        localAnchor = anchor;
+        trail.Reset(0f);
+        healWidth = 0f;
+        fill.color = new Color(0.12f, 0.72f, 1f);
+        size = new Vector2(88f, 7f);
+        panel.sizeDelta = size + new Vector2(4f, 4f);
+        background.sizeDelta = panel.sizeDelta;
+        Draw();
     }
 
     // 체력 변화와 회복 표시를 갱신함.
@@ -194,7 +209,7 @@ public class EnemyHealthBar : MonoBehaviour
         Transform target = source != null ? source.transform : playerSource.transform;
         Vector3 desired = camera.WorldToScreenPoint(target.TransformPoint(localAnchor));
         if (desired.z <= 0f) { group.alpha = 0f; return; }
-        bool visible = source == null || source.HealthBarVisible;
+        bool visible = portalProgress || source == null || source.HealthBarVisible;
         Rect bounds = Intersect(camera.pixelRect, Screen.safeArea);
         Vector2 inset = (size + new Vector2(4f, 4f)) * 0.5f + Vector2.one * padding;
         bool outsideHorizontalView = desired.x + inset.x < bounds.xMin || desired.x - inset.x > bounds.xMax;

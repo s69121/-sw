@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -7,6 +7,7 @@ using UnityEngine.UI;
 //   - 지우기 : 핀 근처를 다시 좌클릭 / 지도 위 우클릭 / 핀 근처(arriveRadius 칸)에 도착하면 자동으로
 //   - 표시   : M 지도 핀 + 미니맵 핀(미니맵 밖이면 가장자리) + 플레이어 옆 흰 화살표
 //              (퀘스트 화살표는 하늘색, 설계도 신호는 금색, 플레이어는 흰 점이라 모양을 다르게: 흰 마름모 + 진한 테두리)
+//              M 지도·미니맵 모두 같은 흰 마름모. M 지도에서 꽂을 때는 고리가 퍼지는 '핑' 연출 (홀로그램 지도 스타일에 맞춤)
 // MapBlueprintOverlay가 처음 지도를 열 때 자동으로 붙여 줌. 지도가 열려 있는 동안 MapRefresh가 매 프레임 호출됨.
 [DisallowMultipleComponent]
 public sealed class MapWaypoint : MonoBehaviour
@@ -14,7 +15,9 @@ public sealed class MapWaypoint : MonoBehaviour
     private static readonly Color PinColor = new Color(0.97f, 0.98f, 1f, 1f);
     private static readonly Color PinEdge = new Color(0.04f, 0.08f, 0.16f, 1f);
 
-    private const float MapPinWidth = 18f;        // M 지도 압정 크기 (지도 패널 기준, 세로는 그림 비율대로)
+    private const float MapPinSize = 15f;         // M 지도 핀 크기 (지도 패널 기준). 미니맵 핀과 같은 흰 마름모
+    private const float PingDuration = 0.55f;     // 핀을 꽂을 때 퍼지는 고리(핑) 시간
+    private const float PingScale = 3.2f;         // 핑 고리가 퍼지는 최대 배율
     private const float MiniPinSize = 9f;         // 미니맵 핀 크기
     private const float ClearClickRadius = 3f;    // 핀에서 이 거리(칸) 안을 다시 클릭하면 지움
     private const float ArriveRadius = 2.5f;      // 핀에서 이 거리(칸) 안에 도착하면 자동으로 지움
@@ -30,7 +33,8 @@ public sealed class MapWaypoint : MonoBehaviour
     private float setTime = -10f;
 
     private MapUIManager ui;
-    private RectTransform mapPin, miniPin, arrow;
+    private RectTransform mapPin, mapPing, miniPin, arrow;
+    private Image mapPingImage;
     private Canvas arrowCanvas;
     private Transform player;
     private HUDMiniMap minimap;
@@ -64,13 +68,32 @@ public sealed class MapWaypoint : MonoBehaviour
         if (!hasPoint)
         {
             if (mapPin != null) mapPin.gameObject.SetActive(false);
+            if (mapPing != null) mapPing.gameObject.SetActive(false);
             return;
         }
-        if (mapPin == null) mapPin = MakePushpin("Waypoint Pin", ui.mapPanel.transform);
+        if (mapPin == null) mapPin = MakePin("Waypoint Pin", ui.mapPanel.transform, MapPinSize);
+        if (mapPing == null) mapPing = MakeRing("Waypoint Ping", ui.mapPanel.transform, MapPinSize, out mapPingImage);
+
+        // 마름모 중심이 찍은 위치. 미니맵 핀처럼 은은하게 맥동
+        Vector2 pos = ui.WorldToMapUI(point);
         mapPin.gameObject.SetActive(true);
-        // 압정 바늘 끝이 찍은 위치에 오도록 (피벗 = 바늘 끝). 꽂을 때 위에서 툭 떨어지는 연출
-        float drop = Mathf.Clamp01(1f - (Time.unscaledTime - setTime) / 0.18f);
-        mapPin.anchoredPosition = ui.WorldToMapUI(point) + new Vector2(0f, drop * drop * 14f);
+        mapPin.anchoredPosition = pos;
+        mapPin.localScale = Vector3.one * Pulse(0.15f);
+
+        // 꽂을 때: 고리가 퍼지며 사라지는 '핑' (홀로그램 지도 느낌)
+        float t = (Time.unscaledTime - setTime) / PingDuration;
+        bool ping = t < 1f;
+        mapPing.gameObject.SetActive(ping);
+        if (ping)
+        {
+            float ease = 1f - (1f - t) * (1f - t);
+            mapPing.anchoredPosition = pos;
+            mapPing.localScale = Vector3.one * Mathf.Lerp(1f, PingScale, ease);
+            Color c = PinColor;
+            c.a = 1f - t;
+            mapPingImage.color = c;
+            mapPing.SetAsLastSibling();
+        }
         mapPin.SetAsLastSibling();
     }
 
@@ -216,79 +239,41 @@ public sealed class MapWaypoint : MonoBehaviour
         return rt;
     }
 
-    // M 지도용 압정: 흰 머리 + 회색 바늘, 피벗은 바늘 끝
-    private RectTransform MakePushpin(string name, Transform parent)
+    // 핑 고리: 마름모와 같은 크기에서 시작해 퍼지며 사라짐 (테두리만 있는 마름모)
+    private RectTransform MakeRing(string name, Transform parent, float size, out Image image)
     {
-        Sprite sprite = Pushpin();
-        var image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+        image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
         RectTransform rt = image.rectTransform;
         rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(sprite.pivot.x / sprite.rect.width, sprite.pivot.y / sprite.rect.height);
-        rt.sizeDelta = new Vector2(MapPinWidth, MapPinWidth * sprite.rect.height / sprite.rect.width);
-        image.sprite = sprite;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(size, size);
+        image.sprite = DiamondRing();
+        image.color = PinColor;
         image.raycastTarget = false;
         rt.gameObject.SetActive(false);
         return rt;
     }
 
-    private static Sprite pushpin;
-    private static Sprite Pushpin()
+    private static Sprite diamondRing;
+    private static Sprite DiamondRing()
     {
-        if (pushpin != null) return pushpin;
-        const int w = 32, h = 44;
-        var head = new Color(0.97f, 0.98f, 1f);
-        var headShade = new Color(0.72f, 0.78f, 0.86f);
-        var shine = Color.white;
-        var needle = new Color(0.68f, 0.72f, 0.78f);
-        var outline = PinEdge;
-
-        // 1) 모양 칠하기 (위에서부터: 둥근 윗머리 → 몸통 → 아래 받침 → 바늘)
-        var col = new Color[w * h];
-        bool[] mask = new bool[w * h];
-        void Put(int x, int y, Color c) { if (x >= 0 && x < w && y >= 0 && y < h) { col[y * w + x] = c; mask[y * w + x] = true; } }
-        bool InEllipse(float x, float y, float cx, float cy, float rx, float ry) => Sq((x - cx) / rx) + Sq((y - cy) / ry) <= 1f;
-
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
+        if (diamondRing != null) return diamondRing;
+        const int s = 64;
+        const float thickness = 3f;   // 고리 두께 (텍스처 px)
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        float c = s * 0.5f;
+        for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
             {
-                float px = x + 0.5f, py = y + 0.5f;
-                // 바늘 (아래 끝이 찍은 위치)
-                if (py < 18f && Mathf.Abs(px - 16f) <= 1.2f - (18f - py) * 0.035f) Put(x, y, needle);
-                // 아래 받침 (넓고 납작)
-                if (InEllipse(px, py, 16f, 19f, 11f, 3.2f)) Put(x, y, px < 16f ? head : headShade);
-                // 몸통
-                if (py >= 19f && py <= 31f && Mathf.Abs(px - 16f) <= 5.5f) Put(x, y, px < 14f ? head : headShade);
-                // 둥근 윗머리
-                if (InEllipse(px, py, 16f, 33f, 11f, 6.5f)) Put(x, y, px + (py - 33f) * 0.6f < 17f ? head : headShade);
-                // 반짝이
-                if (InEllipse(px, py, 12f, 35f, 2.6f, 1.6f)) Put(x, y, shine);
+                float d = Mathf.Abs(x + 0.5f - c) + Mathf.Abs(y + 0.5f - c);   // 마름모 거리
+                float outer = Mathf.Clamp01(c - 1f - d);                        // 바깥 가장자리
+                float inner = Mathf.Clamp01(d - (c - 1f - thickness));          // 안쪽 비우기
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, outer * inner));
             }
-
-        // 2) 바깥 테두리 (모양 바로 바깥 1칸을 진하게)
-        var outlined = (Color[])col.Clone();
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-            {
-                if (mask[y * w + x]) continue;
-                bool edge = false;
-                for (int dy = -1; dy <= 1 && !edge; dy++)
-                    for (int dx = -1; dx <= 1 && !edge; dx++)
-                    {
-                        int nx = x + dx, ny = y + dy;
-                        edge = nx >= 0 && nx < w && ny >= 0 && ny < h && mask[ny * w + nx];
-                    }
-                outlined[y * w + x] = edge ? outline : Color.clear;
-            }
-
-        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-        tex.SetPixels(outlined);
         tex.Apply();
-        pushpin = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 100f);   // 피벗 = 바늘 끝
-        return pushpin;
+        diamondRing = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f);
+        return diamondRing;
     }
-
-    private static float Sq(float v) => v * v;
 
     // 퀘스트 화살표(하늘색 '>')와 같은 모양, 흰색
     private void BuildArrow()

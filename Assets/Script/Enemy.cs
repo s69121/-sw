@@ -153,7 +153,21 @@ public class Enemy : MonoBehaviour
         ApplySpriteColor();
     }
 
-    // 보스 없는 웨이브가 끝나면 체력을 소진하고 1초간 사라짐.
+    // 자연 소멸은 공격 횟수나 플레이어 처치 기록에 포함하지 않는다.
+    public void DrainDaylightHealth(float fraction)
+    {
+        if (IsPortal || IsFinalBoss || combatEnded || health <= 0f || fraction <= 0f) return;
+        float loss = maxHealth * fraction;
+        if (health <= loss)
+        {
+            ClearAtWaveEnd();
+            return;
+        }
+        health -= loss;
+        RefreshHealthBar();
+    }
+
+    // 체력을 소진하고 1초간 사라짐.
     public void ClearAtWaveEnd()
     {
         if (combatEnded || health <= 0) return;
@@ -421,7 +435,8 @@ public class Enemy : MonoBehaviour
                 StopAllCoroutines();
                 combatEnded = true;
                 enemyCollider.enabled = false;
-                spriteRenderer.color = new Color(0.08f, 0.55f, 1f);
+                isFlashing = false;
+                ApplySpriteColor();
                 enabled = false;
                 PortalBroken?.Invoke();
                 return;
@@ -436,6 +451,25 @@ public class Enemy : MonoBehaviour
     }
 
     // 현재 체력 비율을 체력바에 반영함.
+    public void BeginPortalDefense()
+    {
+        Bounds bounds = spriteRenderer.bounds;
+        Vector3 below = new Vector3(bounds.center.x, bounds.min.y - 0.25f, transform.position.z);
+        if (screenHealthBar) screenHealthBar.BeginPortalProgress(transform.InverseTransformPoint(below));
+    }
+
+    public void SetPortalProgress(float progress)
+    {
+        if (screenHealthBar) screenHealthBar.SetHealth(progress);
+    }
+
+    public void StabilizePortal()
+    {
+        if (screenHealthBar) Destroy(screenHealthBar.gameObject);
+        originalSpriteColor = new Color(0.08f, 0.55f, 1f);
+        ApplySpriteColor();
+    }
+
     private void RefreshHealthBar()
     {
         if (screenHealthBar != null)

@@ -19,12 +19,12 @@ MonoBehaviour:
   description: "\uBE60\uB978 \uC5F0\uC0AC\uB825\uC73C\uB85C \uC801\uC744 \uACF5\uACA9\uD569\uB2C8\uB2E4.\n\uACF5\uACA9\uB825\uC740 \uB5A8\uC5B4\uC9C0\uC9C0\uB9CC \uC5F0\uC0AC\uB825\uC774 \uB192\uC2B5\uB2C8\uB2E4."
   requiredMaterials:
   - item: {fileID: 11400000, guid: ce5edf9b098059e4db3dc03ce00e1d1c, type: 2}
-    amount: 5
+    amount: 4
   - item: {fileID: 11400000, guid: 18cdb47dac9b01e41b87959cd59d1fac, type: 2}
     amount: 3
   - item: {fileID: 11400000, guid: 27e3775034915f74e9607c15ff3d30e7, type: 2}
-    amount: 5
+    amount: 4
   - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
-    amount: 5
+    amount: 4
   towerPrefab: {fileID: 4828925159145497523, guid: 3ac11489d30c9284d9c61d9c16e265a3, type: 3}
   previewPrefab: {fileID: 1203871760672798080, guid: cc5f4595b1f77024e8563810e63fa849, type: 3}

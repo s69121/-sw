@@ -219,11 +219,11 @@ MonoBehaviour:
     summonInterval: 0
   moveSpeed: 2.4
   wallCheckRadius: 0.3
-  health: 100
+  health: 50
   attackDamage: 1
   attackInterval: 1
   playerAttackRange: 0.8
-  maxHealth: 100
+  maxHealth: 50
   healthBar: {fileID: 118451239900213434}
   healthBarScreenSize: {x: 56, y: 5}
   healthBarEdgePadding: 18
@@ -251,6 +251,8 @@ MonoBehaviour:
   attackFramesPerSecond: 5
   attackHitFrame: 3
   hitFlashDuration: 0.08
+  relocateWhenLeftBehind: 1
+  relocateDelay: 4
   bodyRadius: -1
   bodyMass: -1
 --- !u!61 &1545864062255906374
@@ -320,3 +322,5 @@ MonoBehaviour:
   attackVolume: 0.7
   summonVolume: 0.8
   approachInterval: 0.8
+  shockwaveClip: {fileID: 0}
+  shareApproachCooldown: 0

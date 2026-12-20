@@ -18,11 +18,11 @@ MonoBehaviour:
   maxStack: 99
   description: "\uC77C\uC815 \uC2DC\uAC04\uB9C8\uB2E4 \uC8FC\uBCC0\uC758 \uC801\uC5D0\uAC8C \uCDA9\uACA9\uD30C \n\uD53C\uD574\uB97C \uC90D\uB2C8\uB2E4."
   requiredMaterials:
-  - item: {fileID: 11400000, guid: 18cdb47dac9b01e41b87959cd59d1fac, type: 2}
-    amount: 3
   - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
-    amount: 6
+    amount: 4
   - item: {fileID: 11400000, guid: 4eedc39f0af83094db05a7b2c639ead9, type: 2}
-    amount: 5
+    amount: 3
+  - item: {fileID: 11400000, guid: e13f8613b0f66a040b3d7a31c55fa66a, type: 2}
+    amount: 3
   towerPrefab: {fileID: 2556909411432809807, guid: c60f2988e4aa43d6804edcf3ee314ce3, type: 3}
   previewPrefab: {fileID: 2261650989560093107, guid: 21c0117d564c46e28b57e1501ed854cd, type: 3}

@@ -80,6 +80,8 @@ public sealed class TutorialGuide : MonoBehaviour
         // 포탈 안정화 중이면 그 안내가 퀘스트 TIP보다 먼저
         string portalTip = quests != null ? quests.CurrentPortalTip : null;
         string tip = Time.unscaledTime < waveTipUntil ? waveTip : portalTip ?? quest?.tip;
+        // 마왕이 나오면 TIP 상자를 끔
+        if (FinalBossOut()) tip = null;
 
         // TIP 상자: 일시정지 화면(프롤로그 등)이 끝난 뒤에만
         bool show = book != null && book.tutorialEnabled && !string.IsNullOrWhiteSpace(tip);
@@ -260,6 +262,12 @@ public sealed class TutorialGuide : MonoBehaviour
         try { waveTip = string.Format(format, seconds); }
         catch (System.FormatException) { waveTip = format; }
         waveTipUntil = Time.unscaledTime + book.waveTipSeconds;
+    }
+
+    private bool FinalBossOut()
+    {
+        if (waves == null) waves = StoryManager.Instance != null ? StoryManager.Instance.Waves : FindAnyObjectByType<WaveSystem>(FindObjectsInactive.Include);
+        return waves != null && waves.FinalBossSpawned;
     }
 
     private MapUIManager mapUI;

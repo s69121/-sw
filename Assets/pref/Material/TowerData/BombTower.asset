@@ -21,8 +21,8 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: 18cdb47dac9b01e41b87959cd59d1fac, type: 2}
     amount: 3
   - item: {fileID: 11400000, guid: 24518d14ed4aa0f41b49a33415207c18, type: 2}
-    amount: 6
+    amount: 2
   - item: {fileID: 11400000, guid: 4eedc39f0af83094db05a7b2c639ead9, type: 2}
-    amount: 5
+    amount: 1
   towerPrefab: {fileID: 2556909411432809807, guid: 2c780dfe8e954ce993742b8b4edb59ea, type: 3}
   previewPrefab: {fileID: 2261650989560093107, guid: 138961d6e7364b778771365431abfe9a, type: 3}

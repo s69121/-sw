@@ -20,6 +20,9 @@ public class SurvivalTimeManager : MonoBehaviour
     [Min(1f)]
     public float phaseDuration = 90f;
 
+    [SerializeField, Min(0.1f), Tooltip("낮에 최대 체력인 적이 자연 소멸하기까지 걸리는 시간(초)")]
+    private float daylightDrainSeconds = 10f;
+
     [Header("튜토리얼 종료 후 시간 시작")]
     public bool waitForTutorial = true;
 
@@ -136,6 +139,17 @@ public class SurvivalTimeManager : MonoBehaviour
             IsFinalBossPreparing = false;
             FinalBossPreparationRemaining = 0f;
             return;
+        }
+
+        // 포탈 경계 전투 중에는 위의 IsPaused 검사에서 낮 피해도 멈춘다.
+        if (!IsNight && Time.deltaTime > 0f)
+        {
+            float fraction = Time.deltaTime / Mathf.Max(0.1f, daylightDrainSeconds);
+            for (int i = Enemy.ActiveEnemies.Count - 1; i >= 0; i--)
+            {
+                Enemy enemy = Enemy.ActiveEnemies[i];
+                if (enemy) enemy.DrainDaylightHealth(fraction);
+            }
         }
 
         if (!IsFinalBossPreparing && !IsFinished && capturedZoneCount >= 3)

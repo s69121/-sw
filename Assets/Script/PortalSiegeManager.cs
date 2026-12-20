@@ -105,6 +105,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
     private readonly List<Enemy> attackers = new List<Enemy>();
     private float nextSpawn, messageUntil;
     private bool second;
+    private float defenseProgress;
     private WaveSystem waves;
     private Transform siegePlayer;
 
@@ -221,7 +222,8 @@ public sealed class PortalSiegeManager : MonoBehaviour
     {
         DestroyedPortals++;
         second = true;
-        current.edge.startColor = current.edge.endColor = Color.cyan;
+        defenseProgress = 0f;
+        current.portal.BeginPortalDefense();
         foreach (Group group in current.groups)
         {
             if (group == null || !group.prefab || group.prefab.IsFinalBoss ||
@@ -254,7 +256,14 @@ public sealed class PortalSiegeManager : MonoBehaviour
             current.spawner.Tick(siegePlayer);
             return;
         }
-        attackers.RemoveAll(e => !e || e.health <= 0);
+        int remaining = upcoming.Count + attackers.Count;
+        int defeated = attackers.RemoveAll(e => !e || e.health <= 0);
+        if (defeated > 0)
+        {
+            // 추가 소환 시에도 이미 채운 게이지는 유지하고 남은 부분만 나눈다.
+            defenseProgress += (1f - defenseProgress) * defeated / remaining;
+            current.portal.SetPortalProgress(defenseProgress);
+        }
         if (upcoming.Count > 0)
         {
             if (Time.time < nextSpawn) return;
@@ -279,6 +288,7 @@ public sealed class PortalSiegeManager : MonoBehaviour
         {
             second = false;
             current.cleared = true;
+            current.portal.StabilizePortal();
             current.edge.enabled = false;
             if (current.blueprintDrop)
                 Instantiate(current.blueprintDrop, current.portal.transform.position, Quaternion.identity);
